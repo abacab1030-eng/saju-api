@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="사주 참고">
+  <rect width="64" height="64" rx="14" fill="#1b1a16"/>
+  <circle cx="32" cy="32" r="21" fill="#e3b26b"/>
+  <path d="M32 11a21 21 0 0 1 0 42a10.5 10.5 0 0 1 0-21a10.5 10.5 0 0 0 0-21z" fill="#1b1a16"/>
+  <circle cx="32" cy="21.5" r="4" fill="#e3b26b"/>
+  <circle cx="32" cy="42.5" r="4" fill="#1b1a16"/>
+</svg>

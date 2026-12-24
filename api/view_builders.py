@@ -1,0 +1,255 @@
+# -*- coding: utf-8 -*-
+"""웹 화면(DATASETS / PAIR_SAMPLES 형식)용 view 빌더 — 실제 saju_engine 영수증에서 그대로 변환.
+
+- `build_chart_payload(input_dict)`  : 단일 원국 → `POST /api/calculate` 응답(dict)
+      {"ok": true, "engine_version": "v0.3", "view": <DATASETS 항목과 동일 형식>, "receipt": <calculate() 영수증 전체>}
+- `build_pair_payload(input_dict)`   : 2인 타이밍 궁합 → `POST /api/pair-timing` 응답(dict)
+      {"ok": true, "engine_version": "v0.3", "view": <PAIR_SAMPLES 항목과 동일 형식>, "receipt": <calculate_pair_timing() 전체>}
+
+view는 `web/index.html`의 정적 DATASETS·PAIR_SAMPLES와 같은 필드명을 쓰므로, 프론트는 fetch 결과의
+`view`를 그대로 렌더러에 넣어 표시한다. 계산 규칙은 전부 saju_engine이 담당하며 이 파일은 표현 변환만 한다.
+"""
+import sys
+from datetime import date
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from saju_engine import (  # noqa: E402
+    ENGINE_BASE_VERSION, ENGINE_VERSION, calculate, calculate_pair_timing,
+    calendar_kr as ck,
+)
+from saju_engine.constants import LAYER_SCALE  # noqa: E402
+from saju_engine.cumulative import climate_contribution  # noqa: E402
+from saju_engine.daeun import daeun_at  # noqa: E402
+from saju_engine.pair_timing import temp_shift_for_year  # noqa: E402
+
+ELEMENT_ORDER = ("木", "火", "土", "金", "水")
+GROUP_ORDER = ("인성", "비겁", "식상", "재성", "관성")
+VIEW_START_YEAR = 2026
+VIEW_YEARS = 10
+
+
+def _pillars4(pillars_block: dict):
+    return [pillars_block[k]["ganzhi"] for k in ("year", "month", "day", "hour")]
+
+
+def build_chart_view(receipt: dict, std_receipt: dict = None,
+                     start_year: int = VIEW_START_YEAR, years: int = VIEW_YEARS) -> dict:
+    """`calculate()` 영수증을 웹 DATASETS 항목 형식으로 변환한다(실측값 그대로, 새 계산 규칙 없음)."""
+    tr = receipt["time_resolution"]
+    sel = tr["selected"]
+    cl = receipt["johu"]["natal_climate"]
+    rk = receipt["root_map"]
+    cb = receipt["cycle_balance"]
+    ef = receipt["element_flags"]
+    pil = receipt["pillars"]
+
+    daeuns = []
+    for p in receipt["daeun"]["pillars"]:
+        d = climate_contribution(p["ganzhi"], LAYER_SCALE["대운"])["temp_delta"]
+        daeuns.append({
+            "i": p["index"], "gz": p["ganzhi"], "sa": p["start_age_man"], "ea": p["end_age_man"],
+            "sd": p["start_date"], "ed": p["end_date"], "d": d,
+            "cum": round(cl["temp_score"] + d, 2),
+        })
+
+    seuns = []
+    for y in range(start_year, start_year + years):
+        gz = ck.seun_ganzhi(y)
+        res = daeun_at(receipt["daeun"], date(y, 7, 1))
+        dgz = res["pillar"]["ganzhi"] if res.get("pillar") else None
+        shift = temp_shift_for_year(dgz, gz)
+        seuns.append({"y": y, "gz": gz, "dgz": dgz, "shift": shift,
+                      "cum": round(cl["temp_score"] + shift, 2)})
+
+    five = []
+    for el in ELEMENT_ORDER:
+        c = ef["five_elements"]["counts"][el]
+        five.append({"el": el, "s": c["surface_count"], "h": c["hidden_count"], "t": c["total"]})
+
+    groups = []
+    for g in GROUP_ORDER:
+        gc = ef["group_counts"][g]
+        groups.append({
+            "g": g, "s": gc["surface_count"], "h": gc["hidden_count"], "t": gc["total"],
+            "chars": [c["char"] for c in gc["surface_chars"]],
+        })
+
+    root = {
+        "strength": rk["day_master"]["root_strength"],
+        "code": rk["day_master"]["coordinate_code"],
+        "branches": rk["day_master"]["connected_branches"],
+    }
+    root_rows = [{
+        "p": s["pillar"], "st": s["stem"], "tg": s["ten_god"], "rs": s["root_strength"],
+        "code": s["coordinate_code"], "br": s["connected_branches"],
+    } for s in rk["stems"]]
+
+    links = [{"from": l["from"], "to": l["to"], "status": l["status"]} for l in cb["links"]]
+    total_breaks = [b["link"] for b in cb["break_points"]]
+    surface_breaks = [b["link"] for b in cb["surface_break_points"]]
+
+    if std_receipt and std_receipt.get("ok"):
+        sc = std_receipt["johu"]["natal_climate"]
+        std_chart = _pillars4(std_receipt["pillars"])
+        std_block = {
+            "effective": sel["standard_clock_after_dst"], "branch": sel["hour_branch_std_clock_only"],
+            "chart": std_chart,
+            "temp": sc["temp_score"], "hum": sc["hum_score"],
+            "tlabel": sc["temp_label"], "hlabel": sc["hum_label"],
+        }
+    else:
+        std_block = {
+            "effective": sel["standard_clock_after_dst"], "branch": sel["hour_branch_std_clock_only"],
+            "chart": _pillars4(pil),
+            "temp": cl["temp_score"], "hum": cl["hum_score"],
+            "tlabel": cl["temp_label"], "hlabel": cl["hum_label"],
+        }
+
+    return {
+        "pillars": _pillars4(pil),
+        "dayMaster": pil["day"]["stem"] + pil["day"]["stem_element"],
+        "mode": pil["mode"],
+        "climate": {
+            "temp_score": cl["temp_score"], "hum_score": cl["hum_score"],
+            "temp_label": cl["temp_label"], "hum_label": cl["hum_label"],
+            "state_label": cl["state_label"], "extreme": cl["extreme"],
+        },
+        "climateLabel": cl["temp_label"] + "·" + cl["hum_label"],
+        "cell": receipt["johu"]["lookup"]["cell_key"],
+        "need": receipt["johu"]["lookup"]["need_raw"],
+        "trueSolar": {
+            "effective": sel["effective_local"], "branch": sel["hour_branch"],
+            "corr": sel["longitude_correction_minutes"],
+        },
+        "stdClock": std_block,
+        "flags": [f["code"] for f in tr["boundary_flags"]],
+        "daeuns": daeuns,
+        "seuns": seuns,
+        "five": five,
+        "groups": groups,
+        "root": root,
+        "rootRows": root_rows,
+        "links": links,
+        "totalBreaks": total_breaks,
+        "surfaceBreaks": surface_breaks,
+        "counterweight": receipt["counterweight"]["line"],
+        "sig": receipt["stats_schema"]["chart_signature"]["code"],
+        "eokbu": receipt["three_axes"]["eokbu"]["strength"],
+    }
+
+
+def build_chart_payload(input_dict: dict, start_year: int = VIEW_START_YEAR, years: int = VIEW_YEARS) -> dict:
+    """단일 원국 API 응답. 입력 검증 오류(InputValidationError)는 호출자(server)가 처리한다."""
+    receipt = calculate(input_dict)
+    if not receipt.get("ok"):
+        return {
+            "ok": False, "engine_version": receipt.get("engine_version", ENGINE_VERSION),
+            "status": receipt.get("status", "error"), "error": receipt.get("error"),
+            "receipt": receipt,
+        }
+    std_input = dict(input_dict)
+    opts = dict(input_dict.get("options") or {})
+    opts["true_solar_time"] = False
+    std_input["options"] = opts
+    std_receipt = calculate(std_input)
+    view = build_chart_view(receipt, std_receipt, start_year=start_year, years=years)
+    return {
+        "ok": True, "engine_version": receipt.get("engine_version", ENGINE_VERSION),
+        "engine_base_version": ENGINE_BASE_VERSION,
+        "view": view, "receipt": receipt,
+    }
+
+
+def _pair_person_view(ps: dict, ov_side: dict, gaps: list) -> dict:
+    cur = ov_side.get("current") or {}
+    switches = ov_side.get("switches") or []
+    sw = switches[0] if switches else None
+    start, end = cur.get("start_date"), cur.get("end_date")
+    return {
+        "pillars": ps.get("pillars") or [],
+        "climateLabel": ps.get("climate_label"),
+        "temp": ps.get("temp_score"),
+        "hum": ps.get("hum_score"),
+        "daeun": cur.get("ganzhi") or "—",
+        "daeunPeriod": (start + " ~ " + end) if (start and end) else "—",
+        "switchDate": sw["switch_date"] if sw else "—",
+        "switchGz": sw["ganzhi"] if sw else "—",
+        "gaps": gaps,
+    }
+
+
+def _timeline_note(ov: dict) -> str:
+    nearest = ov.get("nearest_pair")
+    if not nearest:
+        return "향후 10년 창 안에 두 사람의 교운일이 모두 있는 비교 쌍이 없습니다."
+    gap = nearest.get("gap_days")
+    if ov.get("within_18m_switch"):
+        return "가장 가까운 교운이 %s일 차이(18개월 이내)입니다." % gap
+    return "가장 가까운 교운이 %s일 차이(18개월 밖)입니다." % gap
+
+
+def build_pair_view(receipt: dict, request_input: dict = None) -> dict:
+    """`calculate_pair_timing()` 영수증을 웹 PAIR_SAMPLES 항목 형식으로 변환한다."""
+    inp = request_input or receipt.get("input") or {}
+    ps = receipt["person_summaries"]
+    cp = receipt["climate_pair"]
+    ov = receipt["daeun_overlap"]
+    gaps_detail = receipt["shared_surface_gaps_detail"]
+    nearest = ov.get("nearest_pair")
+
+    def _form_person(src):
+        if not isinstance(src, dict):
+            return {"date": "", "time": "", "gender": ""}
+        bd = src.get("birth_date", "")
+        bt = src.get("birth_time", "")
+        gd = src.get("gender", "")
+        return {"date": bd if isinstance(bd, str) else "", "time": bt if isinstance(bt, str) else "",
+                "gender": gd if isinstance(gd, str) else ""}
+
+    form = {
+        "a": _form_person(inp.get("person_a")),
+        "b": _form_person(inp.get("person_b")),
+    }
+
+    return {
+        "form": form,
+        "a": _pair_person_view(ps["a"], ov["a"], gaps_detail["a_surface_gaps"]),
+        "b": _pair_person_view(ps["b"], ov["b"], gaps_detail["b_surface_gaps"]),
+        "relations": {
+            "temp": cp["temp_relation"], "hum": cp["hum_relation"],
+            "tempGap": cp["temp_gap"], "humGap": cp["hum_gap"],
+        },
+        "overlap": {
+            "referenceDate": ov["reference_date"], "windowEndDate": ov["window_end_date"],
+            "within": ov["within_18m_switch"], "minGapDays": ov["min_gap_days"],
+            "nearest": None if not nearest else {
+                "aSwitchDate": nearest["a_switch_date"], "aGanzhi": nearest["a_ganzhi"],
+                "bSwitchDate": nearest["b_switch_date"], "bGanzhi": nearest["b_ganzhi"],
+                "gapDays": nearest["gap_days"],
+            },
+        },
+        "timeline": receipt["yearly_timeline"],
+        "shared": receipt["shared_surface_gaps"],
+        "timelineNote": _timeline_note(ov),
+    }
+
+
+def build_pair_payload(input_dict: dict) -> dict:
+    """2인 타이밍 궁합 API 응답. 입력 검증 오류(InputValidationError)는 호출자(server)가 처리한다."""
+    receipt = calculate_pair_timing(input_dict)
+    if not receipt.get("ok"):
+        return {
+            "ok": False, "engine_version": receipt.get("engine_version", ENGINE_VERSION),
+            "status": receipt.get("status", "error"), "error": receipt.get("error"),
+            "receipt": receipt,
+        }
+    view = build_pair_view(receipt, input_dict)
+    return {
+        "ok": True, "engine_version": receipt.get("engine_version", ENGINE_VERSION),
+        "engine_base_version": receipt.get("engine_base_version", ENGINE_BASE_VERSION),
+        "view": view, "receipt": receipt,
+    }

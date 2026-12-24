@@ -1,0 +1,1843 @@
+<!doctype html>
+<html lang="ko" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="description" content="사주 계산 엔진 v0.3 웹 — 생년월일시로 사주 원국·10대운·세운과 궁통보감 120조후 한난조습 균형을 살펴보는 참고 도구">
+<meta property="og:title" content="사주 참고 — 120조후 기후 참고 도구">
+<meta property="og:description" content="생년월일시로 원국·10대운·세운과 궁통보감 120조후 한난조습 균형을 계산해 보여 주는 참고 도구입니다.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="./og-image.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/svg+xml" href="./favicon.svg">
+<title>사주 참고 — 120조후 · 진태양시 기준 명리 계산기</title>
+<script>
+/* 첫 페인트 전에 시스템 설정(prefers-color-scheme)으로 data-theme을 정한다(깜빡임 방지). */
+(function(){
+  try{
+    document.documentElement.setAttribute("data-theme",
+      (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) ? "dark" : "light");
+  }catch(e){}
+})();
+</script>
+<script>
+/* 광고·스폰서십 슬롯 플래그 — 기본 OFF(false). true 로 바꾸면 예약된 광고 자리가 보인다.
+   결제·요금제 UI 는 이 화면에 없다(정확도 검증 전 결제 UI 미구현 원칙). */
+window.SAJU_SHOW_ADS = (typeof window.SAJU_SHOW_ADS === "boolean") ? window.SAJU_SHOW_ADS : false;
+</script>
+<style>
+/* ==========================================================================
+   사주 참고 v0.4-web-ui — 금융·데이터 리포트 톤 반응형 UI
+   - 테마: html[data-theme] 속성 하나 (시스템 prefers-color-scheme 우선 + 토글 버튼)
+   - 중단점: 모바일 ≤719px / 태블릿 720~1023px / PC ≥1024px (최대 폭 1200px)
+   - 색 전환에 transition 을 두지 않는다(클릭 직후 계산값·캡처가 항상 최종 색).
+   ========================================================================== */
+:root{
+  color-scheme: light;
+  --bg:#f4f2ec; --surface:#fffefb; --surface-2:#efece2; --surface-3:#e4dfd0;
+  --text:#1b1913; --muted:#57524649; --muted:#575246; --faint:#6d675a;
+  --line:#d8d1c0; --line-strong:#b9b09a;
+  --accent:#7a4a12; --accent-ink:#fffdf8; --accent-2:#175f5a;
+  --hot:#a22f24; --cold:#1e4d88; --ok:#1d653c; --warn:#7a4f0a;
+  --chip:#eae4d5; --chip-text:#38332a;
+  --shadow:0 1px 2px rgba(24,19,8,.06);
+}
+html[data-theme="light"]{ color-scheme: light; }
+html[data-theme="dark"]{
+  color-scheme: dark;
+  --bg:#0e0d0b; --surface:#171612; --surface-2:#201e19; --surface-3:#2a2721;
+  --text:#ebe7db; --muted:#a9a293; --faint:#938c7e;
+  --line:#322f28; --line-strong:#4a453a;
+  --accent:#e0b268; --accent-ink:#191510; --accent-2:#79d2c7;
+  --hot:#f08d80; --cold:#8ab9f3; --ok:#7fd79f; --warn:#e4b662;
+  --chip:#28261f; --chip-text:#ddd7c8;
+  --shadow:none;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;max-width:100%;overflow-x:hidden}
+body{
+  background:var(--bg); color:var(--text);
+  font-family:system-ui,-apple-system,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;
+  font-size:15px; line-height:1.5; -webkit-text-size-adjust:100%;
+  overflow-wrap:anywhere;
+  word-break:keep-all;
+  font-variant-numeric:tabular-nums;
+  -webkit-font-smoothing:antialiased;
+}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+a{color:var(--accent)}
+[hidden]{display:none !important}
+h1,h2,h3{margin:0;line-height:1.3}
+p{margin:0}
+small{font-size:12px}
+:focus-visible{outline:2px solid var(--accent); outline-offset:2px}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:12px; background:var(--surface-2); padding:1px 4px; border-radius:4px; overflow-wrap:anywhere}
+.num{font-variant-numeric:tabular-nums}
+.nw{white-space:nowrap}
+
+/* ---------------- 상단 고정 내비게이션 ---------------- */
+.site-header{position:sticky; top:0; z-index:40; background:var(--surface); border-bottom:1px solid var(--line);}
+.nav-inner{max-width:1200px; margin:0 auto; padding:0 24px; min-height:56px; display:flex; align-items:center; gap:16px;}
+.brand{display:inline-flex; align-items:center; gap:9px; min-height:44px; text-decoration:none; color:var(--text); font-weight:800; font-size:18px; letter-spacing:-.02em; white-space:nowrap; flex:0 0 auto;}
+.brand-logo{width:28px; height:28px; border-radius:7px; display:block; flex:0 0 auto;}
+.brand-name{white-space:nowrap}
+.main-nav{display:flex; align-items:center; gap:2px; margin-left:auto;}
+.nav-tabs{display:flex; align-items:center; gap:2px;}
+.nav-link{display:inline-flex; align-items:center; justify-content:center; min-height:44px; padding:0 14px; border:0; border-radius:9px; background:transparent; color:var(--muted); font-size:14px; font-weight:700; text-decoration:none; white-space:nowrap;}
+.nav-link:hover{color:var(--text); background:var(--surface-2)}
+.nav-link[aria-selected="true"]{color:var(--text); background:var(--surface-2); box-shadow:inset 0 -2px 0 var(--accent);}
+.theme-btn{flex:0 0 auto; height:44px; min-height:44px; min-width:44px; padding:0 12px; gap:6px; border-radius:10px; border:1px solid var(--line-strong); background:var(--surface-2); color:var(--text); font-size:13px; font-weight:700; white-space:nowrap; display:inline-flex; align-items:center; justify-content:center;}
+.theme-btn .ico{font-size:14px; line-height:1}
+
+.notice{padding:6px 24px; font-size:12px; line-height:1.5; background:var(--surface-2); color:var(--muted); border-bottom:1px solid var(--line);}
+.notice strong{color:var(--warn)}
+
+/* ---------------- 히어로 ---------------- */
+.hero{max-width:1200px; margin:0 auto; padding:20px 24px 14px; display:grid; grid-template-columns:minmax(0,1fr) auto auto; align-items:center; gap:10px 20px;}
+.hero-copy{min-width:0}
+.hero-title{font-size:24px; font-weight:800; letter-spacing:-.025em; line-height:1.25;}
+.hero-sub{margin-top:5px; font-size:13px; color:var(--muted); max-width:660px;}
+.trust-row{list-style:none; margin:0; padding:0; display:flex; flex-wrap:wrap; gap:8px;}
+.trust-row li{display:inline-flex; align-items:center; gap:5px; padding:5px 10px; border:1px solid var(--line); border-radius:999px; background:var(--surface); font-size:12px; font-weight:600; color:var(--muted); white-space:nowrap;}
+.trust-row li::before{content:"✓"; color:var(--ok); font-weight:800;}
+.hero-cta{white-space:nowrap}
+
+/* ---------------- 레이아웃 ---------------- */
+main{width:100%; max-width:1200px; margin:0 auto; padding:0 24px 36px;}
+.panel{display:block}
+.workspace{display:grid; grid-template-columns:minmax(0,1fr); gap:12px; align-items:start;}
+.result-col{display:grid; grid-template-columns:minmax(0,1fr); gap:12px; min-width:0;}
+.result-col .span-2{grid-column:auto}
+.input-col{min-width:0}
+
+/* ---------------- 카드 ---------------- */
+.card{background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:14px 14px 16px; box-shadow:var(--shadow); min-width:0;}
+.card h2{font-size:15px; font-weight:800; letter-spacing:-.01em; margin-bottom:10px; display:flex; flex-wrap:wrap; align-items:baseline; gap:6px;}
+.card h2 .hint{font-size:12px; font-weight:500; color:var(--muted);}
+.card h3{font-size:12.5px; font-weight:700; color:var(--muted); margin:12px 0 6px;}
+.card h3:first-child{margin-top:0}
+.note{font-size:12px; color:var(--muted); margin-top:8px; line-height:1.5}
+.note strong{color:var(--warn)}
+.note.error{color:var(--hot); font-weight:600}
+.note.ok{color:var(--ok); font-weight:600}
+.privacy-line{margin-top:8px; font-size:12px; color:var(--muted);}
+
+/* ---------------- 입력 폼 ---------------- */
+.field{display:flex; flex-direction:column; gap:4px; min-width:0}
+.field > .label, .field > label.label{font-size:12px; color:var(--muted); font-weight:700}
+.frow{display:flex; flex-wrap:wrap; gap:8px; min-width:0}
+.frow > *{min-width:0}
+.frow.two{display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:8px}
+.fg{display:grid; gap:10px; align-content:start; min-width:0}
+.form-groups{display:grid; gap:10px; min-width:0}
+.grow{flex:1 1 130px}
+input[type="date"],input[type="time"],input[type="number"],input[type="text"],select{
+  width:100%; min-height:44px; padding:8px 10px; border-radius:10px;
+  border:1px solid var(--line-strong); background:var(--surface-2); font-size:15px;
+}
+input[type="checkbox"]{width:20px; height:20px; accent-color:var(--accent); flex:0 0 auto}
+.check{display:inline-flex; align-items:center; gap:8px; min-height:44px; font-size:14px; color:var(--muted)}
+.seg{display:inline-flex; border:1px solid var(--line-strong); border-radius:10px; overflow:hidden; background:var(--surface-2); width:100%}
+.seg-btn{
+  flex:1 1 0; min-height:44px; min-width:44px; border:0; background:transparent; padding:0 8px;
+  font-size:14px; color:var(--muted); border-right:1px solid var(--line); white-space:nowrap;
+}
+.seg-btn:last-child{border-right:0}
+.seg-btn.is-active{background:var(--accent); color:var(--accent-ink); font-weight:800}
+.btn{
+  min-height:44px; padding:0 16px; border-radius:10px; border:1px solid var(--accent);
+  background:var(--accent); color:var(--accent-ink); font-size:15px; font-weight:800;
+}
+.btn.ghost{background:var(--surface-2); color:var(--text); border-color:var(--line-strong); font-weight:700}
+.btn.block{width:100%}
+.btn:disabled{opacity:.45; cursor:not-allowed}
+.chips{display:flex; flex-wrap:wrap; gap:8px}
+.chip-btn{
+  min-height:44px; padding:0 12px; border-radius:22px; font-size:13px; font-weight:700;
+  border:1px solid var(--line-strong); background:var(--surface-2); color:var(--text);
+}
+
+/* ---------------- 배지 ---------------- */
+.badge{
+  display:inline-flex; align-items:center; min-height:24px; padding:2px 8px; border-radius:999px;
+  font-size:12px; font-weight:700; background:var(--chip); color:var(--chip-text); line-height:1.35;
+}
+.badge.hot{background:color-mix(in srgb, var(--hot) 18%, var(--chip)); color:var(--hot)}
+.badge.cold{background:color-mix(in srgb, var(--cold) 16%, var(--chip)); color:var(--cold)}
+.badge.ok{background:color-mix(in srgb, var(--ok) 18%, var(--chip)); color:var(--ok)}
+.badge.warn{background:color-mix(in srgb, var(--warn) 20%, var(--chip)); color:var(--warn)}
+.badge.muted{background:var(--surface-2); color:var(--muted); border:1px dashed var(--line-strong)}
+.badge.sig{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; letter-spacing:.01em; overflow-wrap:anywhere}
+
+/* ---------------- 원국 4주 ---------------- */
+.pillar-grid{display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:8px;}
+.pillar-tile{display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; padding:10px 4px 9px; border:1px solid var(--line); border-radius:12px; background:var(--surface-2); min-width:0;}
+.pillar-tile .p-pos{font-size:12px; color:var(--muted); font-weight:700; white-space:nowrap}
+.pillar-tile .p-gz{font-size:clamp(22px, 6.4vw, 32px); font-weight:800; letter-spacing:.04em; line-height:1.2; white-space:nowrap; overflow-wrap:normal; word-break:keep-all; font-variant-numeric:tabular-nums;}
+.pillar-tile.is-day{border-color:var(--accent); box-shadow:inset 0 0 0 1px var(--accent);}
+.pillar-meta{display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin-top:10px; font-size:12px; color:var(--muted);}
+.pillar-meta .pm-k{font-size:12px; color:var(--muted); font-weight:600}
+.pillar-meta .pm-v{font-size:13px; color:var(--text); font-weight:700}
+
+/* ---------------- 경계 비교 ---------------- */
+.compare{display:grid; grid-template-columns:minmax(0,1fr); gap:8px}
+.compare-col{border:1px solid var(--line); border-radius:12px; padding:10px 12px; background:var(--surface-2); min-width:0}
+.compare-col h3{margin:0 0 4px; font-size:12.5px; color:var(--muted); display:flex; flex-wrap:wrap; align-items:center; gap:6px}
+.compare-col.is-true{border-color:var(--accent)}
+.pillars{display:flex; flex-wrap:nowrap; gap:6px; min-width:0}
+.pillar{flex:1 1 0; display:flex; flex-direction:column; align-items:center; justify-content:center; min-width:0; padding:5px 2px; border-radius:10px; border:1px solid var(--line); background:var(--surface); line-height:1.2;}
+.pillar .pos{font-size:12px; color:var(--muted)}
+.pillar .gz{font-size:17px; font-weight:800; letter-spacing:.02em; white-space:nowrap; overflow-wrap:normal; word-break:keep-all; font-variant-numeric:tabular-nums;}
+.diff-line{margin-top:8px; font-size:13px}
+.compare-msg{padding:6px 0; font-size:13px; color:var(--muted)}
+
+/* ---------------- 기후 4축 차트 ---------------- */
+.climate4{display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; align-items:end; padding:10px 8px 8px; border:1px solid var(--line); border-radius:12px; background:var(--surface-2);}
+.c4-col{display:flex; flex-direction:column; align-items:center; gap:3px; min-width:0}
+.c4-track{width:100%; max-width:46px; height:96px; border-radius:8px; background:var(--surface); border:1px solid var(--line); overflow:hidden; display:flex; align-items:flex-end}
+.c4-fill{display:block; width:100%; background:var(--surface-3); border-radius:6px 6px 0 0; min-height:2px}
+.c4-col.is-on .c4-fill{background:var(--accent)}
+.c4-col.tone-cold.is-on .c4-fill{background:var(--cold)}
+.c4-col.tone-hot.is-on .c4-fill{background:var(--hot)}
+.c4-col.tone-warn.is-on .c4-fill{background:var(--warn)}
+.c4-col.tone-cool.is-on .c4-fill{background:var(--accent-2)}
+.c4-name{font-size:17px; font-weight:800; line-height:1.15; color:var(--muted)}
+.c4-col.is-on .c4-name{color:var(--text)}
+.c4-val{font-size:12px; color:var(--muted); font-variant-numeric:tabular-nums}
+.climate-stats{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin-top:10px}
+.cs-item{display:flex; flex-wrap:wrap; align-items:baseline; gap:2px 8px; padding:8px 10px; border:1px solid var(--line); border-radius:10px; background:var(--surface-2); min-width:0}
+.cs-k{font-size:12px; color:var(--muted); font-weight:700; width:100%}
+.cs-v{font-size:20px; font-weight:800; line-height:1.15}
+.cs-l{font-size:13px; font-weight:800; color:var(--accent)}
+
+/* ---------------- 10대운 타임라인 ---------------- */
+.daeun-timeline{list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px}
+.dn-item{display:flex; flex-direction:column; gap:2px; padding:8px 10px 9px; border:1px solid var(--line); border-radius:10px; background:var(--surface-2); min-width:0}
+.dn-item.is-current{border-color:var(--accent); box-shadow:inset 0 0 0 1px var(--accent)}
+.dn-top{display:flex; align-items:center; justify-content:space-between; gap:4px; min-height:24px}
+.dn-idx{font-size:12px; color:var(--muted); font-weight:700}
+.dn-gz{font-size:20px; font-weight:800; letter-spacing:.03em; line-height:1.25; white-space:nowrap; overflow-wrap:normal; word-break:keep-all}
+.dn-age{font-size:12px; color:var(--muted)}
+.dn-date{font-size:12px; color:var(--muted); line-height:1.35}
+.dn-num{display:flex; flex-wrap:wrap; gap:1px 8px; font-size:12px; color:var(--text); font-variant-numeric:tabular-nums; margin-top:2px}
+
+/* ---------------- 세운 표 ---------------- */
+.table-wrap{width:100%; min-width:0}
+.seun-table{width:100%; border-collapse:collapse; font-size:13px; font-variant-numeric:tabular-nums}
+.seun-table th, .seun-table td{padding:7px 4px; border-top:1px solid var(--line); text-align:right; white-space:nowrap}
+.seun-table thead th{border-top:0; border-bottom:1px solid var(--line-strong); font-size:12px; color:var(--muted); font-weight:700}
+.seun-table th:first-child, .seun-table td:first-child{text-align:left}
+.seun-table tbody th{font-weight:700; text-align:left}
+.seun-table tbody tr.is-first td, .seun-table tbody tr.is-first th{font-weight:800}
+.seun-table .gz{font-weight:800; letter-spacing:.02em}
+.seun-table .v-up{color:var(--hot)}
+.seun-table .v-down{color:var(--cold)}
+.seun-table .v-flat{color:var(--muted)}
+
+/* ---------------- 꺾은선 그래프 ---------------- */
+.chart-wrap{width:100%; max-width:640px; margin:0 auto}
+.chart-wrap svg{width:100%; height:auto; display:block}
+.legend{display:flex; flex-wrap:wrap; gap:10px 14px; font-size:12px; color:var(--muted); margin-top:4px}
+.legend i{display:inline-block; width:14px; height:4px; border-radius:2px; margin-right:5px; vertical-align:middle}
+.legend .l1{background:var(--accent)} .legend .l2{background:var(--accent-2)}
+
+/* ---------------- 영수증 ---------------- */
+.receipt-code{display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px; padding:8px 10px; border:1px dashed var(--line-strong); border-radius:10px; background:var(--surface-2); margin-bottom:10px; font-size:12px; color:var(--muted)}
+.receipt-code .rc-code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:13px; font-weight:800; color:var(--text); letter-spacing:.02em; overflow-wrap:anywhere; background:transparent; padding:0}
+.receipt-grid{display:grid; grid-template-columns:minmax(0,1fr); gap:10px}
+.kv{font-size:13px}
+.kv .k{font-size:12px; color:var(--muted); font-weight:700}
+.shareq{display:flex; flex-wrap:wrap; gap:6px}
+.eqchip{font-size:12px; padding:3px 8px; border-radius:8px; background:var(--chip); color:var(--chip-text); white-space:nowrap}
+.bars{display:grid; gap:6px}
+.bar-row{display:grid; grid-template-columns:44px minmax(0,1fr) auto; align-items:center; gap:6px; font-size:12.5px}
+.bar-track{height:12px; border-radius:6px; background:var(--chip); overflow:hidden; display:flex}
+.bar-s{background:var(--accent); height:100%}
+.bar-h{background:var(--accent-2); height:100%}
+.chain{display:flex; flex-wrap:wrap; align-items:center; gap:4px; font-size:12.5px}
+.chain .arrow{color:var(--muted)}
+.chain .node{padding:3px 7px; border-radius:8px; background:var(--chip)}
+.chain .node.break{outline:2px solid var(--hot)}
+.cw{border-left:3px solid var(--accent); padding:6px 10px; background:var(--surface-2); border-radius:0 10px 10px 0; font-size:13px}
+.summary-bar{display:grid; gap:4px; margin-top:12px}
+
+/* ---------------- O/X 3문항 ---------------- */
+.ox-q{display:grid; grid-template-columns:minmax(0,1fr); gap:8px; border:1px solid var(--line); border-radius:12px; padding:10px; margin-bottom:8px; background:var(--surface-2)}
+.ox-q .qtext{font-size:14px}
+.ox-btns{display:grid; grid-template-columns:repeat(3,1fr); gap:6px}
+.ox-btn{min-height:44px; border-radius:10px; border:1px solid var(--line-strong); background:var(--surface); font-size:14px; font-weight:700}
+.ox-btn[aria-pressed="true"]{background:var(--accent); color:var(--accent-ink); border-color:var(--accent)}
+pre.payload{
+  background:var(--surface-2); border:1px solid var(--line); border-radius:10px; padding:10px;
+  font-size:12.5px; line-height:1.5; white-space:pre-wrap; word-break:break-all; margin:6px 0 0;
+  font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+.api-stub ul{margin:0; padding-left:18px; font-size:13px}
+.api-stub li{margin:4px 0}
+
+/* ---------------- 탭 2 ---------------- */
+.pair-inputs{display:grid; grid-template-columns:minmax(0,1fr); gap:12px}
+.person-box{border:1px solid var(--line); border-radius:12px; padding:10px; background:var(--surface-2); min-width:0}
+.person-box .pname{font-size:13px; font-weight:800; color:var(--accent); margin-bottom:6px}
+.result-block{margin-bottom:12px}
+.result-block:last-child{margin-bottom:0}
+.rel-row{display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:6px 0}
+.mini-climate{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px}
+.mini{background:var(--surface-2); border:1px solid var(--line); border-radius:12px; padding:8px 10px; min-width:0}
+.mini .who{font-size:12px; color:var(--muted); font-weight:700}
+.mini .pillars{font-size:13px; font-weight:800; line-height:1.45; white-space:nowrap; letter-spacing:0; margin:1px 0 2px}
+.mini .lab{font-size:20px; font-weight:800}
+.mini .sc{font-size:12.5px; color:var(--muted)}
+.overlap-grid{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px}
+.switch-list{font-size:12.5px; color:var(--muted); margin-top:4px}
+.ytable{display:grid; gap:6px}
+.yrow{
+  display:flex; flex-direction:column; gap:4px;
+  border:1px solid var(--line); border-radius:10px; padding:7px 10px 8px; background:var(--surface-2); font-size:12.5px;
+}
+.ytop{display:flex; align-items:center; justify-content:space-between; gap:8px}
+.yrow .yr{font-weight:800; font-size:13px; white-space:nowrap}
+.yrow .yr .ygz{margin-left:4px; font-weight:800; letter-spacing:.02em}
+.ycols{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px}
+.ycol{min-width:0}
+.ycol .yhead{font-size:12px; color:var(--muted)}
+.dir-up{color:var(--hot)} .dir-down{color:var(--cold)} .dir-flat{color:var(--muted)}
+blockquote.caution{
+  margin:0; padding:10px 12px; border-left:3px solid var(--accent); background:var(--surface-2);
+  border-radius:0 10px 10px 0; font-size:14px; font-weight:600;
+}
+
+/* ---------------- 계산 원리 ---------------- */
+.principles{max-width:1200px; margin:22px auto 0; scroll-margin-top:72px;}
+.principles-head{display:flex; flex-wrap:wrap; align-items:baseline; gap:8px; margin-bottom:10px}
+.principles-head h2{font-size:18px; font-weight:800; letter-spacing:-.01em}
+.principles-head p{font-size:12.5px; color:var(--muted)}
+.principles-grid{display:grid; grid-template-columns:minmax(0,1fr); gap:10px}
+.principle{position:relative; border:1px solid var(--line); border-radius:12px; background:var(--surface); padding:12px 14px 13px; min-width:0}
+.principle .pr-num{display:block; font-size:12px; font-weight:800; color:var(--accent); letter-spacing:.06em; margin-bottom:2px}
+.principle h3{font-size:14px; font-weight:800; margin-bottom:4px}
+.principle p{font-size:12.5px; color:var(--muted); line-height:1.55}
+
+/* ---------------- 광고·스폰서십 슬롯 (기본 OFF) ----------------
+   display:none 이 기본값 → SAJU_SHOW_ADS=false 일 때는 레이아웃·CLS 에 영향 0.
+   켜면 min-height 로 자리를 미리 잡아 두어 광고가 나중에 채워져도 레이아웃이 밀리지 않는다(CLS 방지). */
+.ad-slot{display:none; width:100%; min-height:96px; align-items:center; justify-content:center; padding:12px; margin-top:12px; border:1px dashed var(--line-strong); border-radius:12px; background:var(--surface-2); color:var(--muted); font-size:12px; text-align:center}
+html.ads-on .ad-slot{display:flex}
+html.ads-on .ad-slot-mobile{display:flex}
+html.ads-on .ad-slot-pc{display:none}
+.ad-slot-mobile{max-width:1200px; margin:0 auto 14px; width:calc(100% - 24px)}
+
+/* ---------------- 푸터 ---------------- */
+.site-footer{max-width:1200px; margin:0 auto; padding:14px 24px 30px; font-size:12px; color:var(--muted); border-top:1px solid var(--line)}
+.footer-inner{display:grid; gap:6px}
+.footer-privacy{font-size:12.5px; color:var(--text); font-weight:600}
+.footer-meta{display:flex; flex-wrap:wrap; align-items:center; gap:2px 16px}
+.footer-meta strong{color:var(--text)}
+.footer-meta a{display:inline-flex; align-items:center; min-height:44px; font-weight:700; color:var(--accent)}
+
+/* ---------------- 모바일 하단 액션 바 ---------------- */
+.mobile-bar{display:none}
+.toast{
+  position:fixed; left:50%; bottom:16px; transform:translateX(-50%);
+  max-width:calc(100vw - 32px); padding:10px 14px; border-radius:12px; font-size:13px;
+  background:var(--text); color:var(--bg); opacity:0; pointer-events:none; transition:opacity .2s; z-index:60;
+}
+.toast.show{opacity:.95}
+
+/* ---------------- 태블릿 (720~1023) ---------------- */
+@media (min-width:720px){
+  .result-col{grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px}
+  .result-col .span-2{grid-column:1 / -1}
+  .principles-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .receipt-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .pair-inputs{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .ox-q{grid-template-columns:minmax(0,1fr) 210px; align-items:center}
+  .daeun-timeline{grid-template-columns:repeat(5,minmax(0,1fr))}
+  .ad-slot-pc{margin-top:0}
+  html.ads-on .ad-slot-pc{display:flex}
+  html.ads-on .ad-slot-mobile{display:none}
+}
+@media (min-width:720px) and (max-width:1023px){
+  .hero{grid-template-columns:minmax(0,1fr) auto;}
+  .hero-copy{grid-column:1 / -1}
+  .form-groups{grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:14px 18px}
+}
+@media (max-width:1023px){
+  main, .nav-inner, .hero, .site-footer, .ad-slot-mobile{max-width:960px}
+}
+@media (min-width:1024px){
+  .workspace{grid-template-columns:360px minmax(0,1fr); gap:20px}
+  .input-col{position:sticky; top:70px; max-height:calc(100vh - 84px); overflow-y:auto; overscroll-behavior:contain; border-radius:14px}
+  .principles-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+  html.ads-on .ad-slot-pc{display:flex}
+  .ad-slot-pc{min-height:90px}
+}
+
+/* ---------------- 모바일 (≤719) ---------------- */
+@media (max-width:719px){
+  .nav-inner{flex-wrap:wrap; gap:0; padding:0; min-height:0}
+  .brand{padding:0 12px; height:46px}
+  .theme-btn{margin:0 12px 0 auto}
+  .main-nav{order:3; width:100%; margin-left:0; display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:0; border-top:1px solid var(--line)}
+  .nav-tabs{display:contents}
+  .nav-link{padding:0 2px; border-radius:0; font-size:13px; min-height:44px}
+  .nav-link[aria-selected="true"]{box-shadow:inset 0 -3px 0 var(--accent)}
+  .notice{padding:6px 12px}
+  .hero{padding:12px 12px 10px; grid-template-columns:minmax(0,1fr); gap:8px}
+  .hero-title{font-size:18px}
+  .hero-sub{display:none}
+  .trust-row{gap:6px}
+  .trust-row li{padding:4px 8px; font-size:12px}
+  .hero-cta{width:100%}
+  main{padding:0 12px 84px}
+  .site-footer{padding:14px 12px 26px}
+  .card{padding:12px 12px 14px}
+  .principles{margin-top:16px; scroll-margin-top:104px}
+  .daeun-timeline{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .principles-grid{grid-template-columns:minmax(0,1fr)}
+  .ad-slot-mobile{margin:0 auto 12px; width:calc(100% - 24px)}
+  .toast{bottom:76px}
+  .mobile-bar{position:fixed; left:0; right:0; bottom:0; z-index:45; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; padding:8px 12px calc(8px + env(safe-area-inset-bottom, 0px)); background:var(--surface); border-top:1px solid var(--line)}
+  .mobile-bar .btn{width:100%}
+  .mobile-bar .btn.ghost{background:var(--surface-2)}
+}
+</style>
+</head>
+<body id="top">
+
+<header class="site-header">
+  <div class="nav-inner">
+    <a class="brand" id="brandLink" href="#top" aria-label="사주 참고 — 맨 위로">
+      <img class="brand-logo" src="./favicon.svg" alt="" width="28" height="28">
+      <span class="brand-name">사주 참고</span>
+    </a>
+    <nav class="main-nav" aria-label="주요 메뉴">
+      <div class="nav-tabs" role="tablist" aria-label="화면 탭">
+        <button id="tabBtnChart" class="nav-link" role="tab" aria-selected="true" aria-controls="panelChart" type="button">내 원국</button>
+        <button id="tabBtnPair" class="nav-link" role="tab" aria-selected="false" aria-controls="panelPair" type="button">타이밍 궁합</button>
+      </div>
+      <a class="nav-link" href="#principles" id="navPrinciples">계산 원리</a>
+      <a class="nav-link" href="./admin.html" id="navStats">검증 통계</a>
+    </nav>
+    <button id="themeToggle" class="theme-btn" type="button" aria-label="테마 전환 — 현재 라이트, 누르면 다크" aria-pressed="false"><span class="ico" aria-hidden="true">☀️</span><span>라이트</span></button>
+  </div>
+</header>
+
+<div class="notice" id="modeNotice" role="note">
+  <strong>정적 데모</strong> · config.js의 <code>API_BASE_URL</code>이 비어 있어 내장 샘플로 표시합니다 · 실계산은 API 설정 후 동작합니다.
+</div>
+
+<main>
+
+<section class="hero" aria-labelledby="heroTitle">
+  <div class="hero-copy">
+    <h1 class="hero-title" id="heroTitle">120조후 · 진태양시 기준 명리 계산기</h1>
+    <p class="hero-sub">생년월일시로 사주 원국·10대운·세운과 궁통보감 한난조습 균형을 계산해 보여 주는 참고 도구입니다. 점수·길흉 단정 없이 계산 근거만 표시합니다.</p>
+  </div>
+  <ul class="trust-row" aria-label="신뢰 근거">
+    <li>경계 30분 자동 비교</li>
+    <li>10대운 실측</li>
+    <li>생년월일시 비저장</li>
+  </ul>
+  <button type="button" class="btn hero-cta" id="heroCta">바로 입력하기</button>
+</section>
+
+<!-- ============================================================ 탭 1 : 내 원국 -->
+<section id="panelChart" class="panel" role="tabpanel" aria-labelledby="tabBtnChart">
+  <div class="workspace">
+    <aside class="input-col">
+      <section class="card" id="inputCard" aria-labelledby="inputTitle">
+        <h2 id="inputTitle">3초 입력 <span class="hint">양력/음력 · 생년월일시 · 지역(국내/해외 위경도)</span></h2>
+        <form id="chartForm" novalidate>
+          <div class="form-groups">
+            <div class="fg">
+              <div class="frow two">
+                <div class="field">
+                  <span class="label">달력</span>
+                  <div class="seg" role="group" aria-label="달력 선택">
+                    <button type="button" class="seg-btn is-active" data-cal="solar" aria-pressed="true">양력</button>
+                    <button type="button" class="seg-btn" data-cal="lunar" aria-pressed="false">음력</button>
+                  </div>
+                </div>
+                <div class="field">
+                  <span class="label">성별</span>
+                  <div class="seg" role="group" aria-label="성별 선택">
+                    <button type="button" class="seg-btn" data-gender="M" aria-pressed="false">남</button>
+                    <button type="button" class="seg-btn is-active" data-gender="F" aria-pressed="true">여</button>
+                  </div>
+                </div>
+              </div>
+              <div id="leapRow" hidden>
+                <label class="check" for="inLeapMonth" id="leapLabel">
+                  <input type="checkbox" id="inLeapMonth"> 윤달 (음력 윤월)
+                </label>
+              </div>
+              <div class="frow two">
+                <div class="field">
+                  <label class="label" for="inBirthDate">생년월일</label>
+                  <input type="date" id="inBirthDate" value="1985-03-15" min="1900-01-07" max="2100-12-06">
+                </div>
+                <div class="field">
+                  <label class="label" for="inBirthTime">생시</label>
+                  <input type="time" id="inBirthTime" value="00:25">
+                </div>
+              </div>
+              <label class="check" for="inTimeUnknown">
+                <input type="checkbox" id="inTimeUnknown"> 시각 모름(3주 계산)
+              </label>
+            </div>
+            <div class="fg">
+              <div class="field">
+                <span class="label">지역</span>
+                <div class="seg" role="group" aria-label="지역 입력 방식">
+                  <button type="button" class="seg-btn is-active" data-region="domestic" aria-pressed="true">국내 도시</button>
+                  <button type="button" class="seg-btn" data-region="overseas" aria-pressed="false">해외 직접입력(위경도)</button>
+                </div>
+              </div>
+              <div id="domesticBox" class="frow">
+                <div class="field grow">
+                  <label class="label" for="inCity">도시</label>
+                  <select id="inCity">
+                    <option value="Seoul" selected>서울</option>
+                    <option value="Busan">부산</option>
+                    <option value="Daegu">대구</option>
+                    <option value="Gangneung">강릉</option>
+                    <option value="Daejeon">대전</option>
+                    <option value="Gwangju">광주</option>
+                    <option value="Jeju">제주</option>
+                  </select>
+                </div>
+              </div>
+              <div id="overseasBox" class="frow two" hidden>
+                <div class="field"><label class="label" for="inLon">경도(도, 동 +)</label><input type="number" id="inLon" step="0.0001" value="-74.006"></div>
+                <div class="field"><label class="label" for="inLat">위도(도, 북 +)</label><input type="number" id="inLat" step="0.0001" value="40.7128"></div>
+                <div class="field"><label class="label" for="inUtc">표준 오프셋(분)</label><input type="number" id="inUtc" step="1" value="-300"></div>
+                <div class="field"><label class="label" for="inDst">DST(분)</label><input type="number" id="inDst" step="1" value="60"></div>
+                <div class="field" style="grid-column:1 / -1"><label class="label" for="inTz">타임존(IANA, 선택)</label><input type="text" id="inTz" value="America/New_York"></div>
+              </div>
+              <div class="chips">
+                <button type="button" class="chip-btn" data-preset="boundary">경계 샘플</button>
+                <button type="button" class="chip-btn" data-preset="general">일반 샘플</button>
+                <button type="button" class="chip-btn" data-preset="overseas">해외(DST) 샘플</button>
+              </div>
+              <button type="submit" class="btn block" id="chartSubmit">샘플 결과 보기</button>
+              <p class="note" id="calcNote">정적 데모: 내장 샘플 결과를 표시합니다. config.js에 <code>API_BASE_URL</code>을 설정하면 입력값으로 실제 계산합니다.</p>
+              <p class="note privacy-line">생년월일시는 계산 후 저장하지 않습니다.</p>
+            </div>
+          </div>
+        </form>
+      </section>
+    </aside>
+
+    <div class="result-col">
+      <section class="card span-2" id="pillarCard" aria-labelledby="pillarTitle">
+        <h2 id="pillarTitle">원국 4주 <span class="hint">년 · 월 · 일 · 시 — 진태양시 기준</span></h2>
+        <div id="pillarBody"></div>
+      </section>
+
+      <section class="card" id="gaugeCard" aria-labelledby="gaugeTitle">
+        <h2 id="gaugeTitle">기후 4축 차트 <span class="hint">궁통보감 120조후 보정 후 · 寒 · 暖 · 燥 · 濕</span></h2>
+        <div id="gauges" class="climate4" role="img" aria-label="기후 4축 차트"></div>
+        <div id="climateStats" class="climate-stats"></div>
+        <p class="note" id="climateNote"></p>
+      </section>
+
+      <section class="card" id="boundaryCard" aria-labelledby="boundaryTitle">
+        <h2 id="boundaryTitle">경계 ±30분 비교 <span class="hint">표준시계 vs 진태양시 병렬</span></h2>
+        <div id="boundaryBody"></div>
+      </section>
+
+      <section class="card span-2" id="timelineCard" aria-labelledby="timelineTitle">
+        <h2 id="timelineTitle">10대운 타임라인 <span class="hint">대운 시작일 · 나이 · 온도 변화</span></h2>
+        <ol id="daeunTimeline" class="daeun-timeline"></ol>
+        <p class="note" id="timelineNote"></p>
+      </section>
+
+      <section class="card span-2" id="chartCard" aria-labelledby="chartTitle">
+        <h2 id="chartTitle">10대운(100세) × 향후 10년 세운 <span class="hint">기후 온도 점수 꺾은선</span></h2>
+        <div class="chart-wrap" id="lineChart"></div>
+        <div class="legend">
+          <span><i class="l1"></i>10대운 누적온도 (원국 + 대운 temp_delta)</span>
+          <span><i class="l2"></i>향후 10년 세운 누적온도 (원국 + 대운 + 세운)</span>
+        </div>
+        <p class="note" id="chartNote"></p>
+      </section>
+
+      <section class="card span-2" id="seunCard" aria-labelledby="seunTitle">
+        <h2 id="seunTitle">세운 표 <span class="hint">향후 10년 — 세운 · 대운 · 온도 변화</span></h2>
+        <div class="table-wrap">
+          <table class="seun-table" id="seunTable">
+            <thead>
+              <tr><th scope="col">연도</th><th scope="col">세운</th><th scope="col">대운</th><th scope="col">shift</th><th scope="col">누적</th></tr>
+            </thead>
+            <tbody id="seunBody"></tbody>
+          </table>
+        </div>
+        <p class="note" id="seunNote"></p>
+      </section>
+
+      <section class="card span-2" id="receiptCard" aria-labelledby="receiptTitle">
+        <h2 id="receiptTitle">원국 구조 영수증 <span class="hint">겉/속 오행 · 십신 · 통근 · 단절 · 반대 근거 1줄</span></h2>
+        <div id="receiptCode" class="receipt-code"></div>
+        <div id="receiptBody"></div>
+        <div class="summary-bar">
+          <button type="button" class="btn block" id="copySummaryBtn">결과 요약 복사</button>
+          <p class="note" id="copyNote" role="status" aria-live="polite">원국 8글자·기후 라벨·시그니처·대운 요약만 복사합니다 — 생년월일시·지역·실명 등 개인정보는 포함되지 않습니다.</p>
+        </div>
+      </section>
+
+      <section class="card span-2" id="oxCard" aria-labelledby="oxTitle">
+        <h2 id="oxTitle">본인 직접 O/X 3문항 (선택) <span class="hint">버튼 3번 → 익명 페이로드 미리보기</span></h2>
+        <p class="note" style="margin:0 0 8px">정답·진단이 아닙니다. 본인이 직접 고른 응답만 익명 시그니처와 함께 저장하는 <strong>문항 초안</strong>입니다.</p>
+        <div id="oxList"></div>
+        <div id="oxResult" hidden>
+          <h3>익명 페이로드 미리보기 <span class="badge muted" id="oxModeBadge">정적 데모: 저장 payload 미리보기</span></h3>
+          <pre class="payload" id="oxPreview"></pre>
+          <div class="frow" style="margin-top:8px">
+            <button type="button" class="btn ghost" id="oxSave">본인 O/X 제출</button>
+            <button type="button" class="btn ghost" id="oxClear">선택 지우기</button>
+          </div>
+          <p class="note" id="oxStatus"></p>
+          <p class="note" id="oxStorageNote">저장 구조: Firebase 웹 SDK(모듈 CDN, 자리표시자) <code>addDoc</code> → Firestore <code>saju_feedback</code> 허용 키 6개(<code>sig</code>, <code>engine_version</code>, <code>has_boundary</code>, <code>climate_label</code>, <code>user_ox</code>, <code>created_at</code>=serverTimestamp) 전용 · <code>web/firestore.rules</code></p>
+        </div>
+      </section>
+
+      <section class="card span-2 api-stub" id="apiInfoCard" aria-labelledby="apiInfoTitle">
+        <h2 id="apiInfoTitle">실연동 구조 <span class="hint">계산 API(Python saju_engine) + Firestore</span></h2>
+        <ul>
+          <li><code>GET /api/health</code> → 엔진 버전 확인</li>
+          <li><code>POST /api/calculate</code> → 단일 원국 · 10대운 · 세운 · <span class="nw">영수증(JSON)</span> <span class="badge muted" id="apiStatusBadge">미설정</span></li>
+          <li><code>POST /api/pair-timing</code> → 2인 타이밍 궁합 · <span class="nw">영수증(JSON)</span></li>
+          <li>프론트(Cloudflare Pages) · 계산(<code>api/server.py</code>, Python) · 익명 DB(Firestore) 분리 구조 — <code>DEPLOY_GUIDE.md</code> · <code>worker/README.md</code></li>
+        </ul>
+      </section>
+
+      <div class="ad-slot ad-slot-pc span-2" id="adSlotPc" role="complementary" aria-label="광고·스폰서 자리">광고 · 스폰서십 자리 (예약됨 — SAJU_SHOW_ADS=true 시 표시)</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ 탭 2 : 타이밍 궁합 -->
+<section id="panelPair" class="panel" role="tabpanel" aria-labelledby="tabBtnPair" hidden>
+  <div class="workspace">
+    <aside class="input-col">
+      <section class="card" id="pairInputCard" aria-labelledby="pairInputTitle">
+        <h2 id="pairInputTitle">2인 입력 <span class="hint">타이밍 궁합 — 점수 없이 기후 부호 · 교운 시기 · 연도표만</span></h2>
+        <form id="pairForm" novalidate>
+          <div class="pair-inputs">
+            <div class="person-box">
+              <div class="pname">사람 A</div>
+              <div class="frow" style="margin-bottom:8px">
+                <div class="field grow">
+                  <span class="label">달력</span>
+                  <div class="seg" id="paCalSeg" role="group" aria-label="사람 A 달력 선택">
+                    <button type="button" class="seg-btn is-active" data-cal="solar" aria-pressed="true">양력</button>
+                    <button type="button" class="seg-btn" data-cal="lunar" aria-pressed="false">음력</button>
+                  </div>
+                </div>
+                <div class="field grow" id="paLeapWrap" hidden>
+                  <span class="label">음력 윤달</span>
+                  <label class="check" for="paLeapMonth"><input type="checkbox" id="paLeapMonth"> 윤달 (윤월)</label>
+                </div>
+              </div>
+              <div class="frow">
+                <div class="field grow"><label class="label" for="paBirthDate">생년월일</label><input type="date" id="paBirthDate" value="1985-03-15"></div>
+                <div class="field grow"><label class="label" for="paBirthTime">생시</label><input type="time" id="paBirthTime" value="10:00"></div>
+                <div class="field grow"><label class="label" for="paGender">성별</label>
+                  <select id="paGender"><option value="F" selected>여</option><option value="M">남</option></select>
+                </div>
+                <div class="field grow"><label class="label" for="paCity">도시</label>
+                  <select id="paCity"><option value="Seoul" selected>서울</option><option value="Busan">부산</option><option value="Daegu">대구</option><option value="Gangneung">강릉</option><option value="Daejeon">대전</option><option value="Gwangju">광주</option><option value="Jeju">제주</option></select>
+                </div>
+              </div>
+            </div>
+            <div class="person-box">
+              <div class="pname">사람 B</div>
+              <div class="frow" style="margin-bottom:8px">
+                <div class="field grow">
+                  <span class="label">달력</span>
+                  <div class="seg" id="pbCalSeg" role="group" aria-label="사람 B 달력 선택">
+                    <button type="button" class="seg-btn is-active" data-cal="solar" aria-pressed="true">양력</button>
+                    <button type="button" class="seg-btn" data-cal="lunar" aria-pressed="false">음력</button>
+                  </div>
+                </div>
+                <div class="field grow" id="pbLeapWrap" hidden>
+                  <span class="label">음력 윤달</span>
+                  <label class="check" for="pbLeapMonth"><input type="checkbox" id="pbLeapMonth"> 윤달 (윤월)</label>
+                </div>
+              </div>
+              <div class="frow">
+                <div class="field grow"><label class="label" for="pbBirthDate">생년월일</label><input type="date" id="pbBirthDate" value="1990-08-20"></div>
+                <div class="field grow"><label class="label" for="pbBirthTime">생시</label><input type="time" id="pbBirthTime" value="21:25"></div>
+                <div class="field grow"><label class="label" for="pbGender">성별</label>
+                  <select id="pbGender"><option value="F">여</option><option value="M" selected>남</option></select>
+                </div>
+                <div class="field grow"><label class="label" for="pbCity">도시</label>
+                  <select id="pbCity"><option value="Seoul" selected>서울</option><option value="Busan">부산</option><option value="Daegu">대구</option><option value="Gangneung">강릉</option><option value="Daejeon">대전</option><option value="Gwangju">광주</option><option value="Jeju">제주</option></select>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="frow two" style="margin-top:10px">
+            <div class="field"><label class="label" for="pairStartYear">기준 연도</label><input type="number" id="pairStartYear" value="2026" min="1900" max="2100" step="1"></div>
+            <div class="field"><label class="label" for="pairYears">연도 수</label><input type="number" id="pairYears" value="5" min="1" max="20" step="1"></div>
+          </div>
+          <div class="chips" style="margin-top:10px">
+            <button type="button" class="chip-btn" data-pair-preset="far">샘플 1 · 교운 겹침 없음</button>
+            <button type="button" class="chip-btn" data-pair-preset="near">샘플 2 · 18개월 내 교운</button>
+          </div>
+          <button type="submit" class="btn block" id="pairSubmit" style="margin-top:10px">샘플 결과 보기</button>
+          <p class="note" id="pairNote">정적 데모: 내장 샘플 결과를 표시합니다. config.js에 <code>API_BASE_URL</code>을 설정하면 입력값으로 실제 계산합니다. 해외 위경도는 엔진 입력 형식 그대로입니다.</p>
+        </form>
+      </section>
+    </aside>
+
+    <div class="result-col" id="pairResultCol">
+      <section class="card" id="pairClimateCard" aria-labelledby="pairClimateTitle">
+        <h2 id="pairClimateTitle">기후 부호 <span class="hint">궁합 점수 아님 — 부호 관계만</span></h2>
+        <div id="pairClimate"></div>
+      </section>
+      <section class="card" id="pairOverlapCard" aria-labelledby="pairOverlapTitle">
+        <h2 id="pairOverlapTitle">교운 시기 <span class="hint">현재 대운 · 향후 10년 교운일 · 18개월 근접</span></h2>
+        <div id="pairOverlap"></div>
+      </section>
+      <section class="card span-2" id="pairTimelineCard" aria-labelledby="pairTimelineTitle">
+        <h2 id="pairTimelineTitle">향후 5년 연도표 <span class="hint">[연도, 세운, A 대운/shift, B 대운/shift, 같은 방향]</span></h2>
+        <div id="pairTimeline" class="ytable"></div>
+        <p class="note" id="pairTimelineNote"></p>
+      </section>
+      <section class="card" id="pairGapCard" aria-labelledby="pairGapTitle">
+        <h2 id="pairGapTitle">공통 겉 십신 결핍 <span class="hint">天干(겉) 교집합</span></h2>
+        <div id="pairShared"></div>
+      </section>
+      <section class="card" id="pairCautionCard" aria-labelledby="pairCautionTitle">
+        <h2 id="pairCautionTitle">주의 문구 <span class="hint">원문 고정</span></h2>
+        <blockquote class="caution" id="pairCaution"></blockquote>
+        <p class="note">억지 궁합 점수("78점" 등)·길흉 단정·개별 피드백 문구는 이 화면과 계산 결과에 없습니다.</p>
+      </section>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ 계산 원리 -->
+<section class="principles" id="principles" aria-labelledby="principlesTitle">
+  <div class="principles-head">
+    <h2 id="principlesTitle">계산 원리</h2>
+    <p>이 화면이 어떤 근거로 숫자를 만드는지 4줄로 요약했습니다.</p>
+  </div>
+  <div class="principles-grid">
+    <article class="principle">
+      <span class="pr-num">01</span>
+      <h3>120조후</h3>
+      <p>『궁통보감』 10천간 × 12월지 120칸 기준으로 월지·일간의 조후를 골라 한난조습 균형을 계산합니다.</p>
+    </article>
+    <article class="principle">
+      <span class="pr-num">02</span>
+      <h3>진태양시 보정</h3>
+      <p>출생지 경도·표준 오프셋·DST(서머타임)로 시각을 보정해 시주를 정합니다.</p>
+    </article>
+    <article class="principle">
+      <span class="pr-num">03</span>
+      <h3>경계 30분 자동 비교</h3>
+      <p>일주(자정) 경계 ±30분 안이면 표준시계와 진태양시 원국을 나란히 보여 줍니다.</p>
+    </article>
+    <article class="principle">
+      <span class="pr-num">04</span>
+      <h3>데이터 비저장</h3>
+      <p>생년월일시는 계산 후 저장하지 않으며, 직접 제출한 O/X 익명 통계만 보관합니다.</p>
+    </article>
+  </div>
+</section>
+
+</main>
+
+<div class="ad-slot ad-slot-mobile" id="adSlotMobile" role="complementary" aria-label="광고·스폰서 자리">광고 · 스폰서십 자리 (예약됨 — SAJU_SHOW_ADS=true 시 표시)</div>
+
+<footer class="site-footer">
+  <div class="footer-inner">
+    <p class="footer-privacy" id="privacyNotice">생년월일시는 계산 후 저장하지 않으며, 직접 제출한 O/X 익명 통계만 보관됩니다</p>
+    <p class="footer-note">이 화면은 명리 계산 참고 도구입니다. 점수·길흉 단정이나 운세 상담, 의료·법률 조언이 아닙니다.</p>
+    <div class="footer-meta">
+      <span>사주 참고 <strong>v0.4-web-ui</strong> · 엔진 <strong>v0.3</strong></span>
+      <a href="./admin.html" id="footerAdminLink">관리자 통계 (admin.html)</a>
+    </div>
+    <p class="footer-fine"><code>web/index.html</code> · <code>web/config.js</code> · <code>web/firestore.rules</code> · 계산 API <code>api/server.py</code> (Python) · 배포 <code>DEPLOY_GUIDE.md</code></p>
+  </div>
+</footer>
+
+<nav class="mobile-bar" id="mobileBar" aria-label="결과 요약 및 O/X">
+  <button type="button" class="btn" id="mobileCopyBtn">결과 요약 복사</button>
+  <button type="button" class="btn ghost" id="mobileOxBtn">O/X 3문항</button>
+</nav>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<script src="config.js"></script>
+<script>
+(function(){
+  "use strict";
+
+  /* ------------------------------------------------------------------
+     실연동 설정 — web/config.js 가 먼저 로드된다(config.example.js 참고).
+     - API_BASE_URL 이 비어 있으면 정적 데모: 내장 DATASETS/PAIR_SAMPLES 로 동작(오류 없음)
+     - 비어 있지 않으면 fetch 로 POST {API_BASE_URL}/api/calculate · /api/pair-timing 호출
+     - FIREBASE_CONFIG 가 있으면 O/X 제출 시 Firebase 모듈 CDN SDK 로 saju_feedback addDoc
+     ------------------------------------------------------------------ */
+  var SAJU_CONFIG = (window.SAJU_CONFIG && typeof window.SAJU_CONFIG === "object") ? window.SAJU_CONFIG : {};
+  var API_BASE_URL = (typeof SAJU_CONFIG.API_BASE_URL === "string") ? SAJU_CONFIG.API_BASE_URL.trim().replace(/\/+$/, "") : "";
+  if (API_BASE_URL.indexOf("YOUR-") >= 0 || API_BASE_URL.indexOf("example.invalid") >= 0){ API_BASE_URL = ""; }
+  var FIREBASE_CONFIG = SAJU_CONFIG.FIREBASE_CONFIG || null;
+  function apiConfigured(){ return !!API_BASE_URL; }
+  function firebaseConfigured(){
+    return !!(FIREBASE_CONFIG && typeof FIREBASE_CONFIG === "object"
+      && FIREBASE_CONFIG.apiKey && FIREBASE_CONFIG.projectId
+      && String(FIREBASE_CONFIG.apiKey).indexOf("YOUR_") !== 0);
+  }
+
+  var DATASETS = {"boundary":{"pillars":["乙丑","己卯","壬子","壬子"],"dayMaster":"壬水","mode":"4주","climate":{"temp_score":-6.38,"hum_score":6.47,"temp_label":"極寒","hum_label":"過濕","state_label":"온도 極寒 · 습도 過濕","extreme":true},"climateLabel":"極寒·過濕","cell":"壬卯","need":"先戊(土)後辛(金), 庚(金) 次之 ※","trueSolar":{"effective":"1985-03-14 23:52:55","branch":"子","corr":-32.08},"stdClock":{"effective":"1985-03-15 00:25:00","branch":"子","chart":["乙丑","己卯","癸丑","壬子"],"temp":-6.27,"hum":6.68,"tlabel":"極寒","hlabel":"過濕"},"flags":["LATE_JASI_BOUNDARY"],"daeuns":[{"i":1,"gz":"庚辰","sa":7,"ea":17,"sd":"1992-04-08","ed":"2002-04-07","d":-1.04,"cum":-7.42},{"i":2,"gz":"辛巳","sa":17,"ea":27,"sd":"2002-04-08","ed":"2012-04-07","d":0.5,"cum":-5.88},{"i":3,"gz":"壬午","sa":27,"ea":37,"sd":"2012-04-08","ed":"2022-04-07","d":0.36,"cum":-6.02},{"i":4,"gz":"癸未","sa":37,"ea":47,"sd":"2022-04-08","ed":"2032-04-07","d":-0.04,"cum":-6.42},{"i":5,"gz":"甲申","sa":47,"ea":57,"sd":"2032-04-08","ed":"2042-04-07","d":-0.54,"cum":-6.92},{"i":6,"gz":"乙酉","sa":57,"ea":67,"sd":"2042-04-08","ed":"2052-04-07","d":-0.1,"cum":-6.48},{"i":7,"gz":"丙戌","sa":67,"ea":77,"sd":"2052-04-08","ed":"2062-04-07","d":1.69,"cum":-4.69},{"i":8,"gz":"丁亥","sa":77,"ea":87,"sd":"2062-04-08","ed":"2072-04-07","d":0.15,"cum":-6.23},{"i":9,"gz":"戊子","sa":87,"ea":97,"sd":"2072-04-08","ed":"2082-04-07","d":-1.26,"cum":-7.64},{"i":10,"gz":"己丑","sa":97,"ea":107,"sd":"2082-04-08","ed":"2092-04-07","d":-0.86,"cum":-7.24}],"seuns":[{"y":2026,"gz":"丙午","dgz":"癸未","shift":1.47,"cum":-4.91},{"y":2027,"gz":"丁未","dgz":"癸未","shift":1.19,"cum":-5.19},{"y":2028,"gz":"戊申","dgz":"癸未","shift":-0.59,"cum":-6.97},{"y":2029,"gz":"己酉","dgz":"癸未","shift":-0.28,"cum":-6.66},{"y":2030,"gz":"庚戌","dgz":"癸未","shift":0.34,"cum":-6.04},{"y":2031,"gz":"辛亥","dgz":"癸未","shift":-0.74,"cum":-7.12},{"y":2032,"gz":"壬子","dgz":"甲申","shift":-2.05,"cum":-8.43},{"y":2033,"gz":"癸丑","dgz":"甲申","shift":-1.77,"cum":-8.15},{"y":2034,"gz":"甲寅","dgz":"甲申","shift":0.19,"cum":-6.19},{"y":2035,"gz":"乙卯","dgz":"甲申","shift":-0.12,"cum":-6.5}],"five":[{"el":"木","s":1,"h":2,"t":3},{"el":"火","s":0,"h":0,"t":0},{"el":"土","s":1,"h":1,"t":2},{"el":"金","s":0,"h":1,"t":1},{"el":"水","s":2,"h":5,"t":7}],"groups":[{"g":"인성","s":0,"h":1,"t":1,"chars":[]},{"g":"비겁","s":1,"h":5,"t":6,"chars":["壬"]},{"g":"식상","s":1,"h":2,"t":3,"chars":["乙"]},{"g":"재성","s":0,"h":0,"t":0,"chars":[]},{"g":"관성","s":1,"h":1,"t":2,"chars":["己"]}],"root":{"strength":"重根","code":"ROOTED_MAJOR","branches":["year","day","hour"]},"rootRows":[{"p":"year","st":"乙","tg":"상관","rs":"重根","code":"ROOTED_MAJOR","br":["month"]},{"p":"month","st":"己","tg":"정관","rs":"重根","code":"ROOTED_MAJOR","br":["year"]},{"p":"day","st":"壬","tg":"일간","rs":"重根","code":"ROOTED_MAJOR","br":["year","day","hour"]},{"p":"hour","st":"壬","tg":"비견","rs":"重根","code":"ROOTED_MAJOR","br":["year","day","hour"]}],"links":[{"from":"인성","to":"일간","status":"약(겉 끊김·숨은 글자 의존)"},{"from":"일간","to":"식상","status":"연결"},{"from":"식상","to":"재성","status":"단절"},{"from":"재성","to":"관성","status":"단절"},{"from":"관성","to":"인성","status":"약(겉 끊김·숨은 글자 의존)"}],"totalBreaks":["식상→재성","재성→관성"],"surfaceBreaks":["인성→일간","식상→재성","재성→관성","관성→인성"],"counterweight":"원국에 過濕 반대 기운의 뚜렷한 근거가 없어 단정 금지(경계 표시) 억부는 중화권이라 힘의 기울기로 단정하지 않는다.","sig":"SJC-53E81A95CFB0B273","eokbu":"중화"},"general":{"pillars":["壬申","丁未","辛卯","乙未"],"dayMaster":"辛金","mode":"4주","climate":{"temp_score":5.94,"hum_score":-5.75,"temp_label":"燥熱","hum_label":"過燥","state_label":"온도 燥熱 · 습도 過燥","extreme":true},"climateLabel":"燥熱·過燥","cell":"辛未","need":"先壬(水) 用, 庚(金) 佐之","trueSolar":{"effective":"1992-07-14 13:47:55","branch":"未","corr":-32.08},"stdClock":{"effective":"1992-07-14 14:20:00","branch":"未","chart":["壬申","丁未","辛卯","乙未"],"temp":5.94,"hum":-5.75,"tlabel":"燥熱","hlabel":"過燥"},"flags":[],"daeuns":[{"i":1,"gz":"戊申","sa":8,"ea":18,"sd":"2000-07-20","ed":"2010-07-19","d":-0.79,"cum":5.15},{"i":2,"gz":"己酉","sa":18,"ea":28,"sd":"2010-07-20","ed":"2020-07-19","d":-0.35,"cum":5.59},{"i":3,"gz":"庚戌","sa":28,"ea":38,"sd":"2020-07-20","ed":"2030-07-19","d":0.54,"cum":6.48},{"i":4,"gz":"辛亥","sa":38,"ea":48,"sd":"2030-07-20","ed":"2040-07-19","d":-1.0,"cum":4.94},{"i":5,"gz":"壬子","sa":48,"ea":58,"sd":"2040-07-20","ed":"2050-07-19","d":-2.16,"cum":3.78},{"i":6,"gz":"癸丑","sa":58,"ea":68,"sd":"2050-07-20","ed":"2060-07-19","d":-1.76,"cum":4.18},{"i":7,"gz":"甲寅","sa":68,"ea":78,"sd":"2060-07-20","ed":"2070-07-19","d":1.04,"cum":6.98},{"i":8,"gz":"乙卯","sa":78,"ea":88,"sd":"2070-07-20","ed":"2080-07-19","d":0.6,"cum":6.54},{"i":9,"gz":"丙辰","sa":88,"ea":98,"sd":"2080-07-20","ed":"2090-07-19","d":0.11,"cum":6.05},{"i":10,"gz":"丁巳","sa":98,"ea":108,"sd":"2090-07-20","ed":"2100-07-19","d":1.65,"cum":7.59}],"seuns":[{"y":2026,"gz":"丙午","dgz":"庚戌","shift":2.05,"cum":7.99},{"y":2027,"gz":"丁未","dgz":"庚戌","shift":1.77,"cum":7.71},{"y":2028,"gz":"戊申","dgz":"庚戌","shift":-0.01,"cum":5.93},{"y":2029,"gz":"己酉","dgz":"庚戌","shift":0.3,"cum":6.24},{"y":2030,"gz":"庚戌","dgz":"庚戌","shift":0.92,"cum":6.86},{"y":2031,"gz":"辛亥","dgz":"辛亥","shift":-1.7,"cum":4.24},{"y":2032,"gz":"壬子","dgz":"辛亥","shift":-2.51,"cum":3.43},{"y":2033,"gz":"癸丑","dgz":"辛亥","shift":-2.23,"cum":3.71},{"y":2034,"gz":"甲寅","dgz":"辛亥","shift":-0.27,"cum":5.67},{"y":2035,"gz":"乙卯","dgz":"辛亥","shift":-0.58,"cum":5.36}],"five":[{"el":"木","s":1,"h":4,"t":5},{"el":"火","s":1,"h":2,"t":3},{"el":"土","s":0,"h":3,"t":3},{"el":"金","s":1,"h":1,"t":2},{"el":"水","s":1,"h":1,"t":2}],"groups":[{"g":"인성","s":0,"h":3,"t":3,"chars":[]},{"g":"비겁","s":0,"h":1,"t":1,"chars":[]},{"g":"식상","s":1,"h":1,"t":2,"chars":["壬"]},{"g":"재성","s":1,"h":4,"t":5,"chars":["乙"]},{"g":"관성","s":1,"h":2,"t":3,"chars":["丁"]}],"root":{"strength":"重根","code":"ROOTED_MAJOR","branches":["year"]},"rootRows":[{"p":"year","st":"壬","tg":"상관","rs":"重根","code":"ROOTED_MAJOR","br":["year"]},{"p":"month","st":"丁","tg":"편관","rs":"輕根","code":"LIGHT_ROOT_ONLY","br":["month","hour"]},{"p":"day","st":"辛","tg":"일간","rs":"重根","code":"ROOTED_MAJOR","br":["year"]},{"p":"hour","st":"乙","tg":"편재","rs":"重根","code":"ROOTED_MAJOR","br":["month","day","hour"]}],"links":[{"from":"인성","to":"일간","status":"약(겉 끊김·숨은 글자 의존)"},{"from":"일간","to":"식상","status":"연결"},{"from":"식상","to":"재성","status":"연결"},{"from":"재성","to":"관성","status":"연결"},{"from":"관성","to":"인성","status":"약(겉 끊김·숨은 글자 의존)"}],"totalBreaks":[],"surfaceBreaks":["인성→일간","관성→인성"],"counterweight":"원국이 過燥 쪽으로 기울어 보여도 연간 壬, 申 속 壬(중기·長生 지지)도 반대 기운으로 살아 있고 신약 구도에서도 未 속 己(정기), 未 속 己(정기)도 반대 근거로 남아 있어 한쪽으로 단정할 수 없다.","sig":"SJC-7E65122350F7FC37","eokbu":"신약"},"overseas":{"pillars":["丙戌","甲午","己未","己巳"],"dayMaster":"己土","mode":"4주","climate":{"temp_score":11.79,"hum_score":-10.99,"temp_label":"燥熱","hum_label":"過燥","state_label":"온도 燥熱 · 습도 過燥","extreme":true},"climateLabel":"燥熱·過燥","cell":"己午","need":"先癸(水)後丙(火)","trueSolar":{"effective":"1946-06-14 09:57:59","branch":"巳","corr":3.98},"stdClock":{"effective":"1946-06-14 09:54:00","branch":"巳","chart":["丙戌","甲午","己未","己巳"],"temp":11.79,"hum":-10.99,"tlabel":"燥熱","hlabel":"過燥"},"flags":[],"daeuns":[{"i":1,"gz":"乙未","sa":7,"ea":17,"sd":"1954-03-02","ed":"1964-03-01","d":1.11,"cum":12.9},{"i":2,"gz":"丙申","sa":17,"ea":27,"sd":"1964-03-02","ed":"1974-03-01","d":0.11,"cum":11.9},{"i":3,"gz":"丁酉","sa":27,"ea":37,"sd":"1974-03-02","ed":"1984-03-01","d":0.55,"cum":12.34},{"i":4,"gz":"戊戌","sa":37,"ea":47,"sd":"1984-03-02","ed":"1994-03-01","d":0.79,"cum":12.58},{"i":5,"gz":"己亥","sa":47,"ea":57,"sd":"1994-03-02","ed":"2004-03-01","d":-0.75,"cum":11.04},{"i":6,"gz":"庚子","sa":57,"ea":67,"sd":"2004-03-02","ed":"2014-03-01","d":-1.51,"cum":10.28},{"i":7,"gz":"辛丑","sa":67,"ea":77,"sd":"2014-03-02","ed":"2024-03-01","d":-1.11,"cum":10.68},{"i":8,"gz":"壬寅","sa":77,"ea":87,"sd":"2024-03-02","ed":"2034-03-01","d":-0.11,"cum":11.68},{"i":9,"gz":"癸卯","sa":87,"ea":97,"sd":"2034-03-02","ed":"2044-03-01","d":-0.55,"cum":11.24},{"i":10,"gz":"甲辰","sa":97,"ea":107,"sd":"2044-03-02","ed":"2054-03-01","d":-0.54,"cum":11.25}],"seuns":[{"y":2026,"gz":"丙午","dgz":"壬寅","shift":1.4,"cum":13.19},{"y":2027,"gz":"丁未","dgz":"壬寅","shift":1.12,"cum":12.91},{"y":2028,"gz":"戊申","dgz":"壬寅","shift":-0.66,"cum":11.13},{"y":2029,"gz":"己酉","dgz":"壬寅","shift":-0.35,"cum":11.44},{"y":2030,"gz":"庚戌","dgz":"壬寅","shift":0.27,"cum":12.06},{"y":2031,"gz":"辛亥","dgz":"壬寅","shift":-0.81,"cum":10.98},{"y":2032,"gz":"壬子","dgz":"壬寅","shift":-1.62,"cum":10.17},{"y":2033,"gz":"癸丑","dgz":"壬寅","shift":-1.34,"cum":10.45},{"y":2034,"gz":"甲寅","dgz":"癸卯","shift":0.18,"cum":11.97},{"y":2035,"gz":"乙卯","dgz":"癸卯","shift":-0.13,"cum":11.66}],"five":[{"el":"木","s":1,"h":1,"t":2},{"el":"火","s":1,"h":5,"t":6},{"el":"土","s":2,"h":4,"t":6},{"el":"金","s":0,"h":2,"t":2},{"el":"水","s":0,"h":0,"t":0}],"groups":[{"g":"인성","s":1,"h":5,"t":6,"chars":["丙"]},{"g":"비겁","s":1,"h":4,"t":5,"chars":["己"]},{"g":"식상","s":0,"h":2,"t":2,"chars":[]},{"g":"재성","s":0,"h":0,"t":0,"chars":[]},{"g":"관성","s":1,"h":1,"t":2,"chars":["甲"]}],"root":{"strength":"重根","code":"ROOTED_MAJOR","branches":["year","month","day","hour"]},"rootRows":[{"p":"year","st":"丙","tg":"정인","rs":"重根","code":"ROOTED_MAJOR","br":["year","month","day","hour"]},{"p":"month","st":"甲","tg":"정관","rs":"輕根","code":"LIGHT_ROOT_ONLY","br":["day"]},{"p":"day","st":"己","tg":"일간","rs":"重根","code":"ROOTED_MAJOR","br":["year","month","day","hour"]},{"p":"hour","st":"己","tg":"비견","rs":"重根","code":"ROOTED_MAJOR","br":["year","month","day","hour"]}],"links":[{"from":"인성","to":"일간","status":"연결"},{"from":"일간","to":"식상","status":"약(겉 끊김·숨은 글자 의존)"},{"from":"식상","to":"재성","status":"단절"},{"from":"재성","to":"관성","status":"단절"},{"from":"관성","to":"인성","status":"연결"}],"totalBreaks":["식상→재성","재성→관성"],"surfaceBreaks":["일간→식상","식상→재성","재성→관성"],"counterweight":"원국에 過燥 반대 기운의 뚜렷한 근거가 없어 단정 금지(경계 표시) 신강 구도에서도 월간 甲도 반대 근거로 남아 있어 한쪽으로 단정할 수 없다.","sig":"SJC-D96FC4249836B958","eokbu":"태강"}};
+  var PAIR_SAMPLES = {"far":{"form":{"a":{"date":"1985-03-15","time":"10:00","gender":"F"},"b":{"date":"1990-08-20","time":"21:25","gender":"M"}},"a":{"pillars":["乙丑","己卯","癸丑","丁巳"],"climateLabel":"偏寒·偏濕","temp":-0.97,"hum":1.53,"daeun":"癸未","daeunPeriod":"2022-02-21 ~ 2032-02-20","switchDate":"2032-02-21","switchGz":"甲申","gaps":["NO_SEAL_SURFACE","NO_PEER_SURFACE"]},"b":{"pillars":["庚午","甲申","丁巳","庚戌"],"climateLabel":"暖·過燥","temp":3.82,"hum":-6.04,"daeun":"丁亥","daeunPeriod":"2016-10-06 ~ 2026-10-05","switchDate":"2026-10-06","switchGz":"戊子","gaps":["NO_OFFICIAL_SURFACE","NO_OUTPUT_SURFACE","NO_PEER_SURFACE"]},"relations":{"temp":"보완(부호 반대)","hum":"보완(부호 반대)","tempGap":4.79,"humGap":7.57},"overlap":{"referenceDate":"2026-01-01","windowEndDate":"2036-01-01","within":false,"minGapDays":1964,"nearest":{"aSwitchDate":"2032-02-21","aGanzhi":"甲申","bSwitchDate":"2026-10-06","bGanzhi":"戊子","gapDays":1964}},"timeline":[[2026,"丙午","癸未","丁亥",1.47,1.66,true],[2027,"丁未","癸未","戊子",1.19,-0.03,false],[2028,"戊申","癸未","戊子",-0.59,-1.81,true],[2029,"己酉","癸未","戊子",-0.28,-1.5,true],[2030,"庚戌","癸未","戊子",0.34,-0.88,false]],"shared":["NO_PEER_SURFACE"],"timelineNote":"가장 가까운 교운이 1964일 차이(18개월 밖)입니다."},"near":{"form":{"a":{"date":"1985-03-15","time":"10:00","gender":"F"},"b":{"date":"1991-06-08","time":"14:30","gender":"M"}},"a":{"pillars":["乙丑","己卯","癸丑","丁巳"],"climateLabel":"偏寒·偏濕","temp":-0.97,"hum":1.53,"daeun":"癸未","daeunPeriod":"2022-02-21 ~ 2032-02-20","switchDate":"2032-02-21","switchGz":"甲申","gaps":["NO_SEAL_SURFACE","NO_PEER_SURFACE"]},"b":{"pillars":["辛未","甲午","己酉","辛未"],"climateLabel":"燥熱·過燥","temp":8.26,"hum":-8.52,"daeun":"庚寅","daeunPeriod":"2022-02-12 ~ 2032-02-11","switchDate":"2032-02-12","switchGz":"己丑","gaps":["NO_SEAL_SURFACE","NO_WEALTH_SURFACE","NO_PEER_SURFACE"]},"relations":{"temp":"보완(부호 반대)","hum":"보완(부호 반대)","tempGap":9.23,"humGap":10.05},"overlap":{"referenceDate":"2026-01-01","windowEndDate":"2036-01-01","within":true,"minGapDays":9,"nearest":{"aSwitchDate":"2032-02-21","aGanzhi":"甲申","bSwitchDate":"2032-02-12","bGanzhi":"己丑","gapDays":9}},"timeline":[[2026,"丙午","癸未","庚寅",1.47,2.05,true],[2027,"丁未","癸未","庚寅",1.19,1.77,true],[2028,"戊申","癸未","庚寅",-0.59,-0.01,false],[2029,"己酉","癸未","庚寅",-0.28,0.3,false],[2030,"庚戌","癸未","庚寅",0.34,0.92,true]],"shared":["NO_SEAL_SURFACE","NO_PEER_SURFACE"],"timelineNote":"가장 가까운 교운이 9일 차이(18개월 이내)입니다."}};
+
+  var CAUTION_NOTE = "점수·길흉 단정 불가. 본 결과는 두 원국의 기후 부호·교운 시기·연도별 변화 방향만 나란히 비교한 계산값입니다.";
+
+  var OX_QUESTIONS = [
+    {id:"q1", text:"나는 같은 실내에서도 다른 사람보다 추위를 더 타는 편이다."},
+    {id:"q2", text:"나는 습한 날(비·장마)에 몸이 무겁거나 붓는 편이다."},
+    {id:"q3", text:"나는 건조한 날 입·코·피부가 마르는 느낌이 더 불편하다."}
+  ];
+
+  var GAP_LABELS = {
+    "NO_OFFICIAL_SURFACE":"관성(겉) 없음",
+    "NO_SEAL_SURFACE":"인성(겉) 없음",
+    "NO_OUTPUT_SURFACE":"식상(겉) 없음",
+    "NO_WEALTH_SURFACE":"재성(겉) 없음",
+    "NO_PEER_SURFACE":"비겁(겉) 없음"
+  };
+
+  var GAP_ORDER = ["NO_OFFICIAL_SURFACE","NO_SEAL_SURFACE","NO_OUTPUT_SURFACE","NO_WEALTH_SURFACE","NO_PEER_SURFACE"];
+
+  var state = { activeChart:"boundary", activePair:"far", ox:{q1:null,q2:null,q3:null},
+                liveChart:null, livePair:null, chartBusy:false, pairBusy:false };
+
+  var API_TIMEOUT_MS = 25000;   /* 계산 API 호출 타임아웃 — 무료 호스팅 콜드 스타트 대비 25초 */
+
+  function $(id){ return document.getElementById(id); }
+  function esc(s){ return String(s).replace(/[&<>"']/g, function(c){ return ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]; }); }
+  function fmt(v, digits){
+    if (v === null || v === undefined) return "—";
+    var n = Number(v);
+    var s = (Math.abs(n) < 1e-9) ? "0" : n.toFixed(digits === undefined ? 2 : digits);
+    return s.replace("-", "−");
+  }
+  function fmtSigned(v){
+    var n = Number(v);
+    if (Math.abs(n) < 1e-9) return "0";
+    return (n > 0 ? "+" : "−") + Math.abs(n).toFixed(2);
+  }
+
+  var toastTimer = null;
+  function toast(msg){
+    var t = $("toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ t.classList.remove("show"); }, 2200);
+  }
+
+  /* ---------------- 광고·스폰서십 슬롯 플래그 (기본 OFF) ---------------- */
+  function applyAdsFlag(){
+    var on = (window.SAJU_SHOW_ADS === true);
+    if (document.documentElement.classList) document.documentElement.classList.toggle("ads-on", on);
+  }
+
+  /* ---------------- 테마 ---------------- */
+  function systemTheme(){
+    return (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) ? "dark" : "light";
+  }
+  /* data-theme 속성 하나로 모든 색 변수를 바꾼다. 버튼은 현재 테마(아이콘+글자)를 보여 준다. */
+  function applyTheme(theme){
+    theme = theme === "dark" ? "dark" : "light";
+    var root = document.documentElement;
+    root.setAttribute("data-theme", theme);
+    root.style.colorScheme = theme;
+    var btn = $("themeToggle");
+    if (btn){
+      btn.innerHTML = theme === "dark"
+        ? '<span class="ico" aria-hidden="true">🌙</span><span>다크</span>'
+        : '<span class="ico" aria-hidden="true">☀️</span><span>라이트</span>';
+      btn.setAttribute("aria-label", theme === "dark" ? "테마 전환 — 현재 다크, 누르면 라이트" : "테마 전환 — 현재 라이트, 누르면 다크");
+      btn.setAttribute("aria-pressed", theme === "dark" ? "true" : "false");
+    }
+  }
+  function initTheme(){
+    /* 저장값으로 시스템 설정을 덮지 않는다: 열 때마다 prefers-color-scheme을 따르고,
+       클릭은 현재 문서에 즉시 적용한다. */
+    try { localStorage.removeItem("saju_v03_theme"); } catch(e){}
+    applyTheme(systemTheme());
+    var manual = false;
+    var mq = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
+    if (mq){
+      var onScheme = function(ev){ if (!manual) applyTheme(ev.matches ? "dark" : "light"); };
+      if (mq.addEventListener) mq.addEventListener("change", onScheme);
+      else if (mq.addListener) mq.addListener(onScheme);
+    }
+    $("themeToggle").addEventListener("click", function(){
+      manual = true;
+      applyTheme(document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark");
+    });
+  }
+
+  /* ---------------- 탭 ---------------- */
+  function selectTab(which){
+    var chart = which === "chart";
+    $("tabBtnChart").setAttribute("aria-selected", chart ? "true" : "false");
+    $("tabBtnPair").setAttribute("aria-selected", chart ? "false" : "true");
+    $("panelChart").hidden = !chart;
+    $("panelPair").hidden = chart;
+    var mb = $("mobileBar");
+    if (mb) mb.hidden = !chart;
+    window.scrollTo(0, 0);
+  }
+
+  /* ---------------- 부드러운 스크롤 ---------------- */
+  function scrollToEl(el){
+    if (!el) return;
+    try { el.scrollIntoView({behavior:"smooth", block:"start"}); }
+    catch(e){ el.scrollIntoView(true); }
+  }
+  function revealResults(which){
+    if (which === "pair"){
+      scrollToEl($("pairClimateCard"));
+      return;
+    }
+    scrollToEl($("pillarCard"));
+  }
+
+  /* ---------------- segmented controls ---------------- */
+  function bindSeg(containerId, attr, onPick){
+    var box = $(containerId);
+    box.addEventListener("click", function(ev){
+      var btn = ev.target.closest("button[data-" + attr + "]");
+      if (!btn) return;
+      var btns = box.querySelectorAll("button[data-" + attr + "]");
+      for (var i=0;i<btns.length;i++){ btns[i].classList.remove("is-active"); btns[i].setAttribute("aria-pressed","false"); }
+      btn.classList.add("is-active"); btn.setAttribute("aria-pressed","true");
+      if (onPick) onPick(btn.getAttribute("data-"+attr));
+    });
+  }
+
+  /* ---------------- 탭1 입력 폼 ---------------- */
+  var PRESET_FORMS = {
+    boundary:{ date:"1985-03-15", time:"00:25", gender:"F", region:"domestic", city:"Seoul" },
+    general:{ date:"1992-07-14", time:"14:20", gender:"M", region:"domestic", city:"Seoul" },
+    overseas:{ date:"1946-06-14", time:"10:54", gender:"M", region:"overseas",
+               lon:"-74.006", lat:"40.7128", utc:"-300", dst:"60", tz:"America/New_York" }
+  };
+
+  function setSeg(containerId, attr, value){
+    var btns = $(containerId).querySelectorAll("button[data-"+attr+"]");
+    for (var i=0;i<btns.length;i++){
+      var on = btns[i].getAttribute("data-"+attr) === value;
+      btns[i].classList.toggle("is-active", on);
+      btns[i].setAttribute("aria-pressed", on ? "true" : "false");
+    }
+  }
+
+  function syncChartLeapUI(){
+    var lunar = segValue("chartForm", "cal") === "lunar";
+    $("leapRow").hidden = !lunar;
+    if (!lunar){ $("inLeapMonth").checked = false; }
+    var di = $("inBirthDate");
+    if (lunar){ di.min = "1900-01-01"; di.max = "2050-11-18"; }
+    else { di.min = "1900-01-07"; di.max = "2100-12-06"; }
+  }
+
+  function syncPairLeapUI(prefix){
+    var lunar = segValueIn(prefix + "CalSeg", "cal") === "lunar";
+    $(prefix + "LeapWrap").hidden = !lunar;
+    if (!lunar){ $(prefix + "LeapMonth").checked = false; }
+    var di = $(prefix + "BirthDate");
+    if (lunar){ di.min = "1900-01-01"; di.max = "2050-11-18"; }
+    else { di.min = "1900-01-07"; di.max = "2100-12-06"; }
+  }
+
+  function fillChartForm(key){
+    var p = PRESET_FORMS[key];
+    $("inBirthDate").value = p.date;
+    $("inBirthTime").value = p.time;
+    $("inTimeUnknown").checked = false;
+    setSeg("chartForm", "cal", "solar");
+    syncChartLeapUI();
+    setSeg("chartForm", "gender", p.gender);
+    setSeg("chartForm", "region", p.region);
+    $("domesticBox").hidden = p.region !== "domestic";
+    $("overseasBox").hidden = p.region !== "overseas";
+    if (p.region === "domestic"){ $("inCity").value = p.city; }
+    else { $("inLon").value = p.lon; $("inLat").value = p.lat; $("inUtc").value = p.utc; $("inDst").value = p.dst; $("inTz").value = p.tz; }
+  }
+
+  /* ---------------- 탭1 렌더 ---------------- */
+  function pillarCards(chart){
+    var pos = ["년","월","일","시"];
+    var out = '<div class="pillars">';
+    for (var i=0;i<4;i++){
+      out += '<div class="pillar"><span class="pos">' + pos[i] + '</span><span class="gz">' + esc(chart[i] || "—") + '</span></div>';
+    }
+    return out + '</div>';
+  }
+
+  function renderPillars(ds){
+    var pos = ["년주","월주","일주","시주"];
+    var html = '<div class="pillar-grid">';
+    for (var i=0;i<4;i++){
+      html += '<div class="pillar-tile' + (i === 2 ? ' is-day' : '') + '">' +
+        '<span class="p-pos">' + pos[i] + '</span>' +
+        '<span class="p-gz">' + esc(ds.pillars[i] || "—") + '</span>' +
+      '</div>';
+    }
+    html += '</div>';
+    var hasBoundary = (ds.flags || []).indexOf("LATE_JASI_BOUNDARY") >= 0;
+    html += '<div class="pillar-meta">' +
+      '<span class="pm-k">일간</span><span class="pm-v">' + esc(ds.dayMaster) + '</span>' +
+      '<span class="badge">' + esc(ds.climateLabel) + '</span>' +
+      '<span class="badge sig">' + esc(ds.sig) + '</span>' +
+      '<span class="badge muted">' + esc(ds.mode) + '</span>' +
+      '<span class="pm-k">억부 참고</span><span class="pm-v">' + esc(ds.eokbu) + '</span>' +
+      (hasBoundary ? '<span class="badge warn">LATE_JASI_BOUNDARY</span>' : '') +
+    '</div>';
+    $("pillarBody").innerHTML = html;
+  }
+
+  function renderBoundary(ds){
+    var body = $("boundaryBody");
+    var hasBoundary = ds.flags.indexOf("LATE_JASI_BOUNDARY") >= 0;
+    if (!hasBoundary){
+      body.innerHTML = '<p class="compare-msg">출생 시각이 경계 ±30분 밖입니다 — 표준시계·진태양시 원국이 같아 병렬 비교를 표시하지 않습니다. <span class="badge muted">샘플</span></p>'
+        + '<div class="diff-line"><span class="nw">진태양시 보정 ' + fmt(ds.trueSolar.corr) + '분</span> → 유효시각 <strong>' + esc(ds.trueSolar.effective) + '</strong> · <span class="nw">시지 ' + esc(ds.trueSolar.branch) + '</span></div>';
+      return;
+    }
+    var sc = ds.stdClock;
+    body.innerHTML =
+      '<div class="compare">' +
+        '<div class="compare-col">' +
+          '<h3>표준시계 원국 <span class="badge muted">경도보정 미적용</span></h3>' +
+          '<div class="diff-line">유효시각 <strong>' + esc(sc.effective) + '</strong> · <span class="nw">시지 ' + esc(sc.branch) + '</span></div>' +
+          pillarCards(sc.chart) +
+          '<div class="diff-line">온도 ' + fmt(sc.temp) + ' ' + esc(sc.tlabel) + ' · 습도 ' + fmt(sc.hum) + ' ' + esc(sc.hlabel) + '</div>' +
+        '</div>' +
+        '<div class="compare-col is-true">' +
+          '<h3>진태양시 원국 <span class="badge ok">기본 ON</span></h3>' +
+          '<div class="diff-line">유효시각 <strong>' + esc(ds.trueSolar.effective) + '</strong> · <span class="nw">시지 ' + esc(ds.trueSolar.branch) + '</span> · <span class="nw">경도보정 ' + fmt(ds.trueSolar.corr) + '분</span></div>' +
+          pillarCards(ds.pillars) +
+          '<div class="diff-line">온도 ' + fmt(ds.climate.temp_score) + ' ' + esc(ds.climate.temp_label) + ' · 습도 ' + fmt(ds.climate.hum_score) + ' ' + esc(ds.climate.hum_label) + '</div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="diff-line"><span class="badge warn">LATE_JASI_BOUNDARY</span> 자정(子시) 경계 30분 내 — 표준시계 일주 <strong>' + esc(sc.chart[2]) + '</strong> ↔ 진태양시 일주 <strong>' + esc(ds.pillars[2]) + '</strong> 로 바뀝니다. 두 원국을 함께 표시합니다.</div>';
+  }
+
+  /* 기후 4축 차트: 온도(temp_score)·습도(hum_score)를 寒·暖·燥·濕 네 축으로 펼쳐 보여 준다.
+     값은 기존 엔진 점수에서 바로 나온 크기(양의 축 = |점수|, 반대 축 = 0)이며 새 계산이 아니다. */
+  function renderGauges(ds){
+    var c = ds.climate;
+    var t = Number(c.temp_score) || 0, h = Number(c.hum_score) || 0;
+    var axes = [
+      {name:"寒", v: Math.max(0, -t), tone:"cold"},
+      {name:"暖", v: Math.max(0, t), tone:"hot"},
+      {name:"燥", v: Math.max(0, -h), tone:"warn"},
+      {name:"濕", v: Math.max(0, h), tone:"cool"}
+    ];
+    var max = Math.max.apply(null, axes.map(function(a){ return a.v; }).concat([1]));
+    var html = "";
+    axes.forEach(function(a){
+      var pctv = Math.round(a.v / max * 100);
+      var on = a.v > 0.05;
+      html += '<div class="c4-col' + (on ? ' is-on tone-' + a.tone : '') + '">' +
+        '<div class="c4-track" aria-hidden="true"><span class="c4-fill" style="height:' + pctv + '%"></span></div>' +
+        '<div class="c4-name">' + a.name + '</div>' +
+        '<div class="c4-val">' + fmt(a.v, 1) + '</div>' +
+      '</div>';
+    });
+    var box = $("gauges");
+    box.innerHTML = html;
+    box.setAttribute("aria-label", "기후 4축 차트 — 온도 " + fmt(c.temp_score) + " " + c.temp_label + ", 습도 " + fmt(c.hum_score) + " " + c.hum_label);
+    $("climateStats").innerHTML =
+      '<div class="cs-item"><span class="cs-k">온도 (temp_score)</span><span class="cs-v">' + fmt(c.temp_score) + '</span><span class="cs-l">' + esc(c.temp_label) + '</span></div>' +
+      '<div class="cs-item"><span class="cs-k">습도 (hum_score)</span><span class="cs-v">' + fmt(c.hum_score) + '</span><span class="cs-l">' + esc(c.hum_label) + '</span></div>';
+    $("climateNote").innerHTML = '원국 ' + esc(ds.pillars.join(" ")) + ' · 120조후 <strong>' + esc(ds.cell) + '</strong> (' + esc(ds.need) + ')'
+      + ' · ' + (c.extreme ? '<span class="badge hot">극단 — 조후 1순위</span>' : '<span class="badge muted">극단 아님</span>')
+      + ' · 축 값은 온도·습도 점수의 절댓값 크기입니다.';
+  }
+
+  /* 10대운 타임라인: 대운 10개를 시작일·나이·온도 변화와 함께 나열한다. */
+  function renderDaeunTimeline(ds){
+    var curGz = (ds.seuns && ds.seuns[0]) ? ds.seuns[0].dgz : null;
+    var html = "";
+    (ds.daeuns || []).forEach(function(d){
+      var cur = curGz && d.gz === curGz;
+      html += '<li class="dn-item' + (cur ? ' is-current' : '') + '">' +
+        '<div class="dn-top"><span class="dn-idx">' + d.i + '대운</span>' + (cur ? '<span class="badge ok">현재</span>' : '') + '</div>' +
+        '<div class="dn-gz">' + esc(d.gz) + '</div>' +
+        '<div class="dn-age">' + d.sa + '–' + d.ea + '세</div>' +
+        '<div class="dn-date">' + esc(d.sd) + ' ~<br>' + esc(d.ed) + '</div>' +
+        '<div class="dn-num"><span>Δ ' + fmtSigned(d.d) + '</span><span>누적 ' + fmt(d.cum) + '</span></div>' +
+      '</li>';
+    });
+    $("daeunTimeline").innerHTML = html;
+    $("timelineNote").textContent = "대운 시작일 기준 · Δ = 대운 temp_delta · 누적 = 원국 보정 후 temp_score + 대운 누적. '현재'는 2026년 세운이 속한 대운입니다.";
+  }
+
+  /* 세운 표: 향후 10년 세운·대운·온도 변화. */
+  function renderSeunTable(ds){
+    var html = "";
+    (ds.seuns || []).forEach(function(s, idx){
+      var cls = s.shift > 0.25 ? "v-up" : (s.shift < -0.25 ? "v-down" : "v-flat");
+      html += '<tr' + (idx === 0 ? ' class="is-first"' : '') + '>' +
+        '<th scope="row">' + s.y + '</th>' +
+        '<td class="gz">' + esc(s.gz) + '</td>' +
+        '<td>' + esc(s.dgz || "—") + '</td>' +
+        '<td class="' + cls + '">' + fmtSigned(s.shift) + '</td>' +
+        '<td>' + fmt(s.cum) + '</td>' +
+      '</tr>';
+    });
+    $("seunBody").innerHTML = html;
+    $("seunNote").textContent = "shift = 세운 temp_delta · 누적 = 원국 보정 후 temp_score + 현재 대운 + 세운 누적온도.";
+  }
+
+  function renderLineChart(ds){
+    var W = 280, H = 200;
+    var x0 = 24, x1 = 272, y0 = 16, y1 = 150;
+    var valsA = ds.daeuns.map(function(d){ return d.cum; });
+    var valsB = ds.seuns.map(function(s){ return s.cum; });
+    var all = valsA.concat(valsB);
+    var lo = Math.min.apply(null, all), hi = Math.max.apply(null, all);
+    if (hi - lo < 1) { hi += 0.5; lo -= 0.5; }
+    var pad = (hi - lo) * 0.14;
+    lo -= pad; hi += pad;
+    var stepX = (x1 - x0) / 19;
+    function ymap(v){ return y1 - (v - lo) / (hi - lo) * (y1 - y0); }
+    function px(i){ return x0 + stepX * i; }
+
+    var pathA = ds.daeuns.map(function(d,i){ return (i ? "L" : "M") + px(i).toFixed(1) + " " + ymap(d.cum).toFixed(1); }).join(" ");
+    var pathB = ds.seuns.map(function(s,i){ return (i ? "L" : "M") + px(10 + i).toFixed(1) + " " + ymap(s.cum).toFixed(1); }).join(" ");
+
+    var svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="10대운과 향후 10년 세운 기후 온도 꺾은선">';
+    /* grid */
+    [0, 0.5, 1].forEach(function(g){
+      var yy = y0 + (y1 - y0) * g;
+      var val = hi - (hi - lo) * g;
+      svg += '<line x1="' + x0 + '" y1="' + yy.toFixed(1) + '" x2="' + x1 + '" y2="' + yy.toFixed(1) + '" stroke="var(--line)" stroke-width="1"/>';
+      svg += '<text x="' + (x0 - 3) + '" y="' + (yy + 4).toFixed(1) + '" font-size="12" fill="var(--muted)" text-anchor="end">' + fmt(val, 1) + '</text>';
+    });
+    /* zero line if within range */
+    if (lo < 0 && hi > 0){
+      var yz = ymap(0);
+      svg += '<line x1="' + x0 + '" y1="' + yz.toFixed(1) + '" x2="' + x1 + '" y2="' + yz.toFixed(1) + '" stroke="var(--line-strong)" stroke-width="1" stroke-dasharray="3 3"/>';
+    }
+    /* separator between daeun (slots 0-9) and seun (slots 10-19) */
+    var xs = (px(9) + px(10)) / 2;
+    svg += '<line x1="' + xs.toFixed(1) + '" y1="' + y0 + '" x2="' + xs.toFixed(1) + '" y2="' + y1 + '" stroke="var(--line-strong)" stroke-width="1.5" stroke-dasharray="4 3"/>';
+    /* lines */
+    svg += '<path d="' + pathA + '" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>';
+    svg += '<path d="' + pathB + '" fill="none" stroke="var(--accent-2)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>';
+    ds.daeuns.forEach(function(d,i){
+      svg += '<circle cx="' + px(i).toFixed(1) + '" cy="' + ymap(d.cum).toFixed(1) + '" r="2.4" fill="var(--accent)"/>';
+    });
+    ds.seuns.forEach(function(s,i){
+      svg += '<circle cx="' + px(10 + i).toFixed(1) + '" cy="' + ymap(s.cum).toFixed(1) + '" r="2.4" fill="var(--accent-2)"/>';
+    });
+    /* endpoint labels */
+    var lastA = ds.daeuns[ds.daeuns.length - 1], lastB = ds.seuns[ds.seuns.length - 1];
+    svg += '<text x="' + (px(9) - 2).toFixed(1) + '" y="' + (ymap(lastA.cum) - 7).toFixed(1) + '" font-size="12" fill="var(--accent)" text-anchor="end">' + fmt(lastA.cum) + '</text>';
+    svg += '<text x="' + (px(19) - 2).toFixed(1) + '" y="' + (ymap(lastB.cum) + (ymap(lastB.cum) < 40 ? 16 : -7)).toFixed(1) + '" font-size="12" fill="var(--accent-2)" text-anchor="end">' + fmt(lastB.cum) + '</text>';
+    /* x labels: daeun */
+    svg += '<text x="' + px(0).toFixed(1) + '" y="165" font-size="12" fill="var(--muted)">1대운</text>';
+    svg += '<text x="' + px(4).toFixed(1) + '" y="165" font-size="12" fill="var(--muted)" text-anchor="middle">5대운</text>';
+    svg += '<text x="' + (px(9) - 2).toFixed(1) + '" y="165" font-size="12" fill="var(--muted)" text-anchor="end">10대운</text>';
+    /* x labels: seun */
+    svg += '<text x="' + (px(10) + 2).toFixed(1) + '" y="165" font-size="12" fill="var(--muted)">2026</text>';
+    svg += '<text x="' + px(14).toFixed(1) + '" y="165" font-size="12" fill="var(--muted)" text-anchor="middle">2030</text>';
+    svg += '<text x="' + px(19).toFixed(1) + '" y="165" font-size="12" fill="var(--muted)" text-anchor="end">2035</text>';
+    /* section captions */
+    svg += '<text x="' + ((px(0) + px(9)) / 2).toFixed(1) + '" y="186" font-size="12" fill="var(--accent)" text-anchor="middle">10대운 (1~10대운)</text>';
+    svg += '<text x="' + ((px(10) + px(19)) / 2).toFixed(1) + '" y="186" font-size="12" fill="var(--accent-2)" text-anchor="middle">향후 10년 세운</text>';
+    svg += '</svg>';
+    $("lineChart").innerHTML = svg;
+
+    var aMin = Math.min.apply(null, valsA), aMax = Math.max.apply(null, valsA);
+    var bMin = Math.min.apply(null, valsB), bMax = Math.max.apply(null, valsB);
+    var cur = ds.seuns[0];
+    $("chartNote").innerHTML = '대운 10개 범위 ' + fmt(aMin) + ' ~ ' + fmt(aMax) + ' · 세운 10년 범위 ' + fmt(bMin) + ' ~ ' + fmt(bMax)
+      + ' · 2026 ' + esc(cur.gz) + ' 기준 누적 ' + fmt(cur.cum) + '. 값은 <code>climate_contribution</code>의 temp_delta를 원국 보정 후 temp_score에 누적한 샘플입니다.';
+  }
+
+  function renderReceipt(ds){
+    $("receiptCode").innerHTML = '<span class="rc-k">영수증 코드</span><code class="rc-code" id="receiptSig">' + esc(ds.sig) + '</code>' +
+      '<span>기후 ' + esc(ds.climateLabel) + ' · ' + esc(ds.mode) + ' · 엔진 v0.3</span>';
+
+    var html = '<div class="receipt-grid">';
+
+    /* 원국 + 시그니처 */
+    html += '<div>' +
+      '<h3>원국 · 일간</h3>' +
+      pillarCards(ds.pillars) +
+      '<div class="diff-line" style="margin-top:8px">일간 <strong>' + esc(ds.dayMaster) + '</strong> · ' + esc(ds.mode) +
+      ' · <span class="badge">' + esc(ds.climateLabel) + '</span> · <span class="badge muted">' + esc(ds.sig) + '</span>' +
+      ' · 겉/속 오행·십신·통근·단절 계산값</div>' +
+      '<div class="diff-line">억부 참고: ' + esc(ds.eokbu) + '</div>' +
+    '</div>';
+
+    /* 오행 겉/속 */
+    var fmax = Math.max.apply(null, ds.five.map(function(x){ return x.t; }).concat([1]));
+    var fhtml = '<div><h3>오행 겉/속 (겉 천간 · 지장간 · 합)</h3><div class="bars">';
+    ds.five.forEach(function(x){
+      fhtml += '<div class="bar-row"><span>' + esc(x.el) + '</span>' +
+        '<span class="bar-track" aria-hidden="true">' +
+          '<span class="bar-s" style="width:' + (x.s / fmax * 100).toFixed(1) + '%"></span>' +
+          '<span class="bar-h" style="width:' + (x.h / fmax * 100).toFixed(1) + '%"></span>' +
+        '</span><span>' + x.s + ' / ' + x.h + ' / ' + x.t + '</span></div>';
+    });
+    fhtml += '</div><p class="note">막대 <span style="color:var(--accent)">겉(천간)</span> · <span style="color:var(--accent-2)">속(지장간)</span> · 숫자는 겉/속/합</p></div>';
+    html += fhtml;
+
+    /* 십신 그룹 */
+    var ghtml = '<div><h3>십신 그룹 겉/속 (인성·비겁·식상·재성·관성)</h3><div class="shareq">';
+    ds.groups.forEach(function(g){
+      ghtml += '<span class="eqchip">' + esc(g.g) + ' ' + g.s + '/' + g.h + '/' + g.t +
+        (g.chars && g.chars.length ? ' · ' + esc(g.chars.join("")) : '') + '</span>';
+    });
+    ghtml += '</div>';
+    /* 통근 */
+    ghtml += '<h3>통근 · 뿌리</h3><div class="diff-line">일간 <strong>' + esc(ds.dayMaster) + '</strong> — ' + esc(ds.root.strength) +
+      ' · <span class="badge">' + esc(ds.root.code) + '</span> · 연결 지지: ' + esc(ds.root.branches.join(" · ") || "없음") + '</div>';
+    ghtml += '<div class="shareq" style="margin-top:6px">';
+    ds.rootRows.forEach(function(r){
+      ghtml += '<span class="eqchip">' + esc(r.p) + ' ' + esc(r.st) + '(' + esc(r.tg) + ') → ' + esc(r.code) + '(' + esc(r.rs) + ')</span>';
+    });
+    ghtml += '</div></div>';
+    html += ghtml;
+
+    /* 순환 단절 */
+    var chain = ["인성","일간","식상","재성","관성"];
+    var chtml = '<div><h3>순환 연결 (인성 → 일간 → 식상 → 재성 → 관성)</h3><div class="chain">';
+    for (var i=0;i<chain.length;i++){
+      chtml += '<span class="node">' + esc(chain[i]) + '</span>';
+      if (i < chain.length - 1){
+        var link = ds.links[i] || {};
+        var isBreak = !!(link.status && link.status.indexOf("단절") >= 0);
+        chtml += '<span class="arrow">' + (isBreak ? "✕ —" : "→") + '</span>';
+      }
+    }
+    chtml += '</div><div class="diff-line">' + ds.links.map(function(l){
+        var cls = (l.status && l.status.indexOf("단절") >= 0) ? "badge hot" : (l.status && l.status.indexOf("약") >= 0 ? "badge warn" : "badge ok");
+        return '<span class="' + cls + '">' + esc(l.from) + '→' + esc(l.to) + ': ' + esc(l.status) + '</span>';
+      }).join(" ") + '</div>';
+    chtml += '<div class="diff-line">완전 단절: ' + esc((ds.totalBreaks || []).join(", ") || "없음") + ' · 겉 단절: ' + esc((ds.surfaceBreaks || []).join(", ") || "없음") + '</div>';
+    chtml += '</div>';
+    html += chtml;
+
+    /* 반대 근거 1줄 + 플래그 */
+    html += '<div><h3>반대 근거 1줄 (counterweight)</h3><div class="cw">' + nwParens(esc(ds.counterweight)) + '</div>';
+    html += '<h3>활성 플래그</h3><div class="shareq">' + (ds.flags.length ? ds.flags.map(function(f){ return '<span class="eqchip">' + esc(f) + '</span>'; }).join("") : '<span class="eqchip">없음</span>') + '</div>';
+    html += '<p class="note">NO_WEALTH_TOTAL(원국 재성 0개)은 \'재물 부족\'으로, LIGHT_ROOT_ONLY(輕根)는 \'현실 주도권 약함\'으로 직결하지 않습니다.</p></div>';
+
+    html += '</div>';
+    $("receiptBody").innerHTML = html;
+  }
+
+  function currentChartDataset(){ return state.liveChart || DATASETS[state.activeChart]; }
+  function currentPairSample(){ return state.livePair || PAIR_SAMPLES[state.activePair]; }
+
+  /* ---------------- 결과 요약 복사 (개인정보 0건) ---------------- */
+  function buildSummaryText(ds){
+    var pillars = (ds.pillars || []).join(" ");
+    var daeuns = (ds.daeuns || []).map(function(d){ return d.gz; }).filter(function(x){ return !!x; });
+    return [
+      "[사주 참고 요약]",
+      "원국: " + (pillars || "—"),
+      "기후: " + (ds.climateLabel || "—"),
+      "시그니처: " + (ds.sig || "—"),
+      "10대운: " + (daeuns.length ? daeuns.join(" → ") : "—")
+    ].join("\n");
+  }
+
+  function copyTextFallback(text){
+    var ta = document.createElement("textarea");
+    ta.value = text;
+    ta.setAttribute("readonly", "");
+    ta.setAttribute("aria-hidden", "true");
+    ta.style.position = "fixed";
+    ta.style.top = "-1000px";
+    ta.style.left = "-1000px";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    var ok = false;
+    try {
+      ta.focus();
+      ta.select();
+      ta.setSelectionRange(0, text.length);
+      ok = document.execCommand("copy");
+    } catch(e){ ok = false; }
+    document.body.removeChild(ta);
+    return ok;
+  }
+
+  function copySummary(){
+    var text = buildSummaryText(currentChartDataset());
+    var done = function(ok){
+      if (ok){
+        setNote("copyNote", "복사 완료 — 카톡에 붙여넣어 보세요 (원국·기후·시그니처·대운 요약만 포함, 개인정보 없음).", "ok");
+        toast("결과 요약을 복사했습니다");
+      } else {
+        setNote("copyNote", "복사하지 못했습니다. 아래 요약을 길게 눌러 직접 복사해 주세요: " + text.replace(/\n/g, " / "), "error");
+        toast("복사 실패 — 직접 복사해 주세요");
+      }
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(function(){ done(true); }, function(){ done(copyTextFallback(text)); });
+    } else {
+      done(copyTextFallback(text));
+    }
+  }
+
+  function renderChartAll(){
+    var ds = currentChartDataset();
+    renderPillars(ds);
+    renderBoundary(ds);
+    renderGauges(ds);
+    renderDaeunTimeline(ds);
+    renderLineChart(ds);
+    renderSeunTable(ds);
+    renderReceipt(ds);
+    resetOx();
+  }
+
+  /* ---------------- O/X 3문항 ---------------- */
+  function buildPayload(){
+    var ds = currentChartDataset();
+    var hasBoundary = ds.flags.indexOf("LATE_JASI_BOUNDARY") >= 0;
+    return {
+      sig: ds.sig,
+      engine_version: "v0.3",
+      has_boundary: hasBoundary,
+      climate_label: ds.climateLabel,
+      user_ox: { q1: state.ox.q1, q2: state.ox.q2, q3: state.ox.q3 },
+      created_at: "<serverTimestamp()>"
+    };
+  }
+
+  function updateOxModeBadge(){
+    var badge = $("oxModeBadge");
+    if (!badge) return;
+    if (firebaseConfigured()){
+      badge.textContent = "Firestore 전송 설정됨 (addDoc → saju_feedback)";
+      badge.className = "badge ok";
+    } else {
+      badge.textContent = "정적 데모: 저장 payload 미리보기";
+      badge.className = "badge muted";
+    }
+  }
+
+  function renderOx(){
+    var box = $("oxList");
+    var html = "";
+    OX_QUESTIONS.forEach(function(q){
+      html += '<div class="ox-q" data-q="' + q.id + '">' +
+        '<div class="qtext">' + esc(q.text) + '</div>' +
+        '<div class="ox-btns" role="group" aria-label="' + q.id + ' 응답">' +
+          '<button type="button" class="ox-btn" data-q="' + q.id + '" data-v="O" aria-pressed="' + (state.ox[q.id] === "O") + '">O</button>' +
+          '<button type="button" class="ox-btn" data-q="' + q.id + '" data-v="X" aria-pressed="' + (state.ox[q.id] === "X") + '">X</button>' +
+          '<button type="button" class="ox-btn" data-q="' + q.id + '" data-v="skip" aria-pressed="' + (state.ox[q.id] === "skip") + '">건너뜀</button>' +
+        '</div></div>';
+    });
+    box.innerHTML = html;
+
+    var complete = state.ox.q1 && state.ox.q2 && state.ox.q3;
+    $("oxResult").hidden = !complete;
+    if (complete){
+      $("oxPreview").textContent = JSON.stringify(buildPayload(), null, 2);
+      updateOxModeBadge();
+    }
+  }
+
+  function resetOx(){
+    state.ox = {q1:null, q2:null, q3:null};
+    $("oxStatus").textContent = "";
+    $("oxStatus").className = "note";
+    renderOx();
+  }
+
+  /* Firebase 모듈 CDN SDK(자리표시자) — FIREBASE_CONFIG가 설정된 경우에만 동적으로 불러온다.
+     저장 문서는 saju_feedback 허용 키 6개와 정확히 일치: sig, engine_version, has_boundary,
+     climate_label, user_ox, created_at(serverTimestamp()). */
+  var FIREBASE_SDK_VERSION = "10.12.5";
+  function submitFeedbackToFirestore(payload){
+    var btn = $("oxSave");
+    var status = $("oxStatus");
+    btn.disabled = true;
+    btn.textContent = "전송 중…";
+    status.className = "note";
+    status.textContent = "Firebase SDK를 불러와 saju_feedback에 저장하는 중…";
+    var done = function(){ btn.disabled = false; btn.textContent = "본인 O/X 제출"; };
+    Promise.all([
+      import("https://www.gstatic.com/firebasejs/" + FIREBASE_SDK_VERSION + "/firebase-app.js"),
+      import("https://www.gstatic.com/firebasejs/" + FIREBASE_SDK_VERSION + "/firebase-firestore.js")
+    ]).then(function(mods){
+      var appMod = mods[0], fs = mods[1];
+      var app = (appMod.getApps && appMod.getApps().length) ? appMod.getApp() : appMod.initializeApp(FIREBASE_CONFIG);
+      var db = fs.getFirestore(app);
+      return fs.addDoc(fs.collection(db, "saju_feedback"), {
+        sig: payload.sig,
+        engine_version: payload.engine_version,
+        has_boundary: payload.has_boundary,
+        climate_label: payload.climate_label,
+        user_ox: { q1: payload.user_ox.q1, q2: payload.user_ox.q2, q3: payload.user_ox.q3 },
+        created_at: fs.serverTimestamp()
+      });
+    }).then(function(){
+      status.className = "note ok";
+      status.textContent = "익명 응답을 Firestore saju_feedback에 저장했습니다(허용 키 6개만 전송).";
+      toast("저장 완료 — saju_feedback");
+      done();
+    }, function(err){
+      status.className = "note error";
+      status.textContent = "저장하지 못했습니다: " + (err && err.message ? err.message : String(err));
+      toast("저장 실패 — Firebase 설정·규칙 확인");
+      done();
+    });
+  }
+
+  function initOx(){
+    $("oxList").addEventListener("click", function(ev){
+      var btn = ev.target.closest("button.ox-btn");
+      if (!btn) return;
+      var q = btn.getAttribute("data-q"), v = btn.getAttribute("data-v");
+      state.ox[q] = (state.ox[q] === v) ? null : v;
+      renderOx();
+      if (state.ox.q1 && state.ox.q2 && state.ox.q3){
+        toast("3문항 선택 완료 — 익명 페이로드 미리보기를 표시했습니다");
+      }
+    });
+    $("oxClear").addEventListener("click", function(){ resetOx(); toast("선택을 지웠습니다"); });
+    $("oxSave").addEventListener("click", function(){
+      if (!(state.ox.q1 && state.ox.q2 && state.ox.q3)){ return; }
+      var payload = buildPayload();
+      if (!firebaseConfigured()){
+        $("oxStatus").className = "note";
+        $("oxStatus").textContent = "정적 데모: 저장 payload 미리보기 — FIREBASE_CONFIG가 비어 있어 서버로 전송하지 않았습니다.";
+        toast("정적 데모: 저장 payload 미리보기");
+        return;
+      }
+      submitFeedbackToFirestore(payload);
+    });
+  }
+
+  /* ---------------- 탭2 샘플 렌더 ---------------- */
+  function relBadge(rel){
+    var cls = rel.indexOf("보완") >= 0 ? "badge cold" : (rel.indexOf("동조") >= 0 ? "badge hot" : "badge muted");
+    return '<span class="' + cls + '">' + esc(rel) + '</span>';
+  }
+
+  function gapLabel(code){ return GAP_LABELS[code] || code; }
+  /* '申 속 壬(중기·長生 지지)'처럼 글자+'( ... )' 덩이의 중간에서 줄이 바뀌지 않게 한다(앞 'X 속 '와 뒤 조사 1~2자 포함). */
+  function nwParens(html){
+    return html.replace(/((?:[가-힣\u4e00-\u9fff]{1,2}\s+속\s+)?[가-힣A-Za-z0-9\u4e00-\u9fff]+\([^()]{1,20}\)[가-힣]{0,2})/g, function(m){ return '<span class="nw">' + m + '</span>'; });
+  }
+  /* 날짜 범위는 날짜 중간에서 줄이 바뀌지 않게 조각별 nowrap으로 감싼다. */
+  function nwDateRange(s){
+    var parts = String(s == null ? "" : s).split(" ~ ");
+    if (parts.length === 2){ return '<span class="nw">' + esc(parts[0]) + '</span> ~ <span class="nw">' + esc(parts[1]) + '</span>'; }
+    return '<span class="nw">' + esc(String(s == null ? "" : s)) + '</span>';
+  }
+
+  function renderPairAll(){
+    var ps = currentPairSample();
+    var a = ps.a, b = ps.b, rel = ps.relations, ov = ps.overlap;
+
+    /* 1. 기후 부호 */
+    $("pairClimate").innerHTML =
+      '<div class="mini-climate">' +
+        '<div class="mini"><div class="who">사람 A</div>' +
+          '<div class="pillars">' + esc(a.pillars.join(" ")) + '</div>' +
+          '<div class="lab">' + esc(a.climateLabel) + '</div>' +
+          '<div class="sc">온도 ' + fmt(a.temp) + ' · 습도 ' + fmt(a.hum) + '</div></div>' +
+        '<div class="mini"><div class="who">사람 B</div>' +
+          '<div class="pillars">' + esc(b.pillars.join(" ")) + '</div>' +
+          '<div class="lab">' + esc(b.climateLabel) + '</div>' +
+          '<div class="sc">온도 ' + fmt(b.temp) + ' · 습도 ' + fmt(b.hum) + '</div></div>' +
+      '</div>' +
+      '<div class="rel-row"><strong>온도:</strong> ' + relBadge(rel.temp) + ' <span class="note" style="margin:0">차이 ' + fmt(rel.tempGap) + '</span></div>' +
+      '<div class="rel-row"><strong>습도:</strong> ' + relBadge(rel.hum) + ' <span class="note" style="margin:0">차이 ' + fmt(rel.humGap) + '</span></div>' +
+      '<p class="note">부호 관계만 표시합니다 — 점수 합산·순위·길흉 단정 없음 (중립 임계값 |score| &lt; 0.25).</p>';
+
+    /* 2. 교운 시기 */
+    var nearest = ov.nearest;
+    $("pairOverlap").innerHTML =
+      '<div class="overlap-grid">' +
+        '<div class="mini"><div class="who">사람 A · 현재 대운</div><div class="lab">' + esc(a.daeun) + '</div>' +
+          '<div class="sc">' + nwDateRange(a.daeunPeriod) + '</div>' +
+          '<div class="switch-list">다음 교운: <span class="nw">' + esc(a.switchDate) + ' · ' + esc(a.switchGz) + '</span></div></div>' +
+        '<div class="mini"><div class="who">사람 B · 현재 대운</div><div class="lab">' + esc(b.daeun) + '</div>' +
+          '<div class="sc">' + nwDateRange(b.daeunPeriod) + '</div>' +
+          '<div class="switch-list">다음 교운: <span class="nw">' + esc(b.switchDate) + ' · ' + esc(b.switchGz) + '</span></div></div>' +
+      '</div>' +
+      '<div class="rel-row" style="margin-top:10px"><strong>18개월(548일) 내 교운 겹침:</strong> ' +
+        (ov.within ? '<span class="badge warn">있음 — ' + ov.minGapDays + '일 차이</span>'
+          : (ov.minGapDays === null || ov.minGapDays === undefined ? '<span class="badge muted">비교 쌍 없음</span>' : '<span class="badge muted">없음 — ' + ov.minGapDays + '일 차이</span>')) +
+      '</div>' +
+      '<div class="diff-line">' + (nearest
+        ? '가장 가까운 교운 쌍: <span class="nw">A ' + esc(nearest.aSwitchDate) + ' ' + esc(nearest.aGanzhi) + '</span> ↔ <span class="nw">B ' + esc(nearest.bSwitchDate) + ' ' + esc(nearest.bGanzhi) + '</span> · ' + nearest.gapDays + '일 차이'
+        : '향후 10년 창 안에 두 사람의 교운일이 모두 있는 비교 쌍이 없습니다.') + '</div>' +
+      '<p class="note">기준일 <span class="nw">' + esc(ov.referenceDate) + '</span> · 창 ~<span class="nw">' + esc(ov.windowEndDate) + '</span> · 교운일 = 대운 시작일(정밀 대운수).</p>';
+
+    /* 3. 향후 5년 연도표 */
+    function dirClass(v){ return v > 0.25 ? "dir-up" : (v < -0.25 ? "dir-down" : "dir-flat"); }
+    function dirArrow(v){ return v > 0.25 ? "▲" : (v < -0.25 ? "▼" : "－"); }
+    var th = "";
+    ps.timeline.forEach(function(row){
+      th += '<div class="yrow">' +
+        '<div class="ytop"><span class="yr">' + row[0] + '<span class="ygz">' + esc(row[1]) + '</span></span>' +
+          (row[6] ? '<span class="badge ok">방향 같음</span>' : '<span class="badge muted">방향 다름</span>') + '</div>' +
+        '<div class="ycols">' +
+          '<div class="ycol"><div class="yhead">A 대운 ' + esc(row[2] || "—") + '</div>' +
+            '<span class="' + dirClass(row[4]) + '">' + dirArrow(row[4]) + ' ' + fmtSigned(row[4]) + '</span></div>' +
+          '<div class="ycol"><div class="yhead">B 대운 ' + esc(row[3] || "—") + '</div>' +
+            '<span class="' + dirClass(row[5]) + '">' + dirArrow(row[5]) + ' ' + fmtSigned(row[5]) + '</span></div>' +
+        '</div>' +
+      '</div>';
+    });
+    $("pairTimeline").innerHTML = th;
+    $("pairTimelineNote").textContent = "shift = 대운(1.0) + 세운(0.7) temp_delta (기준일 07-01) · 같은 방향 = 두 shift 부호(±0.25 밖) 일치. " + (ps.timelineNote || "");
+
+    /* 4. 공통 겉 십신 결핍 */
+    function chips(list){
+      return list.map(function(c){ return '<span class="eqchip" title="' + esc(c) + '">' + esc(gapLabel(c)) + '</span>'; }).join("") || '<span class="eqchip">없음</span>';
+    }
+    $("pairShared").innerHTML =
+      '<div class="shareq">' + chips(ps.shared) + '</div>' +
+      '<div class="diff-line" style="margin-top:8px">사람 A 겉 결핍: ' + chips(a.gaps) + '</div>' +
+      '<div class="diff-line" style="margin-top:4px">사람 B 겉 결핍: ' + chips(b.gaps) + '</div>' +
+      '<p class="note">겉 천간(일간 제외 연·월·시)에 해당 십성 그룹 글자가 0개인 플래그의 교집합 — 사실 집계이며 길흉 판정이 아닙니다.</p>';
+
+    /* 5. 주의 문구 */
+    $("pairCaution").textContent = CAUTION_NOTE;
+  }
+
+  /* ---------------- 탭2 입력 폼 ---------------- */
+  function fillPairForm(key){
+    var s = PAIR_SAMPLES[key];
+    setSeg("paCalSeg", "cal", "solar"); setSeg("pbCalSeg", "cal", "solar");
+    $("paLeapMonth").checked = false; $("pbLeapMonth").checked = false;
+    $("paBirthDate").value = s.form.a.date; $("paBirthTime").value = s.form.a.time; $("paCity").value = "Seoul";
+    $("paGender").value = s.form.a.gender || "F";
+    $("pbBirthDate").value = s.form.b.date; $("pbBirthTime").value = s.form.b.time; $("pbCity").value = "Seoul";
+    $("pbGender").value = s.form.b.gender || "M";
+    $("pairStartYear").value = "2026"; $("pairYears").value = "5";
+    syncPairLeapUI("pa"); syncPairLeapUI("pb");
+  }
+
+  /* ---------------- 실연동: 입력 수집·API 호출 ---------------- */
+  function segValue(formId, attr){
+    var el = document.querySelector("#" + formId + " .seg-btn.is-active[data-" + attr + "]");
+    return el ? el.getAttribute("data-" + attr) : "";
+  }
+  function segValueIn(containerId, attr){
+    var box = $(containerId);
+    if (!box) return "";
+    var el = box.querySelector(".seg-btn.is-active[data-" + attr + "]");
+    return el ? el.getAttribute("data-" + attr) : "";
+  }
+
+  function setNote(id, text, cls){
+    var el = $(id);
+    el.className = "note" + (cls ? " " + cls : "");
+    el.textContent = text;
+  }
+
+  function collectChartInput(){
+    var cal = segValue("chartForm", "cal") || "solar";
+    var gender = segValue("chartForm", "gender") || "F";
+    var dateVal = ($("inBirthDate").value || "").trim();
+    var isLeap = cal === "lunar" && !!$("inLeapMonth").checked;
+    var input = {
+      birth_date: dateVal,
+      calendar: cal,
+      is_leap_month: isLeap,
+      birth_time: $("inTimeUnknown").checked ? "unknown" : (($("inBirthTime").value || "").trim()),
+      gender: gender
+    };
+    if ($("overseasBox").hidden){
+      input.location = $("inCity").value || "Seoul";
+    } else {
+      var lon = parseFloat($("inLon").value), lat = parseFloat($("inLat").value);
+      var utc = parseInt($("inUtc").value, 10), dst = parseInt($("inDst").value, 10);
+      var tz = ($("inTz").value || "").trim();
+      if (!isNaN(lon)) input.longitude_deg = lon;
+      if (!isNaN(lat)) input.latitude_deg = lat;
+      if (!isNaN(utc)) input.utc_offset_minutes = utc;
+      if (!isNaN(dst)) input.dst_minutes = dst;
+      if (tz) input.timezone = tz;
+    }
+    return input;
+  }
+
+  function collectPairPerson(prefix, genderDefault){
+    var cal = segValueIn(prefix + "CalSeg", "cal") || "solar";
+    var isLeap = cal === "lunar" && !!$(prefix + "LeapMonth").checked;
+    return {
+      birth_date: ($(prefix + "BirthDate").value || "").trim(),
+      calendar: cal,
+      is_leap_month: isLeap,
+      birth_time: ($(prefix + "BirthTime").value || "").trim(),
+      gender: $(prefix + "Gender").value || genderDefault,
+      location: $(prefix + "City").value || "Seoul"
+    };
+  }
+
+  function collectPairInput(){
+    return {
+      person_a: collectPairPerson("pa", "F"),
+      person_b: collectPairPerson("pb", "M"),
+      start_year: parseInt($("pairStartYear").value, 10),
+      years: parseInt($("pairYears").value, 10)
+    };
+  }
+
+  function apiErrorMessage(data, status){
+    if (data && data.error && data.error.message){
+      return data.error.message + (data.error.code ? " (" + data.error.code + ")" : "");
+    }
+    return "HTTP " + status;
+  }
+
+  function postApi(path, input, onDone){
+    var ctrl = (typeof AbortController !== "undefined") ? new AbortController() : null;
+    var timer = null;
+    if (ctrl){
+      timer = setTimeout(function(){ try { ctrl.abort(); } catch(e){} }, API_TIMEOUT_MS);
+    }
+    var opts = {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "Accept": "application/json" },
+      body: JSON.stringify(input)
+    };
+    if (ctrl) opts.signal = ctrl.signal;
+    return fetch(API_BASE_URL + path, opts).then(function(res){
+      return res.json().catch(function(){ return null; }).then(function(data){
+        return { status: res.status, data: data };
+      });
+    }).then(function(r){
+      if (timer) clearTimeout(timer);
+      return onDone(r);
+    }, function(err){
+      if (timer) clearTimeout(timer);
+      throw err;
+    });
+  }
+
+  function isAbortError(err){ return !!(err && (err.name === "AbortError" || err.code === 20)); }
+
+  function submitChartToApi(){
+    if (state.chartBusy) return;
+    var input = collectChartInput();
+    var btn = $("chartSubmit");
+    var baseLabel = btn.textContent;
+    state.chartBusy = true;
+    btn.disabled = true;
+    btn.textContent = "계산 중…";
+    setNote("calcNote", "계산 중... 첫 호출은 10~20초 걸릴 수 있습니다 (무료 호스팅 콜드 스타트)", "");
+    postApi("/api/calculate", input, function(r){
+      if (r.status === 200 && r.data && r.data.ok && r.data.view){
+        state.liveChart = r.data.view;
+        renderChartAll();
+        setNote("calcNote", "실계산 완료 — engine " + (r.data.engine_version || "v0.3") + " · 시그니처 " + r.data.view.sig + " · 10대운·세운·영수증(receipt) 반환", "ok");
+        toast("실계산 결과를 표시했습니다");
+        revealResults("chart");
+      } else {
+        var msg = apiErrorMessage(r.data, r.status);
+        setNote("calcNote", "계산 오류: " + msg, "error");
+        toast("계산 오류 — " + msg.slice(0, 60));
+      }
+    }).catch(function(err){
+      if (isAbortError(err)){
+        setNote("calcNote", "응답이 25초 안에 오지 않아 요청을 취소했습니다. 무료 호스팅이 잠들어 있었을 수 있으니 잠시 후 '계산하기'를 다시 눌러 주세요.", "error");
+        toast("시간 초과 — 잠시 후 다시 시도해 주세요");
+      } else {
+        setNote("calcNote", "계산 API에 연결하지 못했습니다: " + (err && err.message ? err.message : String(err)), "error");
+        toast("계산 API 연결 실패");
+      }
+    }).then(function(){
+      state.chartBusy = false;
+      btn.disabled = false;
+      btn.textContent = baseLabel;
+    });
+  }
+
+  function submitPairToApi(){
+    if (state.pairBusy) return;
+    var input = collectPairInput();
+    var btn = $("pairSubmit");
+    var baseLabel = btn.textContent;
+    state.pairBusy = true;
+    btn.disabled = true;
+    btn.textContent = "계산 중…";
+    setNote("pairNote", "계산 중... 첫 호출은 10~20초 걸릴 수 있습니다 (무료 호스팅 콜드 스타트)", "");
+    postApi("/api/pair-timing", input, function(r){
+      if (r.status === 200 && r.data && r.data.ok && r.data.view){
+        state.livePair = r.data.view;
+        renderPairAll();
+        setNote("pairNote", "실계산 완료 — engine " + (r.data.engine_version || "v0.3") + " · pair_timing 영수증(receipt) 반환", "ok");
+        toast("실계산 결과를 표시했습니다");
+        revealResults("pair");
+      } else {
+        var msg = apiErrorMessage(r.data, r.status);
+        setNote("pairNote", "계산 오류: " + msg, "error");
+        toast("계산 오류 — " + msg.slice(0, 60));
+      }
+    }).catch(function(err){
+      if (isAbortError(err)){
+        setNote("pairNote", "응답이 25초 안에 오지 않아 요청을 취소했습니다. 무료 호스팅이 잠들어 있었을 수 있으니 잠시 후 '계산하기'를 다시 눌러 주세요.", "error");
+        toast("시간 초과 — 잠시 후 다시 시도해 주세요");
+      } else {
+        setNote("pairNote", "계산 API에 연결하지 못했습니다: " + (err && err.message ? err.message : String(err)), "error");
+        toast("계산 API 연결 실패");
+      }
+    }).then(function(){
+      state.pairBusy = false;
+      btn.disabled = false;
+      btn.textContent = baseLabel;
+    });
+  }
+
+  function updateModeUI(){
+    var fb = firebaseConfigured();
+    var notice = $("modeNotice");
+    if (apiConfigured()){
+      notice.innerHTML = "<strong>실연동</strong> · 계산 API <code>" + esc(API_BASE_URL) + "</code> 연결 · O/X 저장 " + (fb ? "Firebase 연결됨" : "Firebase 미설정") + " · 입력값은 명리 필드만 API로 전송합니다.";
+      $("chartSubmit").textContent = "계산하기";
+      $("pairSubmit").textContent = "계산하기";
+      $("apiStatusBadge").textContent = "연결됨";
+      $("apiStatusBadge").className = "badge ok";
+      setNote("calcNote", "입력한 생년월일시·성별·지역으로 POST /api/calculate 를 호출해 실제 엔진 결과를 표시합니다.", "");
+      setNote("pairNote", "입력한 두 사람의 명리 필드로 POST /api/pair-timing 을 호출해 실제 엔진 결과를 표시합니다.", "");
+    } else {
+      notice.innerHTML = "<strong>정적 데모</strong> · config.js의 <code>API_BASE_URL</code>이 비어 있어 내장 샘플로 표시합니다 · O/X 저장 " + (fb ? "Firebase 연결됨" : "미설정") + ".";
+      $("apiStatusBadge").textContent = "미설정";
+      setNote("calcNote", "정적 데모: 내장 샘플 결과를 표시합니다. config.js에 API_BASE_URL을 설정하면 입력값으로 실제 계산합니다.", "");
+      setNote("pairNote", "정적 데모: 내장 샘플 결과를 표시합니다. config.js에 API_BASE_URL을 설정하면 입력값으로 실제 계산합니다.", "");
+    }
+    updateOxModeBadge();
+  }
+
+  /* ---------------- 초기화 ---------------- */
+  function init(){
+    applyAdsFlag();
+    initTheme();
+    updateModeUI();
+
+    $("tabBtnChart").addEventListener("click", function(){ selectTab("chart"); });
+    $("tabBtnPair").addEventListener("click", function(){ selectTab("pair"); });
+    [[ "tabBtnChart", "tabBtnPair" ], [ "tabBtnPair", "tabBtnChart" ]].forEach(function(pair){
+      $(pair[0]).addEventListener("keydown", function(ev){
+        if (ev.key === "ArrowRight" || ev.key === "ArrowLeft"){ $(pair[1]).focus(); }
+      });
+    });
+
+    /* 상단 메뉴: 계산 원리로 스크롤 · 브랜드 클릭 시 맨 위로 */
+    $("navPrinciples").addEventListener("click", function(ev){
+      ev.preventDefault();
+      scrollToEl($("principles"));
+    });
+    $("brandLink").addEventListener("click", function(ev){
+      ev.preventDefault();
+      try { window.scrollTo({top:0, behavior:"smooth"}); } catch(e){ window.scrollTo(0, 0); }
+    });
+
+    /* 히어로 CTA: 입력 패널로 포커스/스크롤 */
+    $("heroCta").addEventListener("click", function(){
+      if ($("panelChart").hidden) selectTab("chart");
+      scrollToEl($("inputCard"));
+      try { $("inBirthDate").focus({preventScroll:true}); } catch(e){ try { $("inBirthDate").focus(); } catch(e2){} }
+    });
+
+    bindSeg("chartForm", "cal", function(){ syncChartLeapUI(); });
+    bindSeg("chartForm", "gender", null);
+    bindSeg("paCalSeg", "cal", function(){ syncPairLeapUI("pa"); });
+    bindSeg("pbCalSeg", "cal", function(){ syncPairLeapUI("pb"); });
+    syncChartLeapUI();
+    syncPairLeapUI("pa");
+    syncPairLeapUI("pb");
+    bindSeg("chartForm", "region", function(v){
+      $("domesticBox").hidden = v !== "domestic";
+      $("overseasBox").hidden = v !== "overseas";
+    });
+
+    $("chartForm").addEventListener("click", function(ev){
+      var b = ev.target.closest("button[data-preset]");
+      if (!b) return;
+      state.liveChart = null;
+      state.activeChart = b.getAttribute("data-preset");
+      fillChartForm(state.activeChart);
+      renderChartAll();
+      if (apiConfigured()){
+        setNote("calcNote", "프리셋 샘플(" + state.activeChart + ")을 폼에 채웠습니다 — '계산하기'를 누르면 API로 실제 계산합니다.", "");
+      } else {
+        setNote("calcNote", "정적 데모: 내장 샘플(" + state.activeChart + ")을 표시했습니다.", "");
+      }
+      toast("샘플 데이터를 불러왔습니다 (정적 샘플)");
+    });
+
+    $("chartForm").addEventListener("submit", function(ev){
+      ev.preventDefault();
+      if (apiConfigured()){ submitChartToApi(); return; }
+      var overseas = !$("overseasBox").hidden;
+      var t = $("inBirthTime").value || "";
+      var key = overseas ? "overseas" : (t.indexOf("00:") === 0 && parseInt(t.slice(3,5), 10) <= 30 ? "boundary" : "general");
+      state.liveChart = null;
+      state.activeChart = key;
+      renderChartAll();
+      setNote("calcNote", "정적 데모: 입력값 대신 내장 샘플(" + key + ")을 표시했습니다. config.js에 API_BASE_URL을 설정하면 실제 계산합니다.", "");
+      toast("정적 데모 — 내장 샘플 결과를 표시했습니다");
+      revealResults("chart");
+    });
+
+    initOx();
+    $("copySummaryBtn").addEventListener("click", copySummary);
+    $("mobileCopyBtn").addEventListener("click", copySummary);
+    $("mobileOxBtn").addEventListener("click", function(){ scrollToEl($("oxCard")); });
+
+    renderChartAll();
+
+    /* 탭2 */
+    $("pairForm").addEventListener("click", function(ev){
+      var b = ev.target.closest("button[data-pair-preset]");
+      if (!b) return;
+      state.livePair = null;
+      state.activePair = b.getAttribute("data-pair-preset");
+      fillPairForm(state.activePair);
+      renderPairAll();
+      if (apiConfigured()){
+        setNote("pairNote", "프리셋 샘플(" + state.activePair + ")을 폼에 채웠습니다 — '계산하기'를 누르면 API로 실제 계산합니다.", "");
+      } else {
+        setNote("pairNote", "정적 데모: 내장 샘플(" + state.activePair + ")을 표시했습니다.", "");
+      }
+      toast("타이밍 궁합 샘플을 불러왔습니다 (정적 샘플)");
+    });
+    $("pairForm").addEventListener("submit", function(ev){
+      ev.preventDefault();
+      if (apiConfigured()){ submitPairToApi(); return; }
+      state.livePair = null;
+      renderPairAll();
+      setNote("pairNote", "정적 데모: 내장 샘플 결과를 표시했습니다. config.js에 API_BASE_URL을 설정하면 실제 계산합니다.", "");
+      toast("정적 데모 — 내장 샘플 결과를 표시했습니다");
+      revealResults("pair");
+    });
+    renderPairAll();
+  }
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
+  else init();
+})();
+</script>
+</body>
+</html>

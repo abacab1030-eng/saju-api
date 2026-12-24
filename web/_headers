@@ -1,0 +1,5 @@
+# Cloudflare Pages 정적 보안 헤더 (web/ 폴더를 Pages에 올리면 자동 적용)
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  X-Frame-Options: DENY

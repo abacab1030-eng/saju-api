@@ -1,0 +1,521 @@
+<!doctype html>
+<html lang="ko" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="robots" content="noindex">
+<meta name="description" content="사주 참고 v0.3 웹 — 관리자용 O/X 익명 통계 집계 화면 (saju_feedback)">
+<title>사주 참고 — 관리자 O/X 통계</title>
+<link rel="icon" type="image/svg+xml" href="./favicon.svg">
+<script>
+/* 첫 페인트 전에 시스템 설정(prefers-color-scheme)으로 data-theme을 정한다(깜빡임 방지). */
+(function(){
+  try{
+    document.documentElement.setAttribute("data-theme",
+      (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) ? "dark" : "light");
+  }catch(e){}
+})();
+</script>
+<style>
+:root{
+  color-scheme: light;
+  --bg:#f4f2ec; --surface:#fffefb; --surface-2:#efece2; --surface-3:#e4dfd0;
+  --text:#1b1913; --muted:#575246; --faint:#6d675a;
+  --line:#d8d1c0; --line-strong:#b9b09a;
+  --accent:#7a4a12; --accent-ink:#fffdf8; --accent-2:#175f5a;
+  --hot:#a22f24; --cold:#1e4d88; --ok:#1d653c; --warn:#7a4f0a;
+  --chip:#eae4d5; --chip-text:#38332a;
+  --shadow:0 1px 2px rgba(24,19,8,.06);
+}
+html[data-theme="light"]{ color-scheme: light; }
+html[data-theme="dark"]{
+  color-scheme: dark;
+  --bg:#0e0d0b; --surface:#171612; --surface-2:#201e19; --surface-3:#2a2721;
+  --text:#ebe7db; --muted:#a9a293; --faint:#938c7e;
+  --line:#322f28; --line-strong:#4a453a;
+  --accent:#e0b268; --accent-ink:#191510; --accent-2:#79d2c7;
+  --hot:#f08d80; --cold:#8ab9f3; --ok:#7fd79f; --warn:#e4b662;
+  --chip:#28261f; --chip-text:#ddd7c8;
+  --shadow:none;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;max-width:100%;overflow-x:hidden}
+body{
+  background:var(--bg); color:var(--text);
+  font-family:system-ui,-apple-system,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;
+  font-size:15px; line-height:1.5; -webkit-text-size-adjust:100%;
+  overflow-wrap:anywhere;
+  word-break:keep-all;
+  font-variant-numeric:tabular-nums;
+}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+[hidden]{display:none !important}
+h1,h2,h3{margin:0;line-height:1.3}
+p{margin:0}
+small{font-size:12px}
+code{font-size:12px; overflow-wrap:anywhere}
+
+.topbar{
+  position:sticky; top:0; z-index:20;
+  display:flex; align-items:center; justify-content:space-between; gap:8px;
+  padding:8px 14px; background:var(--surface); border-bottom:1px solid var(--line);
+}
+.brand{display:flex; align-items:center; gap:8px; min-width:0}
+.brand-logo{width:28px; height:28px; border-radius:7px; display:block; flex:0 0 auto}
+.brand h1{font-size:16px; font-weight:700; white-space:nowrap}
+.topbar-actions{display:flex; align-items:center; gap:8px; flex:0 0 auto}
+.nav-back{display:inline-flex; align-items:center; min-height:44px; padding:0 12px; border-radius:10px; border:1px solid var(--line-strong); background:var(--surface-2); color:var(--text); font-size:13px; font-weight:700; text-decoration:none; white-space:nowrap}
+@media (max-width:480px){ .brand h1 small{display:none} }
+.brand h1 small{font-weight:500; color:var(--muted); margin-left:4px}
+.icon-btn{
+  height:44px; min-width:44px; border-radius:12px;
+  border:1px solid var(--line); background:var(--surface-2); font-size:18px;
+  display:inline-flex; align-items:center; justify-content:center;
+}
+.theme-btn{width:auto; padding:0 12px; gap:6px; font-size:13px; font-weight:700; white-space:nowrap; color:var(--text)}
+.theme-btn .ico{font-size:15px; line-height:1}
+.notice{
+  padding:8px 14px; font-size:12px; line-height:1.55;
+  background:var(--surface-2); color:var(--muted); border-bottom:1px solid var(--line);
+}
+.notice strong{color:var(--warn)}
+
+main{width:100%; max-width:960px; margin:0 auto; padding:12px 12px 40px}
+.panel{display:grid; grid-template-columns:1fr; gap:12px}
+.card{
+  background:var(--surface); border:1px solid var(--line); border-radius:14px;
+  padding:14px 14px 16px; box-shadow:var(--shadow); min-width:0;
+}
+.card h2{font-size:16px; font-weight:700; margin-bottom:10px; display:flex; flex-wrap:wrap; align-items:baseline; gap:6px}
+.card h2 .hint{font-size:12px; font-weight:500; color:var(--muted)}
+.card h3{font-size:13px; font-weight:700; color:var(--muted); margin:12px 0 6px}
+.card h3:first-child{margin-top:0}
+.note{font-size:12px; color:var(--muted); margin-top:8px}
+.note strong{color:var(--warn)}
+.note.error{color:var(--hot); font-weight:600}
+.note.ok{color:var(--ok); font-weight:600}
+
+.badge{
+  display:inline-flex; align-items:center; min-height:24px; padding:2px 8px; border-radius:999px;
+  font-size:12px; font-weight:700; background:var(--chip); color:var(--chip-text); line-height:1.35;
+}
+.badge.warn{background:color-mix(in srgb, var(--warn) 20%, var(--chip)); color:var(--warn)}
+.badge.ok{background:color-mix(in srgb, var(--ok) 18%, var(--chip)); color:var(--ok)}
+.badge.muted{background:var(--chip); color:var(--chip-text)}
+
+.row{display:flex; flex-wrap:wrap; gap:8px}
+.row > *{min-width:0}
+.btn{
+  min-height:44px; padding:0 16px; border-radius:10px; border:1px solid var(--accent);
+  background:var(--accent); color:#fff; font-size:15px; font-weight:700;
+}
+html[data-theme="dark"] .btn{color:#1a1813}
+.btn.ghost{background:var(--surface-2); color:var(--text); border-color:var(--line-strong); font-weight:600}
+.btn:disabled{opacity:.45; cursor:not-allowed}
+
+.stats{display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:8px}
+.stat{
+  background:var(--surface-2); border:1px solid var(--line); border-radius:12px;
+  padding:10px 8px; min-width:0; text-align:center;
+}
+.stat .lab{font-size:12px; color:var(--muted); font-weight:600}
+.stat .val{font-size:22px; font-weight:800; line-height:1.25; margin-top:2px; white-space:nowrap}
+.stat .sub{font-size:12px; color:var(--muted)}
+
+.bar-row, .ver-row{
+  display:grid; grid-template-columns:88px minmax(0, 1fr) 104px; gap:8px; align-items:center;
+  min-height:28px; font-size:12px;
+}
+.ver-row{grid-template-columns:64px minmax(0, 1fr) 104px}
+.bar-label, .ver-name{color:var(--muted); font-weight:600}
+.bar-val, .ver-val{text-align:right; white-space:nowrap; font-variant-numeric:tabular-nums}
+.bar{height:12px; border-radius:999px; background:var(--surface-2); border:1px solid var(--line); overflow:hidden}
+.bar > i{display:block; height:100%; background:var(--accent); border-radius:999px; min-width:0}
+.bar > i.alt{background:var(--accent-2)}
+
+.climate-block{
+  border:1px solid var(--line); border-radius:12px; padding:10px 10px 12px; margin-top:10px; min-width:0;
+  background:var(--surface);
+}
+.climate-block:first-child{margin-top:0}
+.climate-block .cl-head{display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:6px; margin-bottom:6px}
+.climate-block .cl-title{font-size:14px; font-weight:700}
+.climate-block .cl-count{font-size:12px; color:var(--muted)}
+.ox-table{width:100%; table-layout:fixed; border-collapse:collapse; font-size:12px}
+.ox-table th, .ox-table td{
+  border-top:1px solid var(--line); padding:6px 4px; text-align:center; vertical-align:middle;
+  font-weight:500; overflow-wrap:anywhere;
+}
+.ox-table thead th{border-top:0; color:var(--muted); font-weight:700}
+.ox-table th:first-child{width:42px; text-align:left; color:var(--muted); font-weight:700}
+.ox-table td .cnt{font-weight:800; font-size:13px}
+.ox-table td .pct{color:var(--muted); font-size:12px}
+.ox-table tr.q-skip td, .ox-table tr.q-skip th{color:var(--muted)}
+
+.policy-list{margin:0; padding-left:18px; font-size:13px; display:grid; gap:4px}
+
+footer{max-width:960px; margin:0 auto; padding:0 14px 28px; font-size:12px; color:var(--muted)}
+
+@media (min-width:720px){
+  .panel{grid-template-columns:1fr 1fr}
+  .panel .card.span2{grid-column:1 / -1}
+}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <img class="brand-logo" src="./favicon.svg" alt="" width="28" height="28">
+    <h1>사주 참고 <small>관리자 O/X 통계</small></h1>
+  </div>
+  <div class="topbar-actions">
+    <a class="nav-back" id="backLink" href="./index.html">← 내 원국</a>
+    <button id="themeToggle" class="icon-btn theme-btn" type="button" aria-label="테마 전환 — 현재 라이트, 누르면 다크" aria-pressed="false"><span class="ico" aria-hidden="true">☀️</span><span>라이트</span></button>
+  </div>
+</header>
+
+<div class="notice" id="modeNotice" role="note">
+  <span class="badge warn" id="modeBadge">정적 데모 모드</span>
+  <span id="modeText">내장 샘플 집계(완전히 가상의 익명 데이터)를 표시합니다. FIREBASE_CONFIG를 설정하면 관리자 Google 로그인 후 실제 saju_feedback 집계를 표시합니다.</span>
+</div>
+
+<main>
+  <section class="card" id="authCard" hidden>
+    <h2>관리자 로그인 <span class="hint">Google 계정 · firestore.rules isAdmin()</span></h2>
+    <p class="note" style="margin:0 0 10px"><code>firestore.rules</code>의 <code>adminEmail()</code>에 등록된 관리자 Google 계정으로만 <code>saju_feedback</code>을 읽을 수 있습니다. 로그인한 이메일은 화면에 표시·저장하지 않습니다.</p>
+    <div class="row">
+      <button type="button" class="btn" id="googleSignInBtn">Google로 로그인</button>
+      <button type="button" class="btn ghost" id="signOutBtn" hidden>로그아웃</button>
+    </div>
+    <p class="note" id="authStatus" role="status" aria-live="polite"></p>
+  </section>
+
+  <section class="panel" id="dashboard">
+    <section class="card span2" id="summaryCard">
+      <h2>요약 <span class="hint">saju_feedback 집계 — 화면에는 집계값만 표시</span></h2>
+      <div class="stats">
+        <div class="stat"><div class="lab">총 건수</div><div class="val" id="statTotal">—</div><div class="sub" id="statTotalSub"></div></div>
+        <div class="stat"><div class="lab">경계 30분 내</div><div class="val" id="statWithin">—</div><div class="sub" id="statWithinSub"></div></div>
+        <div class="stat"><div class="lab">경계 30분 외</div><div class="val" id="statOutside">—</div><div class="sub" id="statOutsideSub"></div></div>
+      </div>
+      <p class="note" id="summaryNote"></p>
+    </section>
+
+    <section class="card" id="boundaryCard">
+      <h2>경계 30분 내 / 외 <span class="hint">has_boundary</span></h2>
+      <div id="boundaryBody"></div>
+      <p class="note">출생 시각이 일주 경계(자정) ±30분 안에 있는지 여부의 원본 응답 건수입니다.</p>
+    </section>
+
+    <section class="card" id="versionCard">
+      <h2>엔진 버전별 분포 <span class="hint">engine_version</span></h2>
+      <div id="versionBody"></div>
+      <p class="note">문서의 <code>engine_version</code> 값별 건수입니다.</p>
+    </section>
+
+    <section class="card span2" id="climateCard">
+      <h2>기후 라벨별 q1·q2·q3 O/X/skip 비율 <span class="hint">climate_label · user_ox</span></h2>
+      <div id="climateBody"></div>
+      <p class="note">각 표의 비율은 <strong>그 기후 라벨의 건수(n)</strong> 기준이며 반올림으로 합이 100%가 아닐 수 있습니다. skip은 응답하지 않은 문항입니다.</p>
+    </section>
+
+    <section class="card span2" id="policyCard">
+      <h2>집계 범위 <span class="hint">개인정보 0건</span></h2>
+      <ul class="policy-list">
+        <li>표시: 총 건수 · 경계 30분 내/외 건수 · 기후 라벨별 q1/q2/q3 O/X/skip 비율 · 엔진 버전별 분포 — 이 4가지만 집계합니다.</li>
+        <li>미표시: 실계정 이메일 · 인증 정보/비밀값 · 원문 생년월일시 · 시그니처 · 자유 텍스트. 화면과 스크립트 어디에도 남기지 않습니다.</li>
+        <li id="policyModeNote">현재는 <strong>정적 데모 모드</strong>입니다 — 표시된 모든 숫자는 완전히 가상의 익명 샘플이며 실제 응답이 아닙니다.</li>
+      </ul>
+    </section>
+  </section>
+</main>
+
+<footer>
+  <p>생년월일시는 계산 후 저장하지 않으며, 직접 제출한 O/X 익명 통계만 보관됩니다</p>
+  <p>사주 참고 v0.4-web-ui · 관리자용 화면 <code>web/admin.html</code> · <code>web/firestore.rules</code>의 <code>isAdmin()</code> 통과 시에만 <code>saju_feedback</code> 읽기</p>
+</footer>
+
+<script src="config.js"></script>
+<script>
+(function(){
+  "use strict";
+
+  var SAJU_CONFIG = (window.SAJU_CONFIG && typeof window.SAJU_CONFIG === "object") ? window.SAJU_CONFIG : {};
+  var FIREBASE_CONFIG = SAJU_CONFIG.FIREBASE_CONFIG || null;
+  function firebaseConfigured(){
+    return !!(FIREBASE_CONFIG && typeof FIREBASE_CONFIG === "object"
+      && FIREBASE_CONFIG.apiKey && FIREBASE_CONFIG.projectId
+      && String(FIREBASE_CONFIG.apiKey).indexOf("YOUR_") !== 0);
+  }
+
+  function $(id){ return document.getElementById(id); }
+  function esc(s){
+    return String(s).replace(/[&<>"']/g, function(c){ return ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]; });
+  }
+  function pct(n, total){ return total > 0 ? Math.round(n / total * 100) : 0; }
+  function nfmt(n){ return Number(n).toLocaleString("ko-KR"); }
+
+  /* ---------------- 테마 (index.html과 동일: 시스템 우선 + 현재 테마 버튼) ---------------- */
+  function systemTheme(){
+    return (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) ? "dark" : "light";
+  }
+  function applyTheme(theme){
+    theme = theme === "dark" ? "dark" : "light";
+    var root = document.documentElement;
+    root.setAttribute("data-theme", theme);
+    root.style.colorScheme = theme;
+    var btn = $("themeToggle");
+    if (btn){
+      btn.innerHTML = theme === "dark"
+        ? '<span class="ico" aria-hidden="true">🌙</span><span>다크</span>'
+        : '<span class="ico" aria-hidden="true">☀️</span><span>라이트</span>';
+      btn.setAttribute("aria-label", theme === "dark" ? "테마 전환 — 현재 다크, 누르면 라이트" : "테마 전환 — 현재 라이트, 누르면 다크");
+      btn.setAttribute("aria-pressed", theme === "dark" ? "true" : "false");
+    }
+  }
+  function initTheme(){
+    applyTheme(systemTheme());
+    var manual = false;
+    var mq = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
+    if (mq){
+      var onScheme = function(ev){ if (!manual) applyTheme(ev.matches ? "dark" : "light"); };
+      if (mq.addEventListener) mq.addEventListener("change", onScheme);
+      else if (mq.addListener) mq.addListener(onScheme);
+    }
+    $("themeToggle").addEventListener("click", function(){
+      manual = true;
+      applyTheme(document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark");
+    });
+  }
+
+  /* ---------------- 정적 데모 샘플 집계 (완전히 가상·익명 데이터) ---------------- */
+  /* climates[i].q.q1 = [O, X, skip] 건수. 각 문항 합 == n. */
+  var DEMO_STATS = {
+    total: 128,
+    boundaryWithin: 23,
+    boundaryOutside: 105,
+    climates: [
+      { label: "寒·偏濕", n: 22, q: { q1: [14, 5, 3], q2: [15, 4, 3], q3: [5, 13, 4] } },
+      { label: "中和·中和", n: 21, q: { q1: [10, 7, 4], q2: [9, 8, 4], q3: [8, 9, 4] } },
+      { label: "燥熱·過燥", n: 20, q: { q1: [5, 12, 3], q2: [4, 13, 3], q3: [14, 4, 2] } },
+      { label: "暖·偏燥", n: 19, q: { q1: [6, 10, 3], q2: [5, 11, 3], q3: [12, 5, 2] } },
+      { label: "偏寒·偏濕", n: 18, q: { q1: [10, 5, 3], q2: [11, 4, 3], q3: [4, 10, 4] } },
+      { label: "極寒·過濕", n: 14, q: { q1: [9, 3, 2], q2: [8, 4, 2], q3: [3, 8, 3] } },
+      { label: "暖·偏濕", n: 7, q: { q1: [3, 3, 1], q2: [4, 2, 1], q3: [2, 4, 1] } },
+      { label: "寒·偏燥", n: 7, q: { q1: [4, 2, 1], q2: [3, 3, 1], q3: [3, 3, 1] } }
+    ],
+    versions: [ { version: "v0.3", n: 128 } ]
+  };
+
+  function validateDemo(){
+    /* 데모 샘플 자체 점검 — 합계·문항 합 불일치면 화면에 경고 */
+    var sum = 0, bad = [];
+    DEMO_STATS.climates.forEach(function(c){
+      sum += c.n;
+      if (c.q.q1[0] + c.q.q1[1] + c.q.q1[2] !== c.n) bad.push(c.label + " q1");
+      if (c.q.q2[0] + c.q.q2[1] + c.q.q2[2] !== c.n) bad.push(c.label + " q2");
+      if (c.q.q3[0] + c.q.q3[1] + c.q.q3[2] !== c.n) bad.push(c.label + " q3");
+    });
+    if (sum !== DEMO_STATS.total) bad.push("total");
+    if (DEMO_STATS.boundaryWithin + DEMO_STATS.boundaryOutside !== DEMO_STATS.total) bad.push("boundary");
+    return bad;
+  }
+
+  /* ---------------- 렌더 ---------------- */
+  function barRow(label, n, total, alt){
+    var w = pct(n, total);
+    return '<div class="bar-row"><span class="bar-label">' + esc(label) + '</span>' +
+      '<div class="bar"><i' + (alt ? ' class="alt"' : '') + ' style="width:' + w + '%"></i></div>' +
+      '<span class="bar-val">' + nfmt(n) + '건 (' + w + '%)</span></div>';
+  }
+
+  function renderClimate(st){
+    if (!st.climates || st.climates.length === 0){
+      $("climateBody").innerHTML = '<p class="note">집계할 기후 라벨 데이터가 없습니다.</p>';
+      return;
+    }
+    var html = "";
+    st.climates.forEach(function(c){
+      var n = c.n;
+      html += '<div class="climate-block">' +
+        '<div class="cl-head"><span class="cl-title">' + esc(c.label) + '</span>' +
+        '<span class="cl-count">' + nfmt(n) + '건 · 전체의 ' + pct(n, st.total) + '%</span></div>' +
+        '<table class="ox-table"><thead><tr><th scope="col">문항</th><th scope="col">O</th><th scope="col">X</th><th scope="col">skip</th></tr></thead><tbody>';
+      ["q1", "q2", "q3"].forEach(function(q){
+        var arr = c.q[q] || [0, 0, 0];
+        html += '<tr><th scope="row">' + q + '</th>' +
+          '<td><span class="cnt">' + nfmt(arr[0]) + '</span> <span class="pct">' + pct(arr[0], n) + '%</span></td>' +
+          '<td><span class="cnt">' + nfmt(arr[1]) + '</span> <span class="pct">' + pct(arr[1], n) + '%</span></td>' +
+          '<td><span class="cnt">' + nfmt(arr[2]) + '</span> <span class="pct">' + pct(arr[2], n) + '%</span></td></tr>';
+      });
+      html += '</tbody></table></div>';
+    });
+    $("climateBody").innerHTML = html;
+  }
+
+  function renderVersions(st){
+    if (!st.versions || st.versions.length === 0){
+      $("versionBody").innerHTML = '<p class="note">집계할 엔진 버전 데이터가 없습니다.</p>';
+      return;
+    }
+    var html = "";
+    st.versions.forEach(function(v){
+      var w = pct(v.n, st.total);
+      html += '<div class="ver-row"><span class="ver-name">' + esc(v.version) + '</span>' +
+        '<div class="bar"><i style="width:' + w + '%"></i></div>' +
+        '<span class="ver-val">' + nfmt(v.n) + '건 (' + w + '%)</span></div>';
+    });
+    $("versionBody").innerHTML = html;
+  }
+
+  function render(st){
+    st = st || { total: 0, boundaryWithin: 0, boundaryOutside: 0, climates: [], versions: [] };
+    $("statTotal").textContent = nfmt(st.total) + "건";
+    $("statTotalSub").textContent = st.total ? "응답 문서 수" : "데이터 없음";
+    $("statWithin").textContent = nfmt(st.boundaryWithin) + "건";
+    $("statWithinSub").textContent = pct(st.boundaryWithin, st.total) + "%";
+    $("statOutside").textContent = nfmt(st.boundaryOutside) + "건";
+    $("statOutsideSub").textContent = pct(st.boundaryOutside, st.total) + "%";
+
+    $("boundaryBody").innerHTML =
+      barRow("경계 30분 내", st.boundaryWithin, st.total, false) +
+      barRow("경계 30분 외", st.boundaryOutside, st.total, true);
+
+    renderClimate(st);
+    renderVersions(st);
+    $("dashboard").hidden = false;
+  }
+
+  /* ---------------- Firebase 실데이터 집계 (관리자만) ---------------- */
+  function aggregateDocs(docs){
+    var total = 0, within = 0, outside = 0;
+    var clim = {}, vers = {};
+    docs.forEach(function(data){
+      if (!data || typeof data !== "object") return;
+      total++;
+      if (data.has_boundary === true) within++; else outside++;
+      var label = (typeof data.climate_label === "string" && data.climate_label) ? data.climate_label : "(라벨 없음)";
+      if (!clim[label]) clim[label] = { label: label, n: 0, q: { q1: [0, 0, 0], q2: [0, 0, 0], q3: [0, 0, 0] } };
+      var c = clim[label];
+      c.n++;
+      var ox = (data.user_ox && typeof data.user_ox === "object") ? data.user_ox : {};
+      ["q1", "q2", "q3"].forEach(function(k){
+        var v = ox[k];
+        var idx = v === "O" ? 0 : (v === "X" ? 1 : 2);
+        c.q[k][idx]++;
+      });
+      var ver = (typeof data.engine_version === "string" && data.engine_version) ? data.engine_version : "(버전 없음)";
+      vers[ver] = (vers[ver] || 0) + 1;
+    });
+    return {
+      total: total,
+      boundaryWithin: within,
+      boundaryOutside: outside,
+      climates: Object.keys(clim).map(function(k){ return clim[k]; })
+        .sort(function(a, b){ return b.n - a.n || a.label.localeCompare(b.label); }),
+      versions: Object.keys(vers).map(function(k){ return { version: k, n: vers[k] }; })
+        .sort(function(a, b){ return b.n - a.n || a.version.localeCompare(b.version); })
+    };
+  }
+
+  var FB = null;
+
+  function setAuthStatus(text, cls){
+    var el = $("authStatus");
+    el.className = "note" + (cls ? " " + cls : "");
+    el.textContent = text;
+  }
+
+  async function loadFeedback(){
+    if (!FB) return;
+    setAuthStatus("saju_feedback 집계를 불러오는 중…", "");
+    try {
+      var snap = await FB.fs.getDocs(FB.fs.collection(FB.db, "saju_feedback"));
+      var docs = [];
+      snap.forEach(function(d){ docs.push(d.data()); });
+      var stats = aggregateDocs(docs);
+      render(stats);
+      if (docs.length === 0) setAuthStatus("saju_feedback 문서가 아직 없습니다.", "");
+      else setAuthStatus("집계 완료 — " + nfmt(docs.length) + "건을 읽었습니다(화면에는 집계값만 표시).", "ok");
+    } catch (e) {
+      $("dashboard").hidden = true;
+      var code = (e && e.code) ? e.code : "";
+      if (code === "permission-denied"){
+        setAuthStatus("관리자 권한이 없습니다 — firestore.rules의 adminEmail()과 로그인 계정을 확인하세요. (permission-denied)", "error");
+      } else {
+        setAuthStatus("불러오기 오류: " + (code || (e && e.message) || "알 수 없는 오류"), "error");
+      }
+    }
+  }
+
+  async function startFirebase(){
+    $("modeBadge").textContent = "Firebase 연결 모드";
+    $("modeBadge").className = "badge ok";
+    $("modeText").textContent = "FIREBASE_CONFIG가 설정되어 있습니다. 관리자 Google 로그인 후 saju_feedback 집계를 표시합니다.";
+    $("policyModeNote").innerHTML = "현재는 <strong>Firebase 연결 모드</strong>입니다 — 관리자 인증을 통과한 경우에만 firestore.rules의 isAdmin() 조건으로 saju_feedback을 읽습니다.";
+    $("dashboard").hidden = true;
+    $("authCard").hidden = false;
+    setAuthStatus("Firebase SDK를 불러오는 중…", "");
+    try {
+      var AUTHOR = "https://www.gstatic.com/firebasejs/10.12.5/";
+      var appMod = await import(AUTHOR + "firebase-app.js");
+      var authMod = await import(AUTHOR + "firebase-auth.js");
+      var fsMod = await import(AUTHOR + "firebase-firestore.js");
+      var app = appMod.initializeApp(FIREBASE_CONFIG);
+      var auth = authMod.getAuth(app);
+      var db = fsMod.getFirestore(app);
+      FB = { app: app, auth: auth, db: db, authMod: authMod, fs: fsMod };
+
+      $("googleSignInBtn").addEventListener("click", async function(){
+        try {
+          setAuthStatus("Google 로그인 창을 여는 중…", "");
+          var provider = new authMod.GoogleAuthProvider();
+          await authMod.signInWithPopup(auth, provider);
+        } catch (e) {
+          var code = (e && e.code) ? e.code : "";
+          setAuthStatus("로그인하지 못했습니다: " + (code || "알 수 없는 오류") + " — 팝업이 차단되면 브라우저 설정을 확인해 주세요.", "error");
+        }
+      });
+      $("signOutBtn").addEventListener("click", async function(){
+        try { await authMod.signOut(auth); }
+        catch (e) { setAuthStatus("로그아웃 오류: " + ((e && e.code) || "알 수 없는 오류"), "error"); }
+      });
+
+      authMod.onAuthStateChanged(auth, function(user){
+        if (user){
+          $("googleSignInBtn").hidden = true;
+          $("signOutBtn").hidden = false;
+          loadFeedback();
+        } else {
+          $("googleSignInBtn").hidden = false;
+          $("signOutBtn").hidden = true;
+          $("dashboard").hidden = true;
+          setAuthStatus("관리자 Google 계정으로 로그인해 주세요.", "");
+        }
+      });
+    } catch (e) {
+      setAuthStatus("Firebase SDK를 불러오지 못했습니다: " + ((e && e.message) || "네트워크 오류"), "error");
+    }
+  }
+
+  function init(){
+    initTheme();
+    if (firebaseConfigured()){
+      startFirebase();
+    } else {
+      render(DEMO_STATS);
+      var bad = validateDemo();
+      $("summaryNote").textContent = "정적 데모 모드 — 표시된 숫자는 모두 가상의 익명 샘플이며 실제 응답이 아닙니다."
+        + (bad.length ? " (샘플 합계 점검 필요: " + bad.join(", ") + ")" : " 샘플 합계 점검 통과.");
+    }
+  }
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
+  else init();
+})();
+</script>
+</body>
+</html>

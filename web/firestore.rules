@@ -1,0 +1,88 @@
+rules_version = '2';
+
+/* ============================================================================
+   사주 계산 엔진 v0.3 — 익명 본인 O/X 누적 DB (Firebase Firestore) 규칙 초안
+   ----------------------------------------------------------------------------
+   컬렉션: saju_feedback/{docId}
+
+   원칙
+   - 비로그인 사용자는 create 만 가능 (read / update / delete 전면 차단).
+   - read 는 isAdmin() 만 허용 (통계·검수용).
+   - 허용 키 6개 이외의 필드는 hasOnly 로 원천 차단한다.
+         sig · engine_version · has_boundary · climate_label · user_ox · created_at
+     이름·연락처·IP·생년월일시 원문·사연 텍스트 등 개인정보 필드는 스키마에 아예 없다.
+   - created_at 은 반드시 server timestamp(request.time) 여야 한다.
+   - user_ox 는 { q1, q2, q3 } 각각 'O' | 'X' | 'skip' 만 허용한다.
+   - climate_label 은 엔진 라벨 형식(temp·hum)만 허용한다.
+
+   적용 전 확인
+   - 아래 adminEmail 값(admin@saju-v03.example)을 실제 관리자 이메일로 교체하세요.
+   - Firebase 콘솔 → Firestore Database → 규칙 탭에 붙여넣고 게시.
+   - 이 파일은 문법·허용 키 정적 점검만 거친 초안입니다(에뮬레이터 실검증 전).
+   ============================================================================ */
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    /* 기본 전체 차단 — 아래 명시한 경로만 예외 */
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    /* 최고관리자 판별 (운영 전 본인 계정 이메일로 교체) */
+    function adminEmail() {
+      return 'admin@saju-v03.example';
+    }
+    function isSignedIn() {
+      return request.auth != null && request.auth.token != null;
+    }
+    function isAdmin() {
+      return isSignedIn()
+        && request.auth.token.email != null
+        && request.auth.token.email.lower() == adminEmail();
+    }
+
+    /* saju_feedback 문서 스키마 검증 — 허용 키 6개만, 개인정보 필드 0개 */
+    function isValidFeedback(d) {
+      return d.keys().hasOnly(['sig', 'engine_version', 'has_boundary', 'climate_label', 'user_ox', 'created_at'])
+        && d.keys().hasAll(['sig', 'engine_version', 'has_boundary', 'climate_label', 'user_ox', 'created_at'])
+
+        /* 익명 시그니처: SJC- + 16자리 대문자 hex */
+        && d.sig is string
+        && d.sig.matches('^SJC-[0-9A-F]{16}$')
+        && d.sig.size() == 20
+
+        /* 엔진 버전 고정 */
+        && d.engine_version == 'v0.3'
+
+        /* 경계 30분 내 여부 */
+        && d.has_boundary is bool
+
+        /* 기후 라벨: temp_label·hum_label 형식만 (예: 寒·偏濕) */
+        && d.climate_label is string
+        && d.climate_label.size() <= 12
+        && d.climate_label.matches('^(極寒|寒|偏寒|中和|偏暖|暖|燥熱)·(過燥|燥|偏燥|中和|偏濕|濕|過濕)$')
+
+        /* 본인 직접 응답 O/X/skip 만 — 3문항 키 고정 */
+        && d.user_ox is map
+        && d.user_ox.keys().hasOnly(['q1', 'q2', 'q3'])
+        && d.user_ox.keys().hasAll(['q1', 'q2', 'q3'])
+        && d.user_ox.q1 in ['O', 'X', 'skip']
+        && d.user_ox.q2 in ['O', 'X', 'skip']
+        && d.user_ox.q3 in ['O', 'X', 'skip']
+
+        /* 서버 타임스탬프만 허용 */
+        && d.created_at == request.time;
+    }
+
+    /* ------------------------------------------------------------------------
+       saju_feedback — 익명 O/X 누적 (비로그인 create 전용)
+       ------------------------------------------------------------------------ */
+    match /saju_feedback/{docId} {
+      allow read: if isAdmin();
+      allow create: if docId.matches('^[A-Za-z0-9_-]{16,64}$')
+        && isValidFeedback(request.resource.data);
+      allow update, delete: if false;
+    }
+  }
+}
