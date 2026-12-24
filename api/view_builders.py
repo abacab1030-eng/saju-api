@@ -21,6 +21,7 @@ from saju_engine import (  # noqa: E402
     ENGINE_BASE_VERSION, ENGINE_VERSION, calculate, calculate_pair_timing,
     calendar_kr as ck,
 )
+from saju_engine.interpret import build_interpretation, build_pair_summary  # noqa: E402
 from saju_engine.constants import LAYER_SCALE  # noqa: E402
 from saju_engine.cumulative import climate_contribution  # noqa: E402
 from saju_engine.daeun import daeun_at  # noqa: E402
@@ -33,19 +34,30 @@ VIEW_YEARS = 10
 
 
 def _pillars4(pillars_block: dict):
-    return [pillars_block[k]["ganzhi"] for k in ("year", "month", "day", "hour")]
+    """연·월·일·시 간지 4개. 시각 미상(3주)이면 시주는 None."""
+    out = []
+    for k in ("year", "month", "day", "hour"):
+        p = pillars_block.get(k)
+        out.append(p.get("ganzhi") if isinstance(p, dict) and p.get("ganzhi") else None)
+    return out
+
+
+def _display_pillars(pillars_list):
+    """웹 표시용 — 없는 글자(None)는 '—'로 바꿔 None 노출을 막는다."""
+    return [g if g else "\u2014" for g in pillars_list]
 
 
 def build_chart_view(receipt: dict, std_receipt: dict = None,
                      start_year: int = VIEW_START_YEAR, years: int = VIEW_YEARS) -> dict:
     """`calculate()` 영수증을 웹 DATASETS 항목 형식으로 변환한다(실측값 그대로, 새 계산 규칙 없음)."""
-    tr = receipt["time_resolution"]
-    sel = tr["selected"]
+    tr = receipt.get("time_resolution") or {}
+    sel = tr.get("selected") or None       # 시각 미상(3주)이면 None
     cl = receipt["johu"]["natal_climate"]
     rk = receipt["root_map"]
     cb = receipt["cycle_balance"]
     ef = receipt["element_flags"]
     pil = receipt["pillars"]
+    pillars_display = _display_pillars(_pillars4(pil))
 
     daeuns = []
     for p in receipt["daeun"]["pillars"]:
@@ -92,38 +104,66 @@ def build_chart_view(receipt: dict, std_receipt: dict = None,
     total_breaks = [b["link"] for b in cb["break_points"]]
     surface_breaks = [b["link"] for b in cb["surface_break_points"]]
 
-    if std_receipt and std_receipt.get("ok"):
+    # 상세 명리 근거용 — 4주 천간·지지 십신과 지장간(hidden_stems.by_pillar 그대로)
+    hidden_by_pillar = receipt.get("hidden_stems", {}).get("by_pillar") or {}
+    pillar_detail = []
+    for k in ("year", "month", "day", "hour"):
+        p = pil.get(k)
+        hb = hidden_by_pillar.get(k) or {}
+        if isinstance(p, dict):
+            pillar_detail.append({
+                "pos": k, "known": True,
+                "stem": p.get("stem"), "stemEl": p.get("stem_element"), "stemYY": p.get("stem_yinyang"),
+                "stemTg": p.get("stem_ten_god"),
+                "branch": p.get("branch"), "branchEl": p.get("branch_element"),
+                "mainQi": p.get("branch_main_qi"), "mainTg": p.get("branch_main_qi_ten_god"),
+                "tag": p.get("branch_climate_tag"),
+                "hidden": [{"stem": x.get("stem"), "role": x.get("role"), "tg": x.get("ten_god")}
+                           for x in (hb.get("hidden") or [])],
+            })
+        else:
+            pillar_detail.append({"pos": k, "known": False, "stem": None, "stemEl": None, "stemYY": None,
+                                  "stemTg": None, "branch": None, "branchEl": None, "mainQi": None,
+                                  "mainTg": None, "tag": None, "hidden": []})
+
+    if std_receipt and std_receipt.get("ok") and (std_receipt.get("time_resolution") or {}).get("selected"):
         sc = std_receipt["johu"]["natal_climate"]
-        std_chart = _pillars4(std_receipt["pillars"])
+        std_chart = _display_pillars(_pillars4(std_receipt["pillars"]))
         std_block = {
-            "effective": sel["standard_clock_after_dst"], "branch": sel["hour_branch_std_clock_only"],
+            "effective": sel.get("standard_clock_after_dst") if sel else "시각 미상",
+            "branch": sel.get("hour_branch_std_clock_only") if sel else "\u2014",
             "chart": std_chart,
             "temp": sc["temp_score"], "hum": sc["hum_score"],
             "tlabel": sc["temp_label"], "hlabel": sc["hum_label"],
         }
     else:
         std_block = {
-            "effective": sel["standard_clock_after_dst"], "branch": sel["hour_branch_std_clock_only"],
-            "chart": _pillars4(pil),
+            "effective": sel.get("standard_clock_after_dst") if sel else "시각 미상",
+            "branch": sel.get("hour_branch_std_clock_only") if sel else "\u2014",
+            "chart": pillars_display,
             "temp": cl["temp_score"], "hum": cl["hum_score"],
             "tlabel": cl["temp_label"], "hlabel": cl["hum_label"],
         }
 
     return {
-        "pillars": _pillars4(pil),
+        "pillars": pillars_display,
         "dayMaster": pil["day"]["stem"] + pil["day"]["stem_element"],
         "mode": pil["mode"],
+        "timeKnown": bool(sel),
+        "provisional": bool(cl.get("provisional")),
         "climate": {
             "temp_score": cl["temp_score"], "hum_score": cl["hum_score"],
             "temp_label": cl["temp_label"], "hum_label": cl["hum_label"],
             "state_label": cl["state_label"], "extreme": cl["extreme"],
+            "provisional": bool(cl.get("provisional")),
         },
         "climateLabel": cl["temp_label"] + "·" + cl["hum_label"],
         "cell": receipt["johu"]["lookup"]["cell_key"],
         "need": receipt["johu"]["lookup"]["need_raw"],
         "trueSolar": {
-            "effective": sel["effective_local"], "branch": sel["hour_branch"],
-            "corr": sel["longitude_correction_minutes"],
+            "effective": sel.get("effective_local") if sel else "시각 미상",
+            "branch": sel.get("hour_branch") if sel else "\u2014",
+            "corr": sel.get("longitude_correction_minutes") if sel else None,
         },
         "stdClock": std_block,
         "flags": [f["code"] for f in tr["boundary_flags"]],
@@ -133,6 +173,7 @@ def build_chart_view(receipt: dict, std_receipt: dict = None,
         "groups": groups,
         "root": root,
         "rootRows": root_rows,
+        "pillarDetail": pillar_detail,
         "links": links,
         "totalBreaks": total_breaks,
         "surfaceBreaks": surface_breaks,
@@ -160,7 +201,9 @@ def build_chart_payload(input_dict: dict, start_year: int = VIEW_START_YEAR, yea
     return {
         "ok": True, "engine_version": receipt.get("engine_version", ENGINE_VERSION),
         "engine_base_version": ENGINE_BASE_VERSION,
-        "view": view, "receipt": receipt,
+        "view": view,
+        "interpretation": build_interpretation(receipt),
+        "receipt": receipt,
     }
 
 
@@ -251,5 +294,7 @@ def build_pair_payload(input_dict: dict) -> dict:
     return {
         "ok": True, "engine_version": receipt.get("engine_version", ENGINE_VERSION),
         "engine_base_version": receipt.get("engine_base_version", ENGINE_BASE_VERSION),
-        "view": view, "receipt": receipt,
+        "view": view,
+        "pair_summary": build_pair_summary(receipt),
+        "receipt": receipt,
     }
