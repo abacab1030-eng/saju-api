@@ -21,7 +21,8 @@ from saju_engine import (  # noqa: E402
     ENGINE_BASE_VERSION, ENGINE_VERSION, calculate, calculate_pair_timing,
     calendar_kr as ck,
 )
-from saju_engine.interpret import build_interpretation, build_pair_summary  # noqa: E402
+from saju_engine.climate_alias import build_climate_alias, build_modern  # noqa: E402
+from saju_engine.interpret import build_interpretation, build_pair_cards_from_receipt, build_pair_summary  # noqa: E402
 from saju_engine.constants import LAYER_SCALE  # noqa: E402
 from saju_engine.cumulative import climate_contribution  # noqa: E402
 from saju_engine.daeun import daeun_at  # noqa: E402
@@ -61,11 +62,13 @@ def build_chart_view(receipt: dict, std_receipt: dict = None,
 
     daeuns = []
     for p in receipt["daeun"]["pillars"]:
-        d = climate_contribution(p["ganzhi"], LAYER_SCALE["대운"])["temp_delta"]
+        con = climate_contribution(p["ganzhi"], LAYER_SCALE["대운"])
+        d = con["temp_delta"]
+        hd = con["hum_delta"]
         daeuns.append({
             "i": p["index"], "gz": p["ganzhi"], "sa": p["start_age_man"], "ea": p["end_age_man"],
-            "sd": p["start_date"], "ed": p["end_date"], "d": d,
-            "cum": round(cl["temp_score"] + d, 2),
+            "sd": p["start_date"], "ed": p["end_date"], "d": d, "hd": hd,
+            "cum": round(cl["temp_score"] + d, 2), "cumHum": round(cl["hum_score"] + hd, 2),
         })
 
     seuns = []
@@ -74,8 +77,10 @@ def build_chart_view(receipt: dict, std_receipt: dict = None,
         res = daeun_at(receipt["daeun"], date(y, 7, 1))
         dgz = res["pillar"]["ganzhi"] if res.get("pillar") else None
         shift = temp_shift_for_year(dgz, gz)
-        seuns.append({"y": y, "gz": gz, "dgz": dgz, "shift": shift,
-                      "cum": round(cl["temp_score"] + shift, 2)})
+        hshift = round(climate_contribution(gz, LAYER_SCALE["세운"])["hum_delta"]
+                       + (climate_contribution(dgz, LAYER_SCALE["대운"])["hum_delta"] if dgz else 0.0), 2)
+        seuns.append({"y": y, "gz": gz, "dgz": dgz, "shift": shift, "hshift": hshift,
+                      "cum": round(cl["temp_score"] + shift, 2), "cumHum": round(cl["hum_score"] + hshift, 2)})
 
     five = []
     for el in ELEMENT_ORDER:
@@ -145,7 +150,27 @@ def build_chart_view(receipt: dict, std_receipt: dict = None,
             "tlabel": cl["temp_label"], "hlabel": cl["hum_label"],
         }
 
-    return {
+    ta = receipt.get("three_axes") or {}
+    eok = ta.get("eokbu") or {}
+    gyk = ta.get("gyeokguk") or {}
+    three_axes = {
+        "eokbu": {"strength": eok.get("strength"), "support_ratio": eok.get("support_ratio"),
+                  "yong_elements": eok.get("yong_elements") or []},
+        "gyeokguk": {"structure": gyk.get("structure"), "heeshin_elements": gyk.get("heeshin_elements") or [],
+                     "reason": gyk.get("reason")},
+        "johu": {"need_elements": (ta.get("johu") or {}).get("need_elements") or [],
+                 "need_letters": (ta.get("johu") or {}).get("need_letters") or [],
+                 "climate_state": (ta.get("johu") or {}).get("climate_state"),
+                 "reason": (ta.get("johu") or {}).get("reason")},
+        "agreement": {k: list(dict.fromkeys(v or [])) for k, v in (ta.get("agreement") or {}).items()},
+        "conflict_level": ta.get("conflict_level"),
+        "resolution_rule": ta.get("resolution_rule"),
+        "axes_not_merged": ta.get("axes_not_merged"),
+        "priority_ladder_status": ta.get("priority_ladder_status"),
+    }
+    flags_codes = [f["code"] for f in tr["boundary_flags"]]
+
+    view = {
         "pillars": pillars_display,
         "dayMaster": pil["day"]["stem"] + pil["day"]["stem_element"],
         "mode": pil["mode"],
@@ -180,7 +205,13 @@ def build_chart_view(receipt: dict, std_receipt: dict = None,
         "counterweight": receipt["counterweight"]["line"],
         "sig": receipt["stats_schema"]["chart_signature"]["code"],
         "eokbu": receipt["three_axes"]["eokbu"]["strength"],
+        "threeAxes": three_axes,
+        "interactions": receipt.get("interactions") or {},
     }
+    # v0.5.1 — 조후 10종 별명(원국·대운·세운 분리) + 현대방 표시 블록
+    view["climateAlias"] = build_climate_alias(receipt)
+    view["modern"] = build_modern(receipt, flags_codes)
+    return view
 
 
 def build_chart_payload(input_dict: dict, start_year: int = VIEW_START_YEAR, years: int = VIEW_YEARS) -> dict:
@@ -203,6 +234,8 @@ def build_chart_payload(input_dict: dict, start_year: int = VIEW_START_YEAR, yea
         "engine_base_version": ENGINE_BASE_VERSION,
         "view": view,
         "interpretation": build_interpretation(receipt),
+        "climate_alias": view["climateAlias"],
+        "modern": view["modern"],
         "receipt": receipt,
     }
 
@@ -296,5 +329,6 @@ def build_pair_payload(input_dict: dict) -> dict:
         "engine_base_version": receipt.get("engine_base_version", ENGINE_BASE_VERSION),
         "view": view,
         "pair_summary": build_pair_summary(receipt),
+        "pair_cards": build_pair_cards_from_receipt(receipt),
         "receipt": receipt,
     }

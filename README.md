@@ -1,48 +1,62 @@
-# 사주 풀이 — 120조후 · 진태양시 기준 사주 계산 + 한글 풀이 (v0.5 배포 패키지)
+# 사주날씨 — 120조후 · 진태양시 기준 사주 계산 + 사주 날씨 풀이 (v0.5.1 배포 패키지)
 
 생년월일시로 **원국 4주 · 기후 4축 · 10대운 · 세운**과 『궁통보감』 120조후 한난조습 균형을 계산하고,
-그 계산값만으로 **고정 코드 한글 사주 풀이**(성격·일/재물·건강·관계·대운/2026·2027 흐름)를 조립해 보여 주는 서비스입니다.
+그 계산값만으로 **현대적 풀이방(기본)** 과 **고전 풀이방(전환)** 두 화면을 보여 주는 서비스입니다.
 점수·길흉을 단정하지 않고, 카드마다 계산 근거 1줄과 함께 사실만 표시합니다. (LLM·외부 API 없음, 0원)
 
-- 화면: 상용 메인 화면 — 히어로 입력 카드 + `내 사주 보기`, 결과 맨 앞 한 줄 결론·3줄 요약·한글 풀이 5카드,
-  전문 명리 근거·O/X 검증은 접힘(상세)으로 분리, 상단 `내 사주` | `두 사람 궁합` 탭, 다크·라이트 테마
-- 계산: Python 표준 라이브러리만 사용 (`saju_engine/`, 엔진 `v0.3` + `saju_engine/interpret.py`)
-- 익명 O/X: Firebase Firestore `saju_feedback` (허용 키 6개만 저장, 읽기는 관리자만)
+- **현대적 풀이방(기본)**: `나는 어떤 날씨의 사람일까?` — 생년월일 8자리 숫자 한 칸 → `내 날씨 보기`
+  → ① 날씨 카드(조후 10종 별명 + 부제 + `시간에 따라 달라질 수 있어요` 배지) ② 온도·습도 2줄 스펙트럼 바
+  ③ 강점 2 · 조심 1 배지 ④ 10년 날씨 띠(`지금 여기` · 다음 변화 D-day · 구간 터치로 상세 펼침)
+  ⑤ 생활말 풀이 카드(일·돈·관계·몸: 결론·장면·해볼 것, 한 줄 40자 이내) ⑥ 공유 카드(SVG 1080×1920 → Canvas → PNG)
+  ⑦ 안전 문구 5종. 본문에 한자·명리 용어 0개.
+- **고전 풀이방(전환)**: 헤더 `고전 풀이방` 버튼 — 원국표·지장간·십신·합충·조후 점수(±)·억부/격국 3축·
+  10대운/세운 간지·진태양시/경도/표준시 보정값·십신 순환·영수증·O/X 검증기를 전부 여기로 격리.
+- **두 사람 궁합**: 핵심 카드 4종(`우리가 끌리는 이유` · `자주 부딪히는 순간` · `화해하는 법` · `올해와 내년의 우리`).
+  총점·결혼/이별 단정 없음. 고전방에는 기존 타이밍 궁합 표 전체.
+- **공유 카드**: `foreignObject` 없이 SVG 배경 → Canvas → `toBlob` PNG. 한글 웹폰트(`Pretendard`, CDN 선택 로드)를
+  불러온 뒤 Canvas 글자로 출력하고, `navigator.share()` 가 없으면 PNG 다운로드로 떨어집니다.
+  카드에는 생년월일·시간·이름·출생지가 들어가지 않습니다(별명·부제·온도/습도 미니 바·핵심 3줄·강점 2·조심 1·반대 계절 칩).
+- **브랜드**: `web/config.js` 의 `BRAND_NAME` 한 줄(임시 가칭 `"사주날씨"`)로 헤더·타이틀·공유 카드·OG 제목이 바뀝니다.
+- 계산: Python 표준 라이브러리만 사용 (`saju_engine/`, 엔진 `v0.3` + `climate_alias.py`·`weather_text.py`·`interpret.py`)
 - 배포: **0원 무료 배포 순서는 [`DEPLOY_FREE_KO.md`](DEPLOY_FREE_KO.md)** · 세부 점검표는 [`DEPLOY_GUIDE.md`](DEPLOY_GUIDE.md)
 
 ## 폴더 구성
 
 | 경로 | 내용 |
 | --- | --- |
-| `api/server.py`, `api/view_builders.py` | 계산 API 서버 (`GET /api/health`, `POST /api/calculate` + `interpretation`, `POST /api/pair-timing` + `pair_summary`) |
-| `saju_engine/` | 사주 계산 엔진 + `interpret.py` 고정 코드 한글 풀이 (Python 표준 라이브러리만 사용) |
+| `api/server.py`, `api/view_builders.py` | 계산 API 서버 (`GET /api/health`, `POST /api/calculate` + `interpretation`·`climate_alias`·`modern`, `POST /api/pair-timing` + `pair_summary`·`pair_cards`) |
+| `saju_engine/` | 사주 계산 엔진 + `climate_alias.py`(10종 별명 분류·현대방 블록) · `weather_text.py`(현대방 문구 단일 원본) · `interpret.py`(고정 코드 한글 풀이·궁합 카드) |
 | `web/` | 정적 웹 — `index.html`, `admin.html`, `config.js`, `firestore.rules`, `_headers`, `favicon.svg`, `og-image.png` |
-| `docs/ACCURACY_AND_LIMITS.md` | 정확도·한계 문서 |
-| `tests_public/test_public_smoke.py`, `tests_public/test_interpret_v05.py` | 공개용 스모크 테스트 + 한글 풀이 검증 테스트 |
+| `docs/ACCURACY_AND_LIMITS.md` | 정확도·한계 문서 (§14 v0.5.1 별명 매핑표) |
+| `tests_public/` | `test_public_smoke.py` · `test_interpret_v05.py` · `test_climate_alias_v051.py` · `test_modern_copy_v051.py` |
 | `Dockerfile`, `.dockerignore`, `render.yaml` | Render 무료 플랜용 컨테이너·Blueprint 설정 |
 | `DEPLOY_FREE_KO.md`, `DEPLOY_GUIDE.md` | 한글 배포 안내 |
 
 ## 로컬에서 바로 보기
 
 ```bash
-# 1) 정적 데모(서버 없이): web/index.html 을 브라우저로 열면 내장 샘플로 화면이 동작합니다.
-# 2) 계산 API 실행 (Python 3.12, 추가 설치 없음)
+# 1) 계산 API 실행 (Python 3.12, 추가 설치 없음)
 python3 -S api/server.py --host 127.0.0.1 --port 8787
 # → http://127.0.0.1:8787/api/health 가 {"ok":true,"engine_version":"v0.3",...} 를 반환
-# 3) 공개용 익명 스모크 테스트 + 한글 풀이 테스트
+# 2) web/ 폴더를 정적 서버로 열고 config.js 의 API_BASE_URL 을 위 주소로 맞춘다 (또는 그대로 배포 주소 사용)
+# 3) 공개용 자동 테스트 4종
 python3 -S tests_public/test_public_smoke.py
 python3 -S tests_public/test_interpret_v05.py
+python3 -S tests_public/test_climate_alias_v051.py
+python3 -S tests_public/test_modern_copy_v051.py
 ```
 
-실제 계산을 화면에 연결하려면 `web/config.js`의 `API_BASE_URL`을 채우고, O/X 저장을 켜려면 `FIREBASE_CONFIG`를 채웁니다. 자세한 절차는 `DEPLOY_FREE_KO.md`를 보세요.
+`web/index.html` 안의 `<script type="application/json" id="saju-weather-data">` 와 `saju-gz-delta` 는
+`weather_text.export_table()` 과 60갑자 기후 증감표를 그대로 심은 것입니다(`test_modern_copy_v051.py` 가 일치를 검사).
+구 API(v0.5, `view.modern` 없음)에 연결돼도 화면의 JS 가 같은 규칙으로 별명·대운 띠·궁합 카드를 파생해 같은 결과를 보여 줍니다.
 
 ## 개인정보
 
 - 생년월일시는 계산 후 **저장하지 않습니다**.
-- 직접 제출한 **O/X 익명 통계만** Firestore `saju_feedback`에 저장되며, 문서 필드는 `sig`, `engine_version`, `has_boundary`, `climate_label`, `user_ox`, `created_at` **6개뿐**입니다.
+- 직접 제출한 **O/X 익명 통계만** Firestore `saju_feedback`에 저장되며(설정을 켠 경우), 문서 필드는 `sig`, `engine_version`, `has_boundary`, `climate_label`, `user_ox`, `created_at` **6개뿐**입니다. 설정이 비어 있으면 아무것도 전송하지 않습니다.
+- `sig`(`SJC-` + 16 hex)는 **원국 간지 4주·성별·시각 유무만** SHA-256 에 넣은 코드입니다. 생년월일 평문은 들어가지 않지만, 가능한 八字 조합이 60⁴×4 ≈ 5천만 가지뿐이라 전수 대입으로 八字(간지)까지 좁힐 수 있는 **가명 코드**입니다. 자세한 점검은 `CHECK_REPORT_v0.5.1.md` 참고.
 - `web/firestore.rules`는 비로그인 `create`(스키마 검증 통과분만) 외 `read`는 `isAdmin()`만, `update`·`delete`는 전면 차단입니다.
-- `web/firestore.rules`의 `adminEmail()` 자리표시자(`admin@saju-v03.example`)를 본인 관리자 이메일로 바꿔 게시하세요.
 
 ## 이 공개 패키지에 없는 것
 
-개인 생일 테스트 픽스처(`tests/`), 개발 도구(`tools/`), 화면 캡처(`captures/`), API 스모크 테스트(`api/smoke_test.py`)는 공개용 패키지에서 제외했습니다.
+개인 생일 테스트 픽스처(`tests/`), 개발 도구(`tools/`), 화면 캡처(`captures/`)는 공개용 패키지에서 제외했습니다.

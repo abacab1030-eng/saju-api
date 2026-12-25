@@ -714,4 +714,112 @@ def build_pair_summary(pair_receipt):
     return " ".join(x for x in (s1, s2, s3) if x)
 
 
-__all__ = ["MODULE_VERSION", "REFERENCE_DATE", "SEUN_YEARS", "build_interpretation", "build_pair_summary"]
+def _ko_josa(text, cons_form, vowel_form):
+    """한글 받침 유무로 조사 선택(받침 있으면 cons_form, 없으면 vowel_form)."""
+    s = str(text or "")
+    if not s:
+        return vowel_form
+    ch = s[-1]
+    if "가" <= ch <= "힣":
+        return cons_form if (ord(ch) - 0xAC00) % 28 != 0 else vowel_form
+    # 숫자·영문 등은 받침 판단 불가 → 받침 있는 쪽(을/이/은) 기본
+    return cons_form
+
+
+def _year_direction(shift):
+    v = _f(shift)
+    if v > 0.25:
+        return "up"
+    if v < -0.25:
+        return "down"
+    return "calm"
+
+
+def _year_focus(a_shift, b_shift):
+    from .weather_text import PAIR_YEAR_FOCUS
+    da, db = _year_direction(a_shift), _year_direction(b_shift)
+    if da == "up" and db == "up":
+        return PAIR_YEAR_FOCUS["both_up"]
+    if da == "down" and db == "down":
+        return PAIR_YEAR_FOCUS["both_down"]
+    if da == "calm" and db == "calm":
+        return PAIR_YEAR_FOCUS["calm"]
+    return PAIR_YEAR_FOCUS["mixed"]
+
+
+def build_pair_cards(a_temp, a_hum, b_temp, b_hum, timeline, relations=None):
+    """두 사람 궁합 핵심 카드 4종(고정 코드 문장) — 화면(JS)과 같은 규칙.
+
+    입력은 두 사람의 조후 점수와 연도별 timeline([[year, gz, aDaeun, bDaeun, aShift, bShift, same], ...]).
+    궁합 점수·결혼/이별 단정 없음.
+    """
+    from .weather_text import ALIASES, PAIR_CARD_TITLES, PAIR_NOTE_2027, PAIR_SITUATION
+    ca = classify_pair_side(a_temp, a_hum)
+    cb = classify_pair_side(b_temp, b_hum)
+    pa, pb = ALIASES[ca["climate_alias_id"]]["pair"], ALIASES[cb["climate_alias_id"]]["pair"]
+
+    # ① 우리가 끌리는 이유 — "A의 [특징]이 B에게 필요한 [필요]를 채워줘요"
+    give_a, need_b = pa["give"], pb["need"]
+    c1 = "A의 %s%s B에게 필요한 %s%s 채워줘요." % (
+        give_a, _ko_josa(give_a, "이", "가"), need_b, _ko_josa(need_b, "을", "를"))
+    rel = relations or {}
+    rt, rh = str(rel.get("temp") or ""), str(rel.get("hum") or "")
+    if "보완" in rt and "보완" in rh:
+        h1 = "온도와 습도가 서로 반대라 빈 곳을 잘 메워 줘요."
+    elif "동조" in rt and "동조" in rh:
+        h1 = "온도와 습도 방향이 같아 같은 곳에서 함께 지치기 쉬워요."
+    else:
+        h1 = "한쪽은 채워 주고 한쪽은 배워 가는 사이에요."
+
+    # ② 자주 부딪히는 순간 — "[상황]에서 A는 [반응]하고, B는 [반응]하기 쉬워요"
+    sit = PAIR_SITUATION.get((ca["temperature_level"], cb["temperature_level"]), "작은 약속을 정하는 순간")
+    c2 = "%s에서 A는 %s고, B는 %s기 쉬워요." % (sit, pa["react"], pb["react"])
+
+    # ③ 화해하는 법 — 기운이 더 진한 쪽의 처방
+    ia = abs(_f(a_temp)) / 4.2 + abs(_f(a_hum)) / 3.4
+    ib = abs(_f(b_temp)) / 4.2 + abs(_f(b_hum)) / 3.4
+    pick = pa if ia >= ib else pb
+    c3 = "먼저 %s, %s%s 잠시 미루세요." % (pick["calm_do"], pick["calm_hold"], _ko_josa(pick["calm_hold"], "은", "는"))
+
+    # ④ 올해와 내년의 우리 — timeline 첫 두 해(2026, 2027)
+    bits = []
+    for row in (timeline or [])[:2]:
+        try:
+            year = row[0]
+            focus = _year_focus(row[4], row[5])
+        except Exception:  # noqa: BLE001
+            continue
+        bits.append("%s년은 %s에 힘을 쓰기 좋아요." % (year, focus))
+    if len(bits) == 2 and bits[0].split("년은 ", 1)[1] == bits[1].split("년은 ", 1)[1]:
+        c4 = "%s년은 %s에 힘을 쓰기 좋아요. %s년도 같은 흐름이라 그 힘을 이어 가기 좋아요." % (
+            (timeline or [])[0][0], _year_focus(timeline[0][4], timeline[0][5]), (timeline or [])[1][0])
+    else:
+        c4 = " ".join(bits) if bits else "올해와 내년은 함께하는 일의 리듬을 맞춰 보기 좋아요."
+
+    return [
+        {"id": "attraction", "title": PAIR_CARD_TITLES["attraction"], "body": c1, "hint": h1},
+        {"id": "clash", "title": PAIR_CARD_TITLES["clash"], "body": c2, "hint": ""},
+        {"id": "makeup", "title": PAIR_CARD_TITLES["makeup"], "body": c3, "hint": ""},
+        {"id": "years", "title": PAIR_CARD_TITLES["years"], "body": c4, "hint": PAIR_NOTE_2027},
+    ]
+
+
+def classify_pair_side(temp_score, hum_score):
+    from .climate_alias import classify
+    return classify(temp_score, hum_score)
+
+
+def build_pair_cards_from_receipt(pair_receipt):
+    """calculate_pair_timing() 영수증 → pair_cards 4종."""
+    if not isinstance(pair_receipt, dict) or not pair_receipt.get("ok"):
+        return []
+    ps = pair_receipt.get("person_summaries") or {}
+    a, b = ps.get("a") or {}, ps.get("b") or {}
+    cp = pair_receipt.get("climate_pair") or {}
+    rel = {"temp": cp.get("temp_relation"), "hum": cp.get("hum_relation")}
+    return build_pair_cards(a.get("temp_score"), a.get("hum_score"), b.get("temp_score"), b.get("hum_score"),
+                            pair_receipt.get("yearly_timeline") or [], rel)
+
+
+__all__ = ["MODULE_VERSION", "REFERENCE_DATE", "SEUN_YEARS", "build_interpretation", "build_pair_summary",
+           "build_pair_cards", "build_pair_cards_from_receipt"]

@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <meta name="robots" content="noindex">
-<meta name="description" content="사주 참고 v0.3 웹 — 관리자용 O/X 익명 통계 집계 화면 (saju_feedback)">
-<title>사주 참고 — 관리자 O/X 통계</title>
+<meta name="description" content="사주날씨 v0.5.1 웹 — 관리자용 O/X 익명 통계 집계 화면 (saju_feedback)">
+<title>사주날씨 — 관리자 O/X 통계</title>
 <link rel="icon" type="image/svg+xml" href="./favicon.svg">
 <script>
 /* 첫 페인트 전에 시스템 설정(prefers-color-scheme)으로 data-theme을 정한다(깜빡임 방지). */
@@ -169,10 +169,10 @@ footer{max-width:960px; margin:0 auto; padding:0 14px 28px; font-size:12px; colo
 <header class="topbar">
   <div class="brand">
     <img class="brand-logo" src="./favicon.svg" alt="" width="28" height="28">
-    <h1>사주 참고 <small>관리자 O/X 통계</small></h1>
+    <h1>사주날씨 <small>관리자 O/X 통계</small></h1>
   </div>
   <div class="topbar-actions">
-    <a class="nav-back" id="backLink" href="./index.html">← 내 원국</a>
+    <a class="nav-back" id="backLink" href="./index.html">← 내 날씨</a>
     <button id="themeToggle" class="icon-btn theme-btn" type="button" aria-label="테마 전환 — 현재 라이트, 누르면 다크" aria-pressed="false"><span class="ico" aria-hidden="true">☀️</span><span>라이트</span></button>
   </div>
 </header>
@@ -235,7 +235,7 @@ footer{max-width:960px; margin:0 auto; padding:0 14px 28px; font-size:12px; colo
 
 <footer>
   <p>생년월일시는 계산 후 저장하지 않으며, 직접 제출한 O/X 익명 통계만 보관됩니다</p>
-  <p>사주 참고 v0.4-web-ui · 관리자용 화면 <code>web/admin.html</code> · <code>web/firestore.rules</code>의 <code>isAdmin()</code> 통과 시에만 <code>saju_feedback</code> 읽기</p>
+  <p>사주날씨 v0.5.1 · 관리자용 화면 <code>web/admin.html</code> · <code>web/firestore.rules</code>의 <code>isAdmin()</code> 통과 시에만 <code>saju_feedback</code> 읽기</p>
 </footer>
 
 <script src="config.js"></script>
