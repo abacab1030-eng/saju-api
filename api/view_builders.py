@@ -23,6 +23,7 @@ from saju_engine import (  # noqa: E402
 )
 from saju_engine.climate_alias import build_climate_alias, build_modern  # noqa: E402
 from saju_engine.interpret import build_interpretation, build_pair_cards_from_receipt, build_pair_summary  # noqa: E402
+from saju_engine.pair_chemistry import build_pair_chemistry  # noqa: E402
 from saju_engine.constants import LAYER_SCALE  # noqa: E402
 from saju_engine.cumulative import climate_contribution  # noqa: E402
 from saju_engine.daeun import daeun_at  # noqa: E402
@@ -168,7 +169,12 @@ def build_chart_view(receipt: dict, std_receipt: dict = None,
         "axes_not_merged": ta.get("axes_not_merged"),
         "priority_ladder_status": ta.get("priority_ladder_status"),
     }
+    # v0.5.2 — 경계 플래그에 영수증 flags.boundary 코드(표 민감 칸 포함)를 합쳐 view.flags 로 내려
+    # 화면 JS의 갈림 판정이 엔진 build_modern 과 같은 사유 목록을 갖게 한다.
     flags_codes = [f["code"] for f in tr["boundary_flags"]]
+    for _f in ((receipt.get("flags") or {}).get("boundary") or []):
+        if _f.get("code") and _f["code"] not in flags_codes:
+            flags_codes.append(_f["code"])
 
     view = {
         "pillars": pillars_display,
@@ -191,7 +197,7 @@ def build_chart_view(receipt: dict, std_receipt: dict = None,
             "corr": sel.get("longitude_correction_minutes") if sel else None,
         },
         "stdClock": std_block,
-        "flags": [f["code"] for f in tr["boundary_flags"]],
+        "flags": list(flags_codes),
         "daeuns": daeuns,
         "seuns": seuns,
         "five": five,
@@ -330,5 +336,6 @@ def build_pair_payload(input_dict: dict) -> dict:
         "view": view,
         "pair_summary": build_pair_summary(receipt),
         "pair_cards": build_pair_cards_from_receipt(receipt),
+        "pair_chemistry": build_pair_chemistry(receipt),
         "receipt": receipt,
     }

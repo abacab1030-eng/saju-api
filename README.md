@@ -1,4 +1,4 @@
-# 사주날씨 — 120조후 · 진태양시 기준 사주 계산 + 사주 날씨 풀이 (v0.5.1 배포 패키지)
+# 사주날씨 — 120조후 · 진태양시 기준 사주 계산 + 사주 날씨 풀이 (v0.5.2 배포 패키지)
 
 생년월일시로 **원국 4주 · 기후 4축 · 10대운 · 세운**과 『궁통보감』 120조후 한난조습 균형을 계산하고,
 그 계산값만으로 **현대적 풀이방(기본)** 과 **고전 풀이방(전환)** 두 화면을 보여 주는 서비스입니다.
@@ -11,8 +11,15 @@
   ⑦ 안전 문구 5종. 본문에 한자·명리 용어 0개.
 - **고전 풀이방(전환)**: 헤더 `고전 풀이방` 버튼 — 원국표·지장간·십신·합충·조후 점수(±)·억부/격국 3축·
   10대운/세운 간지·진태양시/경도/표준시 보정값·십신 순환·영수증·O/X 검증기를 전부 여기로 격리.
-- **두 사람 궁합**: 핵심 카드 4종(`우리가 끌리는 이유` · `자주 부딪히는 순간` · `화해하는 법` · `올해와 내년의 우리`).
-  총점·결혼/이별 단정 없음. 고전방에는 기존 타이밍 궁합 표 전체.
+- **두 사람 궁합**: 핵심 카드 4종(`우리가 끌리는 이유` · `자주 부딪히는 순간` · `화해하는 법` · `올해와 내년의 우리`)에
+  v0.5.2 화면 블록을 더했습니다 — A·B 겹침 스펙트럼 바 · 관계 모드 3탭(`연인·부부`/`친구·동료`/`가족`) · 4영역 케미 카드
+  (`대화`/`속도`/`현실·돈`/`감정` 참고 막대 + 2줄 생활 장면) · 역지사지(`A가 보는 B`/`B가 보는 A`) · 충돌 장면 ↔ 화해 한마디 ·
+  2026~2030 두 사람 2줄 타임라인 · 두 사람용 9:16 공유 카드 PNG. 총점·결혼/이별 단정 없음.
+  고전방에는 기존 타이밍 궁합 표 전체.
+- **v0.5.2 디자인**: 모바일 1열 앱형(360px) / PC(≥1024px) 웹사이트 레이아웃(헤더 3구역·1120px 컨테이너·2~3단 그리드·
+  4단계 타이포그래피). 현대방은 다크 글래스 + 은은한 배경 빛 + 움직이는 SVG 날씨 일러스트 + 3D 틸트,
+  10년 띠는 봄·여름·가을·겨울이 이어지는 가로 풍경 파노라마(SVG)와 빛나는 `지금 여기` 핀.
+  고전방은 미드나잇(샴페인 골드) / 웜 아이보리(청자·골드) 갤러리 톤.
 - **공유 카드**: `foreignObject` 없이 SVG 배경 → Canvas → `toBlob` PNG. 한글 웹폰트(`Pretendard`, CDN 선택 로드)를
   불러온 뒤 Canvas 글자로 출력하고, `navigator.share()` 가 없으면 PNG 다운로드로 떨어집니다.
   카드에는 생년월일·시간·이름·출생지가 들어가지 않습니다(별명·부제·온도/습도 미니 바·핵심 3줄·강점 2·조심 1·반대 계절 칩).
@@ -24,11 +31,11 @@
 
 | 경로 | 내용 |
 | --- | --- |
-| `api/server.py`, `api/view_builders.py` | 계산 API 서버 (`GET /api/health`, `POST /api/calculate` + `interpretation`·`climate_alias`·`modern`, `POST /api/pair-timing` + `pair_summary`·`pair_cards`) |
-| `saju_engine/` | 사주 계산 엔진 + `climate_alias.py`(10종 별명 분류·현대방 블록) · `weather_text.py`(현대방 문구 단일 원본) · `interpret.py`(고정 코드 한글 풀이·궁합 카드) |
+| `api/server.py`, `api/view_builders.py` | 계산 API 서버 (`GET /api/health`, `POST /api/calculate` + `interpretation`·`climate_alias`·`modern`, `POST /api/pair-timing` + `pair_summary`·`pair_cards`·`pair_chemistry`) |
+| `saju_engine/` | 사주 계산 엔진 + `climate_alias.py`(10종 별명 분류·현대방 블록) · `weather_text.py`(현대방 문구 단일 원본) · `interpret.py`(고정 코드 한글 풀이·궁합 카드) · `pair_chemistry.py`(v0.5.2 궁합 화면 블록·문구 단일 원본) |
 | `web/` | 정적 웹 — `index.html`, `admin.html`, `config.js`, `firestore.rules`, `_headers`, `favicon.svg`, `og-image.png` |
-| `docs/ACCURACY_AND_LIMITS.md` | 정확도·한계 문서 (§14 v0.5.1 별명 매핑표) |
-| `tests_public/` | `test_public_smoke.py` · `test_interpret_v05.py` · `test_climate_alias_v051.py` · `test_modern_copy_v051.py` |
+| `docs/ACCURACY_AND_LIMITS.md` | 정확도·한계 문서 (§14 v0.5.1 별명 매핑표, §15 v0.5.2 궁합 영역 지표) |
+| `tests_public/` | `test_public_smoke.py` · `test_interpret_v05.py` · `test_climate_alias_v051.py` · `test_modern_copy_v051.py` · `test_pair_chemistry_v052.py` |
 | `Dockerfile`, `.dockerignore`, `render.yaml` | Render 무료 플랜용 컨테이너·Blueprint 설정 |
 | `DEPLOY_FREE_KO.md`, `DEPLOY_GUIDE.md` | 한글 배포 안내 |
 
