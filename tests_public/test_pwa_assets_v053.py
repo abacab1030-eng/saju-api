@@ -77,8 +77,8 @@ def main():
           and png_size(WEB / "assets" / "apple-touch-icon.png") == (180, 180),
           (png_size(WEB / "assets" / "icon-192.png"), png_size(WEB / "assets" / "icon-512.png"), png_size(WEB / "assets" / "apple-touch-icon.png")))
     assets_total = sum(p.stat().st_size for p in (WEB / "assets").rglob("*") if p.is_file())
-    check("에셋 전체 1.0MB 이하(원본 17.6MB 대비 90%+ 감축)", assets_total <= 1024 * 1024, assets_total)
-    check("전체 웹 폴더 1.3MB 이하", sum(p.stat().st_size for p in WEB.rglob("*") if p.is_file()) <= 1300 * 1024)
+    check("에셋 전체 2.2MB 이하(원본 17.6MB 대비 87%+ 감축 · 12지 루프 영상 12종 1.4MB 포함)", assets_total <= int(2.2 * 1024 * 1024), assets_total)
+    check("전체 웹 폴더 2.7MB 이하(루프 영상 포함)", sum(p.stat().st_size for p in WEB.rglob("*") if p.is_file()) <= int(2.7 * 1024 * 1024), sum(p.stat().st_size for p in WEB.rglob("*") if p.is_file()))
 
     # 3) manifest
     mf = json.loads((WEB / "manifest.json").read_text(encoding="utf-8"))
@@ -87,12 +87,12 @@ def main():
           mf.get("name") == "사주날씨" and mf.get("short_name") == "사주날씨" and mf.get("display") == "standalone" and mf.get("start_url") and mf.get("lang") == "ko")
     check("manifest: 192·512 아이콘 + 파일 존재 + theme_color",
           icons.get("192x192") == "assets/icon-192.png" and icons.get("512x512") == "assets/icon-512.png"
-          and (WEB / icons["192x192"]).is_file() and (WEB / icons["512x512"]).is_file() and mf.get("theme_color") == "#0B0B0D", icons)
+          and (WEB / icons["192x192"]).is_file() and (WEB / icons["512x512"]).is_file() and mf.get("theme_color") == "#EAF4FF", icons)
 
     # 4) sw.js
     sw = (WEB / "sw.js").read_text(encoding="utf-8")
-    check("sw.js: 캐시 이름 v0.5.4.1 · install/activate/fetch 핸들러",
-          'CACHE = "saju-weather-v0.5.4.1"' in sw and 'addEventListener("install"' in sw and 'addEventListener("activate"' in sw and 'addEventListener("fetch"' in sw)
+    check("sw.js: 캐시 이름 v0.5.5 · install/activate/fetch 핸들러",
+          'CACHE = "saju-weather-v0.5.5"' in sw and 'addEventListener("install"' in sw and 'addEventListener("activate"' in sw and 'addEventListener("fetch"' in sw)
     m = re.search(r"var PRECACHE = (\[.*?\]);", sw, re.S)
     pre = json.loads(m.group(1)) if m else []
     pre_missing = [e for e in pre if not (WEB / (e.lstrip("./") or "index.html")).is_file()]
@@ -104,7 +104,7 @@ def main():
 
     # 5) index.html PWA 연결
     check("index.html: manifest·theme-color·apple-touch-icon·apple-mobile-web-app",
-          '<link rel="manifest" href="./manifest.json">' in html and '<meta name="theme-color" content="#0B0B0D">' in html
+          '<link rel="manifest" href="./manifest.json">' in html and '<meta name="theme-color" content="#EAF4FF">' in html
           and '<link rel="apple-touch-icon" href="./assets/apple-touch-icon.png">' in html and 'apple-mobile-web-app-capable' in html)
     check("index.html: serviceWorker.register('./sw.js')", 'navigator.serviceWorker.register("./sw.js")' in html)
     check("index.html: 설치 버튼·beforeinstallprompt·iOS 안내 fallback",

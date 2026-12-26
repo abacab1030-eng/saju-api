@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""사주날씨 v0.5.4.1 — 매거진형 깊이 본문 · 부적 카드 뒷면 · 캐릭터 대화 · 오늘의 한 장.
+"""사주날씨 v0.5.5 — 매거진형 깊이 본문 · 부적 카드(앞: 12지 루프/일러스트 ↔ 뒤: 12별자리 3D 심볼) · 캐릭터 대화 · 오늘의 한 장.
 
 원칙
 - 고정 코드 · LLM 없음 · 같은 입력 → 항상 같은 문장.
@@ -12,7 +12,7 @@ from collections import Counter
 
 from .weather_text import ALIASES
 
-MODULE_VERSION = "v0.5.4.1"
+MODULE_VERSION = "v0.5.5"
 
 
 def _josa(word, cons_form, vowel_form):
@@ -403,7 +403,7 @@ def build_editorial(receipt, modern, cards, T):
             cls.get("humidity_level_label") or T["HUM_LEVEL_LABEL"][hl],
             z.get("saju_year"), z.get("name")),
         "year_label": z.get("year_label") or ("%s년생" % z.get("saju_year")),
-        "zodiac": {"key": z["key"], "name": z["name"], "animal": z["animal"], "img": z["img"]},
+        "zodiac": {"key": z["key"], "name": z["name"], "animal": z["animal"], "img": z["img"], "loop": "assets/zodiac/loop/%s.mp4" % z["key"], "poster": z["img"]},
         "strengths": list(a["strengths"]),
         "caution": a["caution"],
         "now_line": "지금 %d번째 10년 · %s (%s~%s세)" % (cur["index"], cur["alias"], cur["start_age_man"], cur["end_age_man"]),

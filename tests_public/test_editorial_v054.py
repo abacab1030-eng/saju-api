@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""v0.5.4.1 매거진 본문 · 부적 카드 뒷면 · 캐릭터 대화(말투 통일) · 오늘의 한 장 검증.
+"""v0.5.5 매거진 본문 · 부적 카드 뒷면 · 캐릭터 대화(말투 통일) · 오늘의 한 장 검증.
 
 실행: python3 -S tests_public/test_editorial_v054.py
 """
@@ -27,7 +27,7 @@ CHARTS = [
     {"birth_date": "1965-05-05", "birth_time": "11:15", "gender": "F", "location": "Seoul"},
 ]
 
-# v0.5.4.1 말투 검출용 — 12지 띠 전체 × 기후 별명 10종 전체 + 마지막 10년 구간 + 시간 모름
+# v0.5.5 말투 검출용 — 12지 띠 전체 × 기후 별명 10종 전체 + 마지막 10년 구간 + 시간 모름
 TONE_MATRIX = [
     {"birth_date": "1990-01-20", "birth_time": "00:30", "gender": "M", "location": "Seoul"},
     {"birth_date": "1990-02-10", "birth_time": "00:30", "gender": "M", "location": "Seoul"},
@@ -93,7 +93,7 @@ def main():
     deeps = [p["modern_deep"] for p in payloads]
     d0 = deeps[0]
 
-    check("모듈 버전 v0.5.4.1", MODULE_VERSION == "v0.5.4.1" and all(d["module_version"] == "v0.5.4.1" for d in deeps))
+    check("모듈 버전 v0.5.5", MODULE_VERSION == "v0.5.5" and all(d["module_version"] == "v0.5.5" for d in deeps))
 
     # 1) 매거진 본문 — 8주제 · 2~3문단 · 문단당 2~3문장
     for p, d in zip(payloads, deeps):
@@ -140,7 +140,7 @@ def main():
         check(f"{p['view']['sig']}: 8답변 모두 lead + 2문단 · 길이 규칙", ans_ok,
               {k: [len(x) for x in v.get("paragraphs", [])] for k, v in ans.items()})
 
-    # 3-1) v0.5.4.1 — 캐릭터 대화 말투 100% 통일 (반말·존댓말 혼용 자동 검출)
+    # 3-1) v0.5.5 — 캐릭터 대화 말투 100% 통일 (반말·존댓말 혼용 자동 검출)
     tone_deeps = []
     z_keys, a_ids = set(), set()
     for c in TONE_MATRIX:

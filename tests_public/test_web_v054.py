@@ -43,10 +43,10 @@ def main():
     check("매거진 본문 타이포(15.5px · 행간 1.82) · 2단(≥1100)", "font-size:15.5px; line-height:1.82" in html and "column-count:2" in html)
 
     # 2) 무채색 옵시디언 + 샴페인 (찐 파랑/주황 배너 폐기)
-    check("옵시디언 배경 토큰(#0B0B0D·#141417) · 라이트 오프화이트(#F6F6F7)",
-          "--bg:#0B0B0D" in html and "--surface:#141417" in html and "--bg:#F6F6F7" in html)
-    check("테마컬러 #0B0B0D · 옛 플랫 예시카드 hero-cards 0건 · 옵시디언 브랜드 마크",
-          '<meta name="theme-color" content="#0B0B0D">' in html and 'class="hero-cards"' not in html and "#3B382F" in html)
+    check("v0.5.5 배경 토큰: 라이트 하늘빛(#F4F9FF) · 다크 네이비(#071226) · 표면(#0F2142)",
+          "--bg:#F4F9FF" in html and "--bg:#071226" in html and "--surface:#0F2142" in html)
+    check("테마컬러 #EAF4FF · 옛 플랫 예시카드 hero-cards 0건 · 밝은 브랜드 마크",
+          '<meta name="theme-color" content="#EAF4FF">' in html and 'class="hero-cards"' not in html and 'stop-color="#8FD6FF"' in html)
     check("히어로 예시 3D 피규어 메달리온 3종(zodiac webp)", html.count('class="horb"') == 3 and "assets/zodiac/monkey.webp" in html and "assets/zodiac/tiger.webp" in html and "assets/zodiac/rabbit.webp" in html)
 
     # 3) 표 드리프트 0

@@ -1,4 +1,4 @@
-# 사주날씨 — 120조후 · 진태양시 기준 사주 계산 + 사주 날씨 풀이 (v0.5.4.1 배포 패키지)
+# 사주날씨 — 120조후 · 진태양시 기준 사주 계산 + 사주 날씨 풀이 (v0.5.5 배포 패키지)
 
 생년월일시로 **원국 4주 · 기후 4축 · 10대운 · 세운**과 『궁통보감』 120조후 한난조습 균형을 계산하고,
 그 계산값만으로 **현대적 풀이방(기본)** 과 **고전 풀이방(전환)** 두 화면을 보여 주는 서비스입니다.
@@ -19,6 +19,7 @@
   ④ 10년 파노라마 — 딥 옵시디언 스테이지 · 손가락 드래그 스프링 물리로 달리는 띠 피규어 · 구간별 날씨 파티클(햇살·비·눈·안개·바람·황사·성에 등)
   ⑤ 전면 무채색 컬러 시스템: 라이트 오프화이트(#F6F6F7) / 다크 딥 옵시디언(#0B0B0D~#141417) + 샴페인 1색, 9:16 공유 카드도 옵시디언 + 3D 피규어 메달리온으로 재도색.
   **v0.5.4.1 — 핀셋 수정**: 캐릭터 대화(인사·질문 칩 8·답변 8) 말투를 친근한 존댓말(~해요/~예요/~하세요)로 100% 통일(반말·존댓말 혼용 0) · 10년 파노라마 3D 띠 피규어의 원형 코인 테두리 제거(빛·그림자만).
+  **v0.5.5 — 밝고 맑은 라이트 기본 + 파스텔 네온 다크 · 3D 루프 부적 카드 · 12별자리 뒷면 · 왜 사주날씨인가**: ① 첫 방문 기본을 밝고 맑은 라이트(#F4F9FF~#EAF4FF)로 고정(사용자 선택만 다크 저장) · 다크는 맑은 네이비/유리 + 민트·라벤더·피치·스카이 파스텔 형광 · ② `왜 '사주날씨'인가?` 3줄 비교 카드(입력 화면 아래 접힘) · ③ 3D 회전 양면 부적 카드 — 앞: 12지 루프 영상(480×480·3초·무음 H.264, 12종)+타입명 / 뒤: 양력 생일 기준 12별자리 3D 심볼·별빛 연결 모션·핵심 1줄(prefers-reduced-motion 존중·터치 44px+) · 무기·조심·지금·수호 번호는 카드 아래 요약 패널 · ④ 앱 아이콘 3종(192·512·apple-touch 180)을 밝은 3D 햇살·구름·별로 교체 · ⑤ 내부 분석 키워드(정적 웹) 0건.
 - **고전 풀이방(전환)**: 헤더 `고전 풀이방` 버튼 — **v0.5.3 원국 전체 정통 해설 완전체**(조후용신 · 지장간·사령 · 억부 · 격국 · 십성·통근·순환 · 10대운 · 2027 정미년 절기 월운 · 세운) + 원국표·지장간·십신·합충·조후 점수(±)·억부/격국 3축·
   10대운/세운 간지·진태양시/경도/표준시 보정값·십신 순환·영수증·O/X 검증기를 전부 여기로 격리.
 - **두 사람 궁합**: 핵심 카드 4종(`우리가 끌리는 이유` · `자주 부딪히는 순간` · `화해하는 법` · `올해와 내년의 우리`)에
@@ -42,10 +43,10 @@
 | 경로 | 내용 |
 | --- | --- |
 | `api/server.py`, `api/view_builders.py` | 계산 API 서버 (`GET /api/health`, `POST /api/calculate` + `interpretation`·`climate_alias`·`modern`, `POST /api/pair-timing` + `pair_summary`·`pair_cards`·`pair_chemistry`) |
-| `saju_engine/` | 사주 계산 엔진 + `climate_alias.py`(10종 별명 분류·현대방 블록) · `weather_text.py`(현대방 문구 단일 원본) · `interpret.py`(고정 코드 한글 풀이·궁합 카드) · `pair_chemistry.py`(v0.5.2 궁합 화면 블록·문구 단일 원본) · `modern_deep.py`(v0.5.3 현대방 8대 풀이 카드·입춘 띠 판정) · `editorial_v054.py`(v0.5.4 매거진 본문·부적 카드·캐릭터 대화·오늘의 한 장) · `classic_essay.py`(v0.5.3 고전 정통 해설) |
-| `web/` | 정적 웹 — `index.html`, `admin.html`, `config.js`, `firestore.rules`, `_headers`, `favicon.svg`, `og-image.png`, `manifest.json`, `sw.js`, `assets/`(12지·4계절 WebP, 옥황상제 정지본·루프 영상, PWA 아이콘) |
-| `docs/ACCURACY_AND_LIMITS.md` | 정확도·한계 문서 (§14 v0.5.1 별명 매핑표, §15 v0.5.2 궁합 영역 지표, §16 v0.5.3 8대 카드·고전 해설·2027 월운, §17 v0.5.4 매거진 본문·부적 카드·캐릭터 대화·오늘의 한 장, §18 v0.5.4.1 대화 말투 통일·파노라마 테두리) |
-| `tests_public/` | `test_public_smoke.py` · `test_interpret_v05.py` · `test_climate_alias_v051.py` · `test_modern_copy_v051.py` · `test_pair_chemistry_v052.py` · `test_modern_deep_v053.py` · `test_classic_essay_v053.py` · `test_pwa_assets_v053.py` |
+| `saju_engine/` | 사주 계산 엔진 + `climate_alias.py`(10종 별명 분류·현대방 블록) · `weather_text.py`(현대방 문구 단일 원본) · `interpret.py`(고정 코드 한글 풀이·궁합 카드) · `pair_chemistry.py`(v0.5.2 궁합 화면 블록·문구 단일 원본) · `modern_deep.py`(v0.5.3 현대방 8대 풀이 카드·입춘 띠 판정) · `editorial_v054.py`(v0.5.4 매거진 본문·부적 카드·캐릭터 대화·오늘의 한 장) · `classic_essay.py`(v0.5.3 고전 정통 해설) · `johu_chain.py`(v0.5.5 조후 체인·방향 점수·沖 단서, 연구용 미검증) · `constellation.py`(v0.5.5 양력 생일 12별자리 표) |
+| `web/` | 정적 웹 — `index.html`, `admin.html`, `config.js`, `firestore.rules`, `_headers`, `favicon.svg`, `og-image.png`, `manifest.json`, `sw.js`, `assets/`(12지·4계절 WebP, 12지 루프 영상 `zodiac/loop/*.mp4` 12종, 옥황상제 정지본·루프 영상, PWA 아이콘) |
+| `docs/ACCURACY_AND_LIMITS.md` | 정확도·한계 문서 (§14 v0.5.1 별명 매핑표, §15 v0.5.2 궁합 영역 지표, §16 v0.5.3 8대 카드·고전 해설·2027 월운, §17 v0.5.4 매거진 본문·부적 카드·캐릭터 대화·오늘의 한 장, §18 v0.5.4.1 대화 말투 통일·파노라마 테두리, §19 v0.5.5 조후 체인·방향 점수·沖 재검증 설계·라이트 기본·3D 루프·12별자리) |
+| `tests_public/` | `test_public_smoke.py` · `test_interpret_v05.py` · `test_climate_alias_v051.py` · `test_modern_copy_v051.py` · `test_pair_chemistry_v052.py` · `test_modern_deep_v053.py` · `test_classic_essay_v053.py` · `test_pwa_assets_v053.py` · `test_editorial_v054.py` · `test_web_v054.py` · `test_johu_chain_v055.py` · `test_web_v055.py` |
 | `Dockerfile`, `.dockerignore`, `render.yaml` | Render 무료 플랜용 컨테이너·Blueprint 설정 |
 | `DEPLOY_FREE_KO.md`, `DEPLOY_GUIDE.md` | 한글 배포 안내 |
 

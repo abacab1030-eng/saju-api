@@ -21,6 +21,7 @@ from .gyeokguk import compute_gyeokguk, synthesize_three_axes
 from .hidden_stems import build_hidden_analysis
 from .interactions import branch_interactions, stem_interactions
 from .johu import lookup_johu, natal_climate, structure_conditions, visible_stems
+from .johu_chain import evaluate as evaluate_johu_chain
 from .pillars import resolve_birth
 from .root_map import build_root_map
 from .stats_schema import build_stats_schema
@@ -183,6 +184,7 @@ def calculate(data: dict) -> dict:
         exit_struct["provisional"] = True
         exit_struct["provisional_note"] = "시지 미상 3주 기준 참고 판정 — 시지 출구는 확인되지 않음"
     cumulative = build_cumulative(normalized, tres, pillars, hidden, inter, jl, climate, conditions, eokbu, gyeok, daeun, raw, warnings, exit_struct, counter)
+    johu_chain = evaluate_johu_chain(pillars, inter, jl, climate, daeun)
 
     boundary_flags = _build_boundary_flags(tres, hidden, jl, conditions)
     confidence = _confidence(tres, pillars, raw, jl, climate)
@@ -213,6 +215,7 @@ def calculate(data: dict) -> dict:
         "element_flags": element_flags,
         "stats_schema": stats_schema,
         "cumulative_layers": cumulative,
+        "johu_chain": johu_chain,
         "ruleset": {
             "engine_version": ENGINE_VERSION,
             "notes_s15_defaults": {
@@ -256,6 +259,12 @@ def calculate(data: dict) -> dict:
                 "switch_proximity": "교운 시기 근접 = 18개월(548일) 이내 — daeun_overlap.within_18m_switch·min_gap_days·nearest_pair",
                 "caution_note": "점수·길흉 단정 불가. 본 결과는 두 원국의 기후 부호·교운 시기·연도별 변화 방향만 나란히 비교한 계산값입니다.",
                 "hold_not_coded": "억지 궁합 점수·길흉 단정·개별 피드백 하드코딩 금지 — 점수 합산 필드 없음",
+            },
+            "notes_v055_johu_chain": {
+                "module": "saju_engine/johu_chain.py — 필요 글자 생존·연결 체인 · 방향(해소/심화) 점수 · 沖 단서(독립 표지)",
+                "research_status": "research_unverified — v0.5.3 AA 블라인드 백테스트의 탐색 결과를 계산 구조로 옮긴 연구용 좌표. 적중률이 높다고 주장하지 않음",
+                "chong_not_weighted": "has_chong은 어떤 점수에도 가중하지 않음 — 별도 표본 재검증 대상(docs/ACCURACY_AND_LIMITS.md §19)",
+                "switch_flag_separate": "대운 전환 ±1년은 switch_flag로 분리해 세운 자극과 섞지 않음",
             },
             "engine_version_note": "v0.3 — v0.2-core-r2(§4-1 객관 원국 연결 계산기 + v0.1 객관 확정층 + r2 보정 4건) 계산 규칙 그대로 유지 + v0.3 타이밍 궁합 모듈(pair_timing)·정적 웹 시안(web/)·Firestore 규칙 초안. 판정 문턱·계수는 후보값이며 영수증에 전부 공개. 검증 전 사람말 패턴 단정·가치 판정은 코드화하지 않음.",
         },

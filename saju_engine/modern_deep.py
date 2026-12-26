@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""사주날씨 v0.5.4.1 — 현대방 8대 풀이 카드(깊이 보강) + 매거진 본문·부적 카드·캐릭터 대화 생성기.
+"""사주날씨 v0.5.5 — 현대방 8대 풀이 카드(깊이 보강) + 매거진 본문·부적 카드·캐릭터 대화 생성기.
 
 원칙
 - 고정 코드 · LLM 없음 · 같은 입력 → 항상 같은 문장.
@@ -19,7 +19,7 @@ from .daeun import daeun_at
 from .pair_timing import temp_shift_for_year
 from .weather_text import ALIASES, ALIAS_ORDER, LIFE_CARD_ORDER
 
-MODULE_VERSION = "v0.5.4.1"
+MODULE_VERSION = "v0.5.5"
 REFERENCE_DATE = date(2026, 12, 26)
 TARGET_YEAR = 2027
 
@@ -37,18 +37,18 @@ CARD_TITLES = {
 
 # 12지 띠 — BRANCHES 순서(子丑寅卯辰巳午未申酉戌亥)
 ZODIAC = (
-    {"key": "rat", "branch": "子", "name": "쥐띠", "animal": "쥐", "img": "assets/zodiac/rat.webp"},
-    {"key": "ox", "branch": "丑", "name": "소띠", "animal": "소", "img": "assets/zodiac/ox.webp"},
-    {"key": "tiger", "branch": "寅", "name": "호랑이띠", "animal": "호랑이", "img": "assets/zodiac/tiger.webp"},
-    {"key": "rabbit", "branch": "卯", "name": "토끼띠", "animal": "토끼", "img": "assets/zodiac/rabbit.webp"},
-    {"key": "dragon", "branch": "辰", "name": "용띠", "animal": "용", "img": "assets/zodiac/dragon.webp"},
-    {"key": "snake", "branch": "巳", "name": "뱀띠", "animal": "뱀", "img": "assets/zodiac/snake.webp"},
-    {"key": "horse", "branch": "午", "name": "말띠", "animal": "말", "img": "assets/zodiac/horse.webp"},
-    {"key": "goat", "branch": "未", "name": "양띠", "animal": "양", "img": "assets/zodiac/goat.webp"},
-    {"key": "monkey", "branch": "申", "name": "원숭이띠", "animal": "원숭이", "img": "assets/zodiac/monkey.webp"},
-    {"key": "rooster", "branch": "酉", "name": "닭띠", "animal": "닭", "img": "assets/zodiac/rooster.webp"},
-    {"key": "dog", "branch": "戌", "name": "개띠", "animal": "개", "img": "assets/zodiac/dog.webp"},
-    {"key": "pig", "branch": "亥", "name": "돼지띠", "animal": "돼지", "img": "assets/zodiac/pig.webp"},
+    {"key": "rat", "branch": "子", "name": "쥐띠", "animal": "쥐", "img": "assets/zodiac/rat.webp", "loop": "assets/zodiac/loop/rat.mp4"},
+    {"key": "ox", "branch": "丑", "name": "소띠", "animal": "소", "img": "assets/zodiac/ox.webp", "loop": "assets/zodiac/loop/ox.mp4"},
+    {"key": "tiger", "branch": "寅", "name": "호랑이띠", "animal": "호랑이", "img": "assets/zodiac/tiger.webp", "loop": "assets/zodiac/loop/tiger.mp4"},
+    {"key": "rabbit", "branch": "卯", "name": "토끼띠", "animal": "토끼", "img": "assets/zodiac/rabbit.webp", "loop": "assets/zodiac/loop/rabbit.mp4"},
+    {"key": "dragon", "branch": "辰", "name": "용띠", "animal": "용", "img": "assets/zodiac/dragon.webp", "loop": "assets/zodiac/loop/dragon.mp4"},
+    {"key": "snake", "branch": "巳", "name": "뱀띠", "animal": "뱀", "img": "assets/zodiac/snake.webp", "loop": "assets/zodiac/loop/snake.mp4"},
+    {"key": "horse", "branch": "午", "name": "말띠", "animal": "말", "img": "assets/zodiac/horse.webp", "loop": "assets/zodiac/loop/horse.mp4"},
+    {"key": "goat", "branch": "未", "name": "양띠", "animal": "양", "img": "assets/zodiac/goat.webp", "loop": "assets/zodiac/loop/goat.mp4"},
+    {"key": "monkey", "branch": "申", "name": "원숭이띠", "animal": "원숭이", "img": "assets/zodiac/monkey.webp", "loop": "assets/zodiac/loop/monkey.mp4"},
+    {"key": "rooster", "branch": "酉", "name": "닭띠", "animal": "닭", "img": "assets/zodiac/rooster.webp", "loop": "assets/zodiac/loop/rooster.mp4"},
+    {"key": "dog", "branch": "戌", "name": "개띠", "animal": "개", "img": "assets/zodiac/dog.webp", "loop": "assets/zodiac/loop/dog.mp4"},
+    {"key": "pig", "branch": "亥", "name": "돼지띠", "animal": "돼지", "img": "assets/zodiac/pig.webp", "loop": "assets/zodiac/loop/pig.mp4"},
 )
 ZODIAC_BY_BRANCH = {z["branch"]: z for z in ZODIAC}
 
@@ -782,6 +782,13 @@ def build_modern_deep(receipt: dict, modern: dict = None, ref_date: date = REFER
     for cid in CARD_ORDER:
         cards[cid]["editorial"] = ed["cards"][cid]
     talisman = ed["talisman"]
+    from .constellation import for_date as _constellation_for_date
+    _solar = (receipt.get("input") or {}).get("solar_date")
+    talisman["constellation"] = _constellation_for_date(_solar)
+    _zk = (talisman.get("zodiac") or {}).get("key")
+    if _zk:
+        talisman["zodiac"]["loop"] = "assets/zodiac/loop/%s.mp4" % _zk
+        talisman["zodiac"]["poster"] = talisman["zodiac"].get("img")
     chat = build_chat(receipt, modern, cards, talisman, T)
     daily_cards = build_daily(receipt, modern, cards, talisman, T)
     return {
@@ -832,12 +839,13 @@ def export_table() -> dict:
         "module_version": MODULE_VERSION,
         "card_order": list(CARD_ORDER),
         "card_titles": dict(CARD_TITLES),
-        "zodiac": [{"key": z["key"], "branch": z["branch"], "name": z["name"], "animal": z["animal"], "img": z["img"]} for z in ZODIAC],
+        "zodiac": [{"key": z["key"], "branch": z["branch"], "name": z["name"], "animal": z["animal"], "img": z["img"], "loop": z["loop"]} for z in ZODIAC],
         "seasons": {k: dict(v) for k, v in SEASON_META.items()},
         "emperor": {"img": "assets/emperor.webp", "video": "assets/emperor-loop.mp4"},
         "ichun": "2027-02-04",
         "target_year": TARGET_YEAR,
         "reference_date": REFERENCE_DATE.isoformat(),
+        "constellations": __import__("saju_engine.constellation", fromlist=["export_table"]).export_table(),
     }
 
 
