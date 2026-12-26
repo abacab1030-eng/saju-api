@@ -63,7 +63,7 @@ def main():
     payloads = [build_chart_payload(dict(c)) for c in CHARTS]
     deeps = [p["modern_deep"] for p in payloads]
 
-    check("페이로드에 modern_deep 존재", all(isinstance(d, dict) and d.get("module_version") == "v0.5.3" for d in deeps))
+    check("페이로드에 modern_deep 존재", all(isinstance(d, dict) and d.get("module_version") == "v0.5.4.1" for d in deeps))
     d0 = deeps[0]
     check("카드 순서 8종(identity…actions)", d0["card_order"] == list(CARD_ORDER) and len(CARD_ORDER) == 8, d0["card_order"])
     check("카드 제목 8종", list(d0["card_titles"].values())[:8] == [CARD_TITLES[k] for k in CARD_ORDER] and len(d0["card_titles"]) == 8)

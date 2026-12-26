@@ -1,5 +1,5 @@
 /* 사주날씨 v0.5.3 서비스 워커 — 오프라인 정적 자산 캐시 */
-var CACHE = "saju-weather-v0.5.3";
+var CACHE = "saju-weather-v0.5.4.1";
 var PRECACHE = ["./", "./index.html", "./config.js", "./favicon.svg", "./manifest.json", "./assets/icon-192.png", "./assets/icon-512.png", "./assets/apple-touch-icon.png", "./assets/emperor.webp", "./assets/emperor-loop.mp4", "./assets/zodiac/rat.webp", "./assets/zodiac/ox.webp", "./assets/zodiac/tiger.webp", "./assets/zodiac/rabbit.webp", "./assets/zodiac/dragon.webp", "./assets/zodiac/snake.webp", "./assets/zodiac/horse.webp", "./assets/zodiac/goat.webp", "./assets/zodiac/monkey.webp", "./assets/zodiac/rooster.webp", "./assets/zodiac/dog.webp", "./assets/zodiac/pig.webp", "./assets/seasons/spring.webp", "./assets/seasons/summer.webp", "./assets/seasons/autumn.webp", "./assets/seasons/winter.webp"];
 self.addEventListener("install", function(e){
   e.waitUntil(caches.open(CACHE).then(function(c){ return c.addAll(PRECACHE); }).then(function(){ return self.skipWaiting(); }));

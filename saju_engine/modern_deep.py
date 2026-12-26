@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""사주날씨 v0.5.3 — 현대방 8대 풀이 카드(깊이 보강) 생성기.
+"""사주날씨 v0.5.4.1 — 현대방 8대 풀이 카드(깊이 보강) + 매거진 본문·부적 카드·캐릭터 대화 생성기.
 
 원칙
 - 고정 코드 · LLM 없음 · 같은 입력 → 항상 같은 문장.
@@ -19,7 +19,7 @@ from .daeun import daeun_at
 from .pair_timing import temp_shift_for_year
 from .weather_text import ALIASES, ALIAS_ORDER, LIFE_CARD_ORDER
 
-MODULE_VERSION = "v0.5.3"
+MODULE_VERSION = "v0.5.4.1"
 REFERENCE_DATE = date(2026, 12, 26)
 TARGET_YEAR = 2027
 
@@ -554,7 +554,7 @@ def _card_decade(modern, ref_date=REFERENCE_DATE):
             "start_date": nxt["start_date"], "end_date": nxt["end_date"],
             "start_age_man": nxt["start_age_man"], "end_age_man": nxt["end_age_man"],
         }
-    big_line = "지금은 %d번째 10년 — '%s' 날씨가 이어지는 구간" % (nb["index"], nb["alias"])
+    big_line = "지금은 %d번째 10년 — '%s' 흐름이 이어지는 구간" % (nb["index"], nb["alias"])
     lines = [
         "만 %d~%d세(%s~%s) 구간이에요. %s." % (nb["start_age_man"], nb["end_age_man"], nb["start_date"][:4], nb["end_date"][:4], nb["mood"].rstrip(".")),
         ((nb.get("diff_next") or ("다음 10년은 '%s' 날씨예요" % nxt["alias"])).rstrip(".") + ".") if nxt else "이 흐름이 마지막 구간이라 다음 변화가 없어요.",
@@ -563,7 +563,7 @@ def _card_decade(modern, ref_date=REFERENCE_DATE):
     return {
         "id": "decade", "no": 6, "title": CARD_TITLES["decade"], "big_line": big_line, "lines": lines,
         "current": cur, "next": next_obj,
-        "arc_summary": "평생의 날씨 지도는 %d가지 날씨로 이어져요 — 가장 오래 머무는 날씨는 '%s'." % (len(counts), most[0]),
+        "arc_summary": "평생의 흐름 지도는 %d가지 흐름으로 이어져요 — 가장 오래 머무는 흐름은 '%s'." % (len(counts), most[0]),
         "link_label": "10년 풍경 파노라마에서 자세히 보기",
         "tip": {"label": "이 10년의 한 줄", "text": "강점은 %s, 조심할 것은 %s." % (" · ".join(nb["strengths"]), nb["caution"])},
     }
@@ -615,6 +615,7 @@ def _card_year2027(receipt):
             "season": season_id, "tone": tone,
             "tone_word": {"warm": "따뜻해지는 달", "cool": "서늘해지는 달", "calm": "잔잔한 달"}[tone],
             "alias": am["name"], "alias_id": cls["climate_alias_id"],
+            "delta": _round2(mt - base_t),
             "text": "%s — %s." % (am["name"], am["core"][0].rstrip(".")),
             "advice": am["core"][2].rstrip(".") + ".",
         })
@@ -698,6 +699,8 @@ def _card_year2027(receipt):
         "ichun": ichun_dt.date().isoformat(),
         "ichun_label": "%d월 %d일 %02d:%02d" % (ichun_dt.month, ichun_dt.day, ichun_dt.hour, ichun_dt.minute),
         "direction": dir_key, "direction_label": _YEAR_DIR[dir_key],
+        "tg_stem": _TG[tg_year_stem]["short"], "tg_branch": _TG[tg_year_branch]["short"],
+        "decade_no": _dn27,
         "halves": halves, "seasons": seasons, "months": months,
         "tip": {"label": "준비 한 줄", "text": halves[0]["advice"]},
     }
@@ -758,6 +761,29 @@ def build_modern_deep(receipt: dict, modern: dict = None, ref_date: date = REFER
         "year2027": _card_year2027(receipt),
         "actions": _card_actions(receipt, aid, cls, groups, dm),
     }
+    # ---- v0.5.4: 매거진 본문 · 부적 카드 · 캐릭터 대화 · 오늘의 한 장
+    from .editorial_v054 import build_editorial, build_chat, build_daily, _TEMPO_CONFLICT, _EXPR_CONFLICT, _LOVE_NEED, _LOVE_CONFLICT
+    day_p = receipt["pillars"]["day"]
+    s_idx = list(STEMS).index(day_p["stem"])
+    b_idx = list(BRANCHES).index(day_p["branch"])
+    T = {
+        "DM": _DM, "TG": _TG, "GROUP": _GROUP,
+        "LOVE_OF": (lambda c, _tg=day_p.get("branch_main_qi_ten_god"): _LOVE.get(_tg, _LOVE["정재"])),
+        "TEMPO": _TEMPO, "EXPR": _EXPR, "ELEMENT_KO": _ELEMENT_KO, "EL_CARE": _EL_CARE,
+        "BORN_SEASON": _BORN_SEASON, "TEMP_LEVEL_KO": _TEMP_LEVEL_KO, "HUM_LEVEL_KO": _HUM_LEVEL_KO,
+        "TEMP_LEVEL_LABEL": {"hot": "한여름", "mid": "환절기", "cold": "한겨울"},
+        "HUM_LEVEL_LABEL": {"dry": "건조", "balanced": "균형", "wet": "습함"},
+        "STRENGTH_SENTENCE": _STRENGTH_SENTENCE, "STRENGTH_WORK": _STRENGTH_WORK,
+        "ANCHOR_NO": (lambda r, _s=s_idx, _b=b_idx: "%02d" % (((_s * 12 + _b) % 99) + 1)),
+        "TEMPO_CONFLICT": _TEMPO_CONFLICT, "EXPR_CONFLICT": _EXPR_CONFLICT,
+        "LOVE_NEED": _LOVE_NEED, "LOVE_CONFLICT": _LOVE_CONFLICT,
+    }
+    ed = build_editorial(receipt, modern, cards, T)
+    for cid in CARD_ORDER:
+        cards[cid]["editorial"] = ed["cards"][cid]
+    talisman = ed["talisman"]
+    chat = build_chat(receipt, modern, cards, talisman, T)
+    daily_cards = build_daily(receipt, modern, cards, talisman, T)
     return {
         "module_version": MODULE_VERSION,
         "reference_date": ref_date.isoformat(),
@@ -765,6 +791,9 @@ def build_modern_deep(receipt: dict, modern: dict = None, ref_date: date = REFER
         "card_order": list(CARD_ORDER),
         "card_titles": dict(CARD_TITLES),
         "cards": cards,
+        "talisman": talisman,
+        "chat": chat,
+        "daily_cards": daily_cards,
         "zodiac_list": [{"key": z["key"], "name": z["name"], "animal": z["animal"], "img": z["img"]} for z in ZODIAC],
         "seasons": {k: dict(v) for k, v in SEASON_META.items()},
         "emperor": {"img": "assets/emperor.webp", "video": "assets/emperor-loop.mp4"},

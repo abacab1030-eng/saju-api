@@ -477,3 +477,27 @@ v0.3은 v0.2-core-r2 계산 규칙을 그대로 유지하고(영수증 값 불�
   원본 17.6MB → `assets/` 0.69MB(약 96% 감축). PWA 아이콘은 `app-icon-master.png` 에서 192/512/180 PNG 로 생성.
 - `manifest.json`(standalone, 테마 #050817) · `sw.js`(캐시 `saju-weather-v0.5.3`, 정적 자산 프리캐시, API·타 origin 통과) · 설치 버튼(`beforeinstallprompt` + iOS 안내 시트).
 - 한계: 실기기 iOS Safari·Android Chrome 설치 동작과 오프라인 캐시는 헤드리스 Chromium(iOS UA 시뮬레이션 포함) 검증만 했고 실기기 확인은 배포 시 몫이다.
+
+
+---
+
+## 17. v0.5.4 — 매거진 본문 · 부적 카드 · 캐릭터 대화 · 오늘의 한 장
+
+- **고정 코드 · LLM 없음**: 모든 문장은 기존 영수증(일간·일지 지장간·십성 분포·강약·조후 온도/습도·5행 글자 수·대운 10구간·2027 정미년 세운·절기 월운)과 v0.5.3 8대 카드 값에서만 결정론적으로 조립한다. 같은 입력이면 항상 같은 문장이다.
+- **8편 매거진 본문(`cards[*].editorial`)**: `headline`(큰 결론 1줄) + `paragraphs` 2~3개(문단당 2~3문장, 각 55~220자) + `closing`(한 줄 메모). 현대방 규칙(한자 0 · 명리 용어 46개 0 · 단정 표현 0 · None 0) 유지. 시적 날씨 비유를 걷어내고 돈 버는 방식·일/사업·연애 갈등·조심 시점을 직설적으로 서술.
+- **부적 카드(`modern_deep.talisman`)**: 앞면 타입명·상징 줄(온도 수준 · 습도 수준 · 태어난 해 띠) · 띠 3D 피규어 / 뒷면 한 줄 정의·무기 2·조심 1·지금 10년·여덟 글자 오행 수·수호 번호(`anchor`, 일주 간지 인덱스 기반 2자리).
+- **캐릭터 대화(`modern_deep.chat`)**: 칩 8종(`money` `love` `job` `caution` `decade` `strength` `people` `health`)마다 `lead` + 2문단. 캐릭터 이름은 `{띠 동물} 수호신`. 2027년 기운이 오르는 달/내려가는 달은 절기 월운 온도 변화(`delta`) 상·하위에서 뽑는다. 자유 질문은 `free_note` 안내로 마감(외부 API 호출 0).
+- **오늘의 한 장(`modern_deep.daily_cards`)**: 7장 덱(요일 0=월 … 6=일). 브라우저의 요일에 따라 오늘 카드 1장을 골라 뒤집어 보여 준다.
+- **UI(v0.5.4)**: 옵시디언/오프화이트 무채색 토큰 + 샴페인 1색. 3D 부적 카드(`perspective` + `preserve-3d` + `translateZ` 7레이어 · 포일·프레임·틸트·플립) · 10년 파노라마(스프링 물리 드래그 · 구간별 `data-wx` 파티클 · `prefers-reduced-motion` 존중) · 매거진 타이포(본문 15.5px/1.82, ≥1100px 2단) · 9:16 공유 카드는 옵시디언 + 띠 피규어 메달리온으로 재도색(생년월일·시간·이름·출생지 미포함 유지).
+- **버전**: `modern_deep.MODULE_VERSION = "v0.5.4"`, `editorial_v054.MODULE_VERSION = "v0.5.4"`, 서비스 워커 캐시 `saju-weather-v0.5.4`, `theme_color`/`background_color` `#0B0B0D`.
+- **검증**: `tests_public/test_editorial_v054.py`(111), `tests_public/test_web_v054.py`(20), 기존 스위트 7종 526항목, 로컬 API 스모크 99항목, Playwright Chromium 131항목(360·390·1280 다크/라이트 · 대비 · 터치 44px · 12px 미만 · 넘침 · 플립/틸트/대화 칩/파노라마 드래그/오늘의 한 장/reduced-motion/PWA/iOS 안내).
+
+---
+
+## 18. v0.5.4.1 — 캐릭터 대화 말투 통일 · 파노라마 피규어 테두리 정리 (핀셋)
+
+- **캐릭터 대화 말투 100% 통일(`modern_deep.chat`)**: 인사말·질문 칩 8개·답변 8종(lead + 2문단)·자유 질문 안내를 모두 친근한 존댓말(`~해요 / ~예요 / ~하세요`)로 통일했다. 이전 버전은 `editorial_v054.build_chat` 연결 문장과 대화 전용 표(`_LOVE_NEED_CHAT`·`_LOVE_CONFLICT_CHAT`·`_HALF_CHAT`)가 반말이어서 `modern_deep` 표 문구(존댓말)와 한 문단 안에 섞였다. 이제 모든 문장 종결이 `요/죠`로 끝나며 `tests_public/test_editorial_v054.py`의 반말·존댓말 혼용 자동 검출 테스트가 12지 띠 전체 × 기후 별명 10종 전체 표본(15명식 × 8답변 + 인사·칩·안내)과 대화 전용 표를 전수 검사한다.
+- **질문 칩 라벨**: `올해 돈 흐름은 어때요?` · `연애 타이밍은 언제예요?` · `일 바꿀 때는 어떻게 해요?` · `조심할 달은 언제예요?` · `지금 10년은 어떤 때예요?` · `제 강점은 뭐예요?` · `인간관계 팁 있어요?` · `올해 건강은 어때요?`
+- **10년 파노라마 러너(`index.html` CSS)**: 3D 띠 피규어를 감싸던 얇은 원형 코인 테두리(`.runner-hop::after` border 링)를 제거하고, 뒤의 은은한 빛(halo)과 발밑 바닥 그림자만으로 서 있게 정리했다. 레이아웃(스테이지 높이·러너 위치/크기)은 변경하지 않았다.
+- **버전**: `modern_deep.MODULE_VERSION = "v0.5.4.1"`, `editorial_v054.MODULE_VERSION = "v0.5.4.1"`, 서비스 워커 캐시 `saju-weather-v0.5.4.1`, `window.__sajuV054.version = "0.5.4.1"`.
+- **검증**: `tests_public/test_editorial_v054.py`(말투 혼용 검출 포함), 기존 스위트 전체 PASS, Playwright Chromium 캡처 `character_chat_360_light.png` · `panorama_depth_360_dark.png` 눈검수.

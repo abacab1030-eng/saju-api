@@ -87,12 +87,12 @@ def main():
           mf.get("name") == "사주날씨" and mf.get("short_name") == "사주날씨" and mf.get("display") == "standalone" and mf.get("start_url") and mf.get("lang") == "ko")
     check("manifest: 192·512 아이콘 + 파일 존재 + theme_color",
           icons.get("192x192") == "assets/icon-192.png" and icons.get("512x512") == "assets/icon-512.png"
-          and (WEB / icons["192x192"]).is_file() and (WEB / icons["512x512"]).is_file() and mf.get("theme_color") == "#050817", icons)
+          and (WEB / icons["192x192"]).is_file() and (WEB / icons["512x512"]).is_file() and mf.get("theme_color") == "#0B0B0D", icons)
 
     # 4) sw.js
     sw = (WEB / "sw.js").read_text(encoding="utf-8")
-    check("sw.js: 캐시 이름 v0.5.3 · install/activate/fetch 핸들러",
-          'CACHE = "saju-weather-v0.5.3"' in sw and 'addEventListener("install"' in sw and 'addEventListener("activate"' in sw and 'addEventListener("fetch"' in sw)
+    check("sw.js: 캐시 이름 v0.5.4.1 · install/activate/fetch 핸들러",
+          'CACHE = "saju-weather-v0.5.4.1"' in sw and 'addEventListener("install"' in sw and 'addEventListener("activate"' in sw and 'addEventListener("fetch"' in sw)
     m = re.search(r"var PRECACHE = (\[.*?\]);", sw, re.S)
     pre = json.loads(m.group(1)) if m else []
     pre_missing = [e for e in pre if not (WEB / (e.lstrip("./") or "index.html")).is_file()]
@@ -104,7 +104,7 @@ def main():
 
     # 5) index.html PWA 연결
     check("index.html: manifest·theme-color·apple-touch-icon·apple-mobile-web-app",
-          '<link rel="manifest" href="./manifest.json">' in html and '<meta name="theme-color" content="#050817">' in html
+          '<link rel="manifest" href="./manifest.json">' in html and '<meta name="theme-color" content="#0B0B0D">' in html
           and '<link rel="apple-touch-icon" href="./assets/apple-touch-icon.png">' in html and 'apple-mobile-web-app-capable' in html)
     check("index.html: serviceWorker.register('./sw.js')", 'navigator.serviceWorker.register("./sw.js")' in html)
     check("index.html: 설치 버튼·beforeinstallprompt·iOS 안내 fallback",
