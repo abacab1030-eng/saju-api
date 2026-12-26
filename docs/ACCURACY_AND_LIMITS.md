@@ -444,3 +444,36 @@ v0.3은 v0.2-core-r2 계산 규칙을 그대로 유지하고(영수증 값 불�
 문구는 전부 고정 코드(LLM 없음)이며 `web/index.html` 의 `<script id="saju-pair-chem-data">` 가 `export_table()` 그대로다
 (`tests_public/test_pair_chemistry_v052.py` 가 일치·금지어·한자 0건을 검사).
 
+
+
+## 16. v0.5.3 — 현대방 8대 풀이 카드 · 고전 정통 해설 · 2027 정미년 월운 (2026-12-26)
+
+### 16-1. `saju_engine/modern_deep.py` (현대방 8대 카드)
+- 입력: `calculate()` 영수증 + `build_modern()` 결과. 출력: `modern_deep`(페이로드 최상위). LLM 없음 · 결정론.
+- 카드 8종(`card_order`): `identity`(핵심 정체성·내 띠 3D 피규어·별명·한마디 정의·계절 배경) · `personality`(겉모습/속마음 패널·대인관계) ·
+  `work_money`(일·돈·재물 스타일) · `love`(연애·결혼·연애 템포) · `health`(컨디션 리듬·챙길 곳·진단 아님 안내) ·
+  `decade`(10년 풍경 요약 — `modern.daeun_bands`의 같은 구간·현재 구간은 기준일 2026-12-26) ·
+  `year2027`(2027 정미년: 입춘 2027-02-04 01:46 · 상반기/하반기 · 4계절 · 12절기 월) · `actions`(실천 3가지).
+- 근거가 되는 실제 계산값: 일간(10) · 일지 지장간(본기·중기 십성) · 십성 그룹 글자 수(`element_flags.group_counts`) · 오행 글자 수 ·
+  조후 온도·습도 단계(`build_modern.climate`) · 억부 강약(`three_axes.eokbu.strength`) · 대운 구간(`modern.daeun_bands`) ·
+  2027 세운(丁未) + 대운 온도/습도 기여 + 절기 월운(`calendar_kr.wolun_ganzhi`, 스케일 0.7).
+- 2027 월운 점수: `round2(원국 + 세운(대운 포함) 온도/습도 변화 + 절기 월운 기여)` → `classify()` 로 그 달의 날씨 별명을 정한다.
+  12절기는 입춘(2027-02-04)부터 다음 해 입춘(2028-02-04) 전까지 `jieqi_month_window()` 그대로.
+- 입춘 기준 띠: 카드 띠는 `pillars.year.branch`(진태양시 적용)를 그대로 쓴다. JS `zodiacForBirth()` 는 같은 입춘 시각표
+  (`saju-ichun-data`, 1900~2100, KST 분 단위)로 판정하며 테스트(1900~2100 입춘 전후 + 1980~2030 입춘 ±1분, 총 502점)가 Python과 일치를 검사한다.
+- 현대방 문구 규칙: 한자 0 · `weather_text.FORBIDDEN_TERMS` 46개 0 · 단정 표현 0 · 220자 이내 · None 없음.
+  문구 표(카드 제목·12지·계절·옥황상제·입춘)는 `export_table()` → `web/index.html` `<script id="saju-deep-data">` 와 일치를 검사.
+
+### 16-2. `saju_engine/classic_essay.py` (고전 정통 해설)
+- 출력: `classic_essay`(페이로드 최상위). 8섹션: `johu`(조후용신·원국 존재·보정 항목·구조 조건) · `jijanggan`(사령·투간·통근·잠재 인자·표 민감 지지) ·
+  `eokbu` · `gyeokguk`(희신·기신·3축 겹침) · `sipsin`(십성 글자 수·겉 천간·순환 연결·과다/결핍) · `daeun`(10행 표·현재 구간·십신·기후 누적) ·
+  `wolun`(2027 정미년 12절기 월운 표) · `seun`(2026 丙午·2027 丁未·2028 戊申 표).
+- 모든 문장은 영수증 값(조후 lookup·`natal_climate`·`hidden_stems`·`three_axes`·`element_flags`·`root_map`·`cycle_balance`·`daeun`·`calendar_kr`)만 조립한다.
+- 한계: 조후·억부·격국 3축은 합치지 않고 병기(§3-6 후보안 A), 우선순위 사다리는 확정 전이다. 고전방 해설은 전통 명리 용어를 그대로 노출하며,
+  현대방과 달리 참고용 전통 해석임을 안내 문구로 밝힌다.
+
+### 16-3. 웹 에셋·PWA
+- 아트 팩 18장(12지 PNG ~1MB씩 + 4계절 16:9 + 옥황상제) + `zodiac-horse-v2.png` → WebP 512/1280×720 등으로 변환, 옥황상제 루프 mp4는 640×640 H.264 무음 루프로 재인코딩.
+  원본 17.6MB → `assets/` 0.69MB(약 96% 감축). PWA 아이콘은 `app-icon-master.png` 에서 192/512/180 PNG 로 생성.
+- `manifest.json`(standalone, 테마 #050817) · `sw.js`(캐시 `saju-weather-v0.5.3`, 정적 자산 프리캐시, API·타 origin 통과) · 설치 버튼(`beforeinstallprompt` + iOS 안내 시트).
+- 한계: 실기기 iOS Safari·Android Chrome 설치 동작과 오프라인 캐시는 헤드리스 Chromium(iOS UA 시뮬레이션 포함) 검증만 했고 실기기 확인은 배포 시 몫이다.

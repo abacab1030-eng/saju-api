@@ -24,6 +24,8 @@ from saju_engine import (  # noqa: E402
 from saju_engine.climate_alias import build_climate_alias, build_modern  # noqa: E402
 from saju_engine.interpret import build_interpretation, build_pair_cards_from_receipt, build_pair_summary  # noqa: E402
 from saju_engine.pair_chemistry import build_pair_chemistry  # noqa: E402
+from saju_engine.modern_deep import build_modern_deep  # noqa: E402
+from saju_engine.classic_essay import build_classic_essay  # noqa: E402
 from saju_engine.constants import LAYER_SCALE  # noqa: E402
 from saju_engine.cumulative import climate_contribution  # noqa: E402
 from saju_engine.daeun import daeun_at  # noqa: E402
@@ -242,6 +244,8 @@ def build_chart_payload(input_dict: dict, start_year: int = VIEW_START_YEAR, yea
         "interpretation": build_interpretation(receipt),
         "climate_alias": view["climateAlias"],
         "modern": view["modern"],
+        "modern_deep": build_modern_deep(receipt, view["modern"]),
+        "classic_essay": build_classic_essay(receipt),
         "receipt": receipt,
     }
 

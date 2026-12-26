@@ -68,7 +68,7 @@
 1. <https://dash.cloudflare.com> → **Workers & Pages → Create → Pages**.
 2. **직접 업로드(Direct Upload)** 방식이면: 프로젝트 이름 입력 → `web/` 폴더를 통째로 끌어다 놓기 → Deploy.
    (Git 연동이면 저장소를 고르고 **Build command: 없음**, **Build output directory: `web`** 로 지정)
-   - 업로드 대상: `web/index.html`, `web/admin.html`, `web/config.js`, `web/favicon.svg`, `web/og-image.png`, **`web/_headers`** (있으면 `web/firestore.rules`·`web/config.example.js`는 올려도 무방).
+   - 업로드 대상: `web/index.html`, `web/admin.html`, `web/config.js`, `web/favicon.svg`, `web/og-image.png`, **`web/_headers`**, **`web/manifest.json`**, **`web/sw.js`**, **`web/assets/` 폴더 전체** (v0.5.3 PWA·경량 에셋 — 폴더 구조 그대로; 있으면 `web/firestore.rules`·`web/config.example.js`는 올려도 무방).
    - **v0.4-web-ui 화면 설정 메모**
      - 레이아웃 중단점: PC `≥1024px`(최대 1200px) · 태블릿 `720~1023px`(최대 960px) · 모바일 `≤719px`.
      - 상단 메뉴 4개: `내 원국` · `타이밍 궁합`(기존 탭 전환) · `계산 원리`(페이지 안 `#principles`로 스크롤) · `검증 통계`(`admin.html` 링크). 테마 버튼 `☀️ 라이트`/`🌙 다크`는 시스템 설정 우선 + 클릭 전환.

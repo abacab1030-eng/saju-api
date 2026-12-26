@@ -1,4 +1,4 @@
-# 사주날씨 — 120조후 · 진태양시 기준 사주 계산 + 사주 날씨 풀이 (v0.5.2 배포 패키지)
+# 사주날씨 — 120조후 · 진태양시 기준 사주 계산 + 사주 날씨 풀이 (v0.5.3 배포 패키지)
 
 생년월일시로 **원국 4주 · 기후 4축 · 10대운 · 세운**과 『궁통보감』 120조후 한난조습 균형을 계산하고,
 그 계산값만으로 **현대적 풀이방(기본)** 과 **고전 풀이방(전환)** 두 화면을 보여 주는 서비스입니다.
@@ -9,7 +9,11 @@
   ③ 강점 2 · 조심 1 배지 ④ 10년 날씨 띠(`지금 여기` · 다음 변화 D-day · 구간 터치로 상세 펼침)
   ⑤ 생활말 풀이 카드(일·돈·관계·몸: 결론·장면·해볼 것, 한 줄 40자 이내) ⑥ 공유 카드(SVG 1080×1920 → Canvas → PNG)
   ⑦ 안전 문구 5종. 본문에 한자·명리 용어 0개.
-- **고전 풀이방(전환)**: 헤더 `고전 풀이방` 버튼 — 원국표·지장간·십신·합충·조후 점수(±)·억부/격국 3축·
+  **v0.5.3 — 8대 풀이 카드**: ① 핵심 정체성(내 띠 3D 피규어 · 별명 · 한마디 정의 · 계절 16:9 배경) ② 성격(겉모습 vs 속마음) · 대인관계
+  ③ 일 · 돈 · 재물 스타일 ④ 연애 · 결혼 스타일 ⑤ 건강 · 컨디션 리듬 ⑥ 10년마다 바뀌는 날씨 풍경(달리는 내 띠 피규어 + 파노라마)
+  ⑦ 2027 정미년(입춘 2027-02-04 기준) 상반기 · 하반기 · 4계절 · 12절기 흐름 ⑧ 지금 당장 해볼 실천 3가지
+  + 옥황상제 루프 영상과 열두 띠 정원(12지 3D WebP) · PWA(`manifest.json` · `sw.js` · 아이콘 · 홈 화면에 추가).
+- **고전 풀이방(전환)**: 헤더 `고전 풀이방` 버튼 — **v0.5.3 원국 전체 정통 해설 완전체**(조후용신 · 지장간·사령 · 억부 · 격국 · 십성·통근·순환 · 10대운 · 2027 정미년 절기 월운 · 세운) + 원국표·지장간·십신·합충·조후 점수(±)·억부/격국 3축·
   10대운/세운 간지·진태양시/경도/표준시 보정값·십신 순환·영수증·O/X 검증기를 전부 여기로 격리.
 - **두 사람 궁합**: 핵심 카드 4종(`우리가 끌리는 이유` · `자주 부딪히는 순간` · `화해하는 법` · `올해와 내년의 우리`)에
   v0.5.2 화면 블록을 더했습니다 — A·B 겹침 스펙트럼 바 · 관계 모드 3탭(`연인·부부`/`친구·동료`/`가족`) · 4영역 케미 카드
@@ -32,10 +36,10 @@
 | 경로 | 내용 |
 | --- | --- |
 | `api/server.py`, `api/view_builders.py` | 계산 API 서버 (`GET /api/health`, `POST /api/calculate` + `interpretation`·`climate_alias`·`modern`, `POST /api/pair-timing` + `pair_summary`·`pair_cards`·`pair_chemistry`) |
-| `saju_engine/` | 사주 계산 엔진 + `climate_alias.py`(10종 별명 분류·현대방 블록) · `weather_text.py`(현대방 문구 단일 원본) · `interpret.py`(고정 코드 한글 풀이·궁합 카드) · `pair_chemistry.py`(v0.5.2 궁합 화면 블록·문구 단일 원본) |
-| `web/` | 정적 웹 — `index.html`, `admin.html`, `config.js`, `firestore.rules`, `_headers`, `favicon.svg`, `og-image.png` |
-| `docs/ACCURACY_AND_LIMITS.md` | 정확도·한계 문서 (§14 v0.5.1 별명 매핑표, §15 v0.5.2 궁합 영역 지표) |
-| `tests_public/` | `test_public_smoke.py` · `test_interpret_v05.py` · `test_climate_alias_v051.py` · `test_modern_copy_v051.py` · `test_pair_chemistry_v052.py` |
+| `saju_engine/` | 사주 계산 엔진 + `climate_alias.py`(10종 별명 분류·현대방 블록) · `weather_text.py`(현대방 문구 단일 원본) · `interpret.py`(고정 코드 한글 풀이·궁합 카드) · `pair_chemistry.py`(v0.5.2 궁합 화면 블록·문구 단일 원본) · `modern_deep.py`(v0.5.3 현대방 8대 풀이 카드·입춘 띠 판정) · `classic_essay.py`(v0.5.3 고전 정통 해설) |
+| `web/` | 정적 웹 — `index.html`, `admin.html`, `config.js`, `firestore.rules`, `_headers`, `favicon.svg`, `og-image.png`, `manifest.json`, `sw.js`, `assets/`(12지·4계절 WebP, 옥황상제 정지본·루프 영상, PWA 아이콘) |
+| `docs/ACCURACY_AND_LIMITS.md` | 정확도·한계 문서 (§14 v0.5.1 별명 매핑표, §15 v0.5.2 궁합 영역 지표, §16 v0.5.3 8대 카드·고전 해설·2027 월운) |
+| `tests_public/` | `test_public_smoke.py` · `test_interpret_v05.py` · `test_climate_alias_v051.py` · `test_modern_copy_v051.py` · `test_pair_chemistry_v052.py` · `test_modern_deep_v053.py` · `test_classic_essay_v053.py` · `test_pwa_assets_v053.py` |
 | `Dockerfile`, `.dockerignore`, `render.yaml` | Render 무료 플랜용 컨테이너·Blueprint 설정 |
 | `DEPLOY_FREE_KO.md`, `DEPLOY_GUIDE.md` | 한글 배포 안내 |
 
@@ -46,11 +50,15 @@
 python3 -S api/server.py --host 127.0.0.1 --port 8787
 # → http://127.0.0.1:8787/api/health 가 {"ok":true,"engine_version":"v0.3",...} 를 반환
 # 2) web/ 폴더를 정적 서버로 열고 config.js 의 API_BASE_URL 을 위 주소로 맞춘다 (또는 그대로 배포 주소 사용)
-# 3) 공개용 자동 테스트 4종
+# 3) 공개용 자동 테스트 8종
 python3 -S tests_public/test_public_smoke.py
 python3 -S tests_public/test_interpret_v05.py
 python3 -S tests_public/test_climate_alias_v051.py
 python3 -S tests_public/test_modern_copy_v051.py
+python3 -S tests_public/test_pair_chemistry_v052.py
+python3 -S tests_public/test_modern_deep_v053.py
+python3 -S tests_public/test_classic_essay_v053.py
+python3 -S tests_public/test_pwa_assets_v053.py
 ```
 
 `web/index.html` 안의 `<script type="application/json" id="saju-weather-data">` 와 `saju-gz-delta` 는

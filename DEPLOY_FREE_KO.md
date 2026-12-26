@@ -72,7 +72,7 @@
 1. `dash.cloudflare.com` 가입·로그인 → **Workers & Pages → Create → Pages → Direct Upload(직접 업로드)**.
 2. 프로젝트 이름(예: `saju-web`) 입력 → **`web` 폴더를 통째로 드래그** → **Deploy site**.
    - Git 연동을 쓰면: 저장소 선택 → **Build command: 비움**, **Build output directory: `web`**.
-   - 올라가는 파일: `index.html`, `admin.html`, `config.js`, `favicon.svg`, `og-image.png`, **`_headers`**(보안 헤더 자동 적용).
+   - 올라가는 파일: `index.html`, `admin.html`, `config.js`, `favicon.svg`, `og-image.png`, **`_headers`**(보안 헤더 자동 적용), v0.5.3부터 **`manifest.json` · `sw.js` · `assets/` 폴더 전체**(12지·4계절 WebP, 옥황상제 영상, PWA 아이콘 — 폴더 구조 그대로 올려야 홈 화면 추가·오프라인이 동작합니다).
 3. `https://<프로젝트>.pages.dev` 주소가 나오면 열어 봅니다. 상단 안내가 **"실연동 · 계산 API … 연결"** 이면 정상입니다.
 4. ①-5로 돌아가 Render의 `SAJU_ALLOWED_ORIGIN` 에 이 주소를 넣고 **Save**(재배포 1~2분).
 5. `web/config.js`를 고친 뒤에는 Cloudflare Pages에서 **Create new deployment**(같은 `web` 폴더 다시 업로드)로 반영합니다.
