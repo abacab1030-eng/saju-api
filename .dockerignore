@@ -1,0 +1,26 @@
+# 컨테이너(계산 API)에 필요 없는 파일 제외 — api/ 와 saju_engine/ 만 복사한다
+tests/
+captures/
+web/
+docs/
+tools/
+_data_src/
+worker/
+
+*.png
+*.zip
+*.pyc
+*.pyo
+verify_report*
+TEST_REPORT.md
+CHANGES_SUMMARY.md
+DEPLOY_GUIDE.md
+README.md
+Dockerfile
+.dockerignore
+render.yaml
+
+__pycache__/
+.pytest_cache/
+.git/
+.gitignore
