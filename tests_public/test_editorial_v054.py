@@ -105,12 +105,12 @@ def main():
                   and 2 <= len(paras) <= 3
                   and all(isinstance(x, str) and 55 <= len(x) <= 220 for x in paras)
                   and all(2 <= len(s) <= 3 for s in sents))
-            check(f"{p['view']['sig']}: {cid} 매거진 2~3문단·문단당 2~3문장", ok,
+            check(f"{p['view']['pillars']}: {cid} 매거진 2~3문단·문단당 2~3문장", ok,
                   [(len(x), [len(s) for s in _sentences(x)]) for x in paras])
         paras_all = " ".join(" ".join(d["cards"][c]["editorial"]["paragraphs"]) for c in CARD_ORDER)
-        check(f"{p['view']['sig']}: 본문 전체 분량 풍부(2,400자+)", len(paras_all) >= 2400, len(paras_all))
+        check(f"{p['view']['pillars']}: 본문 전체 분량 풍부(2,400자+)", len(paras_all) >= 2400, len(paras_all))
         old_meta = [w for w in ("번뜩임은", "숨 고를 그늘이", "판을 물들이는", "다독이는 파도", "순식간에 달아오르는 기운") if w in paras_all]
-        check(f"{p['view']['sig']}: 추상·시적 날씨 비유 0건", not old_meta, old_meta)
+        check(f"{p['view']['pillars']}: 추상·시적 날씨 비유 0건", not old_meta, old_meta)
 
     # 2) 부적 카드 데이터
     for p, d in zip(payloads, deeps):
@@ -122,7 +122,7 @@ def main():
               and len(t.get("strengths", [])) == 2 and t.get("caution")
               and isinstance(t.get("symbol_line"), str) and "·" in t["symbol_line"]
               and re.match(r"^\d{2}$", str(t.get("anchor", ""))) and " · " in t.get("elements_line", ""))
-        check(f"{p['view']['sig']}: 부적 카드 앞·뒷면 데이터(띠·연도·무기·기운 수·번호)", ok, t)
+        check(f"{p['view']['pillars']}: 부적 카드 앞·뒷면 데이터(띠·연도·무기·기운 수·번호)", ok, t)
 
     # 3) 캐릭터 대화 — 칩 8개 · 8답변 · 문단 2개
     check("대화 칩 8종·질문 라벨", len(CHAT_CHIPS) == 8 and len(set(c[0] for c in CHAT_CHIPS)) == 8)
@@ -134,10 +134,10 @@ def main():
               and ch.get("character", {}).get("name", "").endswith("수호신")
               and ch.get("character", {}).get("img", "").startswith("assets/zodiac/")
               and len(ch.get("greeting", "")) >= 20 and len(ans) == 8)
-        check(f"{p['view']['sig']}: 대화 캐릭터·인사·칩 8·답변 8", ok, (len(labels), len(ans)))
+        check(f"{p['view']['pillars']}: 대화 캐릭터·인사·칩 8·답변 8", ok, (len(labels), len(ans)))
         ans_ok = all(isinstance(v.get("lead"), str) and len(v["lead"]) >= 8 and len(v.get("paragraphs", [])) == 2
                      and all(40 <= len(x) <= 220 for x in v["paragraphs"]) for v in ans.values())
-        check(f"{p['view']['sig']}: 8답변 모두 lead + 2문단 · 길이 규칙", ans_ok,
+        check(f"{p['view']['pillars']}: 8답변 모두 lead + 2문단 · 길이 규칙", ans_ok,
               {k: [len(x) for x in v.get("paragraphs", [])] for k, v in ans.items()})
 
     # 3-1) v0.5.5 — 캐릭터 대화 말투 100% 통일 (반말·존댓말 혼용 자동 검출)
@@ -173,16 +173,16 @@ def main():
     # 4) 오늘의 한 장 — 7장 덱
     for p, d in zip(payloads, deeps):
         dc = d.get("daily_cards") or []
-        check(f"{p['view']['sig']}: 오늘의 한 장 7장(월~일)", [x.get("day") for x in dc] == list(range(7))
+        check(f"{p['view']['pillars']}: 오늘의 한 장 7장(월~일)", [x.get("day") for x in dc] == list(range(7))
               and all(len(x.get("title", "")) >= 3 and len(x.get("text", "")) >= 20 for x in dc), len(dc))
 
     # 5) 금지어·한자·단정·None + 문장 길이
     for p, d in zip(payloads, deeps):
         blob = json.dumps(d, ensure_ascii=False)
-        check(f"{p['view']['sig']}: 전체 한자 0건", not _has_hanja(blob), _has_hanja(blob)[:5])
+        check(f"{p['view']['pillars']}: 전체 한자 0건", not _has_hanja(blob), _has_hanja(blob)[:5])
         bad = [w for w in FORBIDDEN_TERMS if w in blob] + [w for w in FORBIDDEN_FINAL_WORDS if w in blob]
-        check(f"{p['view']['sig']}: 전체 명리 용어·단정 표현 0건", not bad, bad[:5])
-        check(f"{p['view']['sig']}: None/undefined 0건", "None" not in blob and "undefined" not in blob)
+        check(f"{p['view']['pillars']}: 전체 명리 용어·단정 표현 0건", not bad, bad[:5])
+        check(f"{p['view']['pillars']}: None/undefined 0건", "None" not in blob and "undefined" not in blob)
         longest = 0
         def _walk(o):
             nonlocal longest
@@ -193,7 +193,7 @@ def main():
             elif isinstance(o, str):
                 longest = max(longest, len(o))
         _walk(d)
-        check(f"{p['view']['sig']}: 모든 문장 220자 이내", longest <= 220, longest)
+        check(f"{p['view']['pillars']}: 모든 문장 220자 이내", longest <= 220, longest)
 
     # 6) 명식별 상이 — 본문·대화·한 장 모두 5/5
     for cid in CARD_ORDER:

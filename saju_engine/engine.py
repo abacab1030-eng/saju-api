@@ -2,7 +2,7 @@
 """사주 계산 엔진 v0.3 공개 API — `calculate(input_dict)` → 계산 근거표(영수증) JSON(dict).
 
 v0.1 객관 확정층(만세력 천문·표준시·서머타임·진태양시·지장간·궁통보감 120조후 표), v0.2-core 명세 §4-1의
-객관 원국 연결 계산기(climate 단순 덧셈 보정·root_map·flow_relations·cycle_balance·element_flags·stats_schema),
+객관 원국 연결 계산기(climate 단순 덧셈 보정·root_map·flow_relations·cycle_balance·element_flags·stats_schema — v0.5.5.5부터 chart_signature 폐지),
 v0.2-core-r2 보정 4건(10대운 확장·해외 출생지 직접 입력·진태양시 기본 유지 확인·예외 플래그 해석 주의 메모)을
 그대로 유지하고, v0.3에서 타이밍 궁합 모듈(pair_timing.py)·무료 웹 UI 시안(web/)·Firestore 규칙 초안을 더한다.
 """
@@ -40,7 +40,7 @@ SOURCES = {
     "korean_time": "한국 표준시 변경 4회·서머타임 12회 — 국가기록원·KISTI·IANA tzdb Asia/Seoul 전사(3-daeun-curve §3). 1954-03-21 법령/IANA 불일치와 1950 종료일 표기 차이는 후보 병기",
     "equation_of_time": "NOAA/Spencer 근사식 (±약 30초). 기본 옵션 미적용(경도 보정만 진태양시), options.equation_of_time=true로 비교 가능",
     "external_ephemeris": "사용하지 않음 — 절기·음력 모두 내장 데이터(1900~2100 절기, 1000~2050 음력). 범위 밖 입력은 추정하지 않고 입력 오류로 거부",
-    "v02_core_spec": "0-wonkuk-gyeol-v02-spec.md §4-1 (2026-12-22) — climate 단순 덧셈 보정, root_map, flow_relations, cycle_balance, element_flags, stats_schema(chart_signature·ox_feedback_slot). 검증 전 사람말 패턴 6종·가치 판정·대운 자동 길신화는 코드화 보류",
+    "v02_core_spec": "0-wonkuk-gyeol-v02-spec.md §4-1 (2026-12-22) — climate 단순 덧셈 보정, root_map, flow_relations, cycle_balance, element_flags, stats_schema(ox_feedback_slot·stats_schema 항목만) — chart_signature는 v0.5.5.5에서 폐지. 검증 전 사람말 패턴 6종·가치 판정·대운 자동 길신화는 코드화 보류",
     "r2_overseas_input": "v0.2-core-r2 해외 출생 직접 입력 — utc_offset_minutes·dst_minutes·longitude_deg·latitude_deg·timezone(IANA). timezone은 표준 라이브러리 zoneinfo(시스템 tzdata) 사용, 미설치/미사용 환경은 명시 오프셋으로 fallback. 절기·음력·EoT 계산은 기존 내장 데이터 그대로",
     "r2_daeun": "v0.2-core-r2 대운 기본 10대운(약 100세) — v0.2-core 8대운(약 80세)에서 확장. 1~8대운 값은 불변(회귀 테스트 tests/golden_v02_core_daeun8.json 대조)",
     "r2_flag_caution": "NO_WEALTH_TOTAL(원국 재성 0개)을 '재물 부족'으로, LIGHT_ROOT_ONLY(輕根)를 '현실 주도권 약함'으로 직결하지 않는다 — element_flags/root_map interpretation_notes·ruleset에 보존",
@@ -240,7 +240,7 @@ def calculate(data: dict) -> dict:
                 "flow_relations": "flow_relations — 8글자(3주 6글자) 간 生·泄·克·制 방향성 그래프 JSON",
                 "cycle_balance": "cycle_balance — 인성→일간→식상→재성→관성 순환의 단절 지점·과다/결핍 쏠림 좌표",
                 "element_flags": "element_flags — 겉/속 오행·십성 결핍·과다 플래그(NO_OFFICIAL_SURFACE·NO_SEAL_SURFACE·NO_ROOT·WEALTH_EXCESS 등)",
-                "stats_schema": "stats_schema — 익명 chart_signature(결정론적 해시, 생년월일 평문·PII 미포함) + ox_feedback_slot(빈 슬롯)",
+                "stats_schema": "stats_schema — ox_feedback_slot(빈 슬롯)만. v0.5.5.5부터 결정론적 chart_signature(가명 해시)는 생성·전송·저장하지 않음",
                 "hold_not_coded": "검증 전 사람말 패턴 6종 단정 문장, 가치 판정·희망회로 문장, 대운 자동 길신화 — 검증 전까지 코드화 보류",
             },
             "notes_r2_corrections": {

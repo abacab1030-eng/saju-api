@@ -83,13 +83,13 @@ def main():
         idc = d["cards"]["identity"]
         year_branch = p["view"]["pillars"][0][1]
         z = next(x for x in ZODIAC if x["branch"] == year_branch)
-        check(f"{p['view']['sig']}: 띠 == 엔진 년지({year_branch}) · 3D 피규어 경로",
+        check(f"{p['view']['pillars']}: 띠 == 엔진 년지({year_branch}) · 3D 피규어 경로",
               idc["zodiac"]["key"] == z["key"] and idc["zodiac"]["name"] == z["name"] and idc["zodiac"]["img"] == z["img"]
               and idc["zodiac"]["img"].endswith(".webp"), (idc["zodiac"], z))
-        check(f"{p['view']['sig']}: 별명 == 현대방 분류 별명 · 한마디 정의",
+        check(f"{p['view']['pillars']}: 별명 == 현대방 분류 별명 · 한마디 정의",
               idc["nickname"] == p["view"]["modern"]["climate"]["alias"] and len(idc["one_line"]) > 12 and "같은 사람" in idc["one_line"],
               idc["one_line"])
-        check(f"{p['view']['sig']}: 계절 배경 16:9 경로",
+        check(f"{p['view']['pillars']}: 계절 배경 16:9 경로",
               idc["season"]["id"] in ("spring", "summer", "autumn", "winter") and idc["season"]["img"] == "assets/seasons/%s.webp" % idc["season"]["id"])
 
     # 2) 성격: 겉모습 vs 속마음 패널
@@ -144,15 +144,15 @@ def main():
     # 금지어·한자·단정·None
     for p, d in zip(payloads, deeps):
         blob = json.dumps(d, ensure_ascii=False)
-        check(f"{p['view']['sig']}: 현대방 8카드 한자 0건", not _has_hanja(blob), _has_hanja(blob)[:6])
+        check(f"{p['view']['pillars']}: 현대방 8카드 한자 0건", not _has_hanja(blob), _has_hanja(blob)[:6])
         bad = [w for w in FORBIDDEN_TERMS if w in blob]
-        check(f"{p['view']['sig']}: 명리 용어 0건({len(FORBIDDEN_TERMS)}개)", not bad, bad[:5])
+        check(f"{p['view']['pillars']}: 명리 용어 0건({len(FORBIDDEN_TERMS)}개)", not bad, bad[:5])
         badf = [w for w in FORBIDDEN_FINAL_WORDS if w in blob]
-        check(f"{p['view']['sig']}: 단정 표현 0건", not badf, badf[:4])
-        check(f"{p['view']['sig']}: None/undefined 0건", "None" not in blob and "undefined" not in blob)
+        check(f"{p['view']['pillars']}: 단정 표현 0건", not badf, badf[:4])
+        check(f"{p['view']['pillars']}: None/undefined 0건", "None" not in blob and "undefined" not in blob)
         strings = _all_strings(d["cards"])
         long_ok = all(len(s) <= 220 for s in strings)
-        check(f"{p['view']['sig']}: 문장 길이 220자 이내", long_ok, max(strings, key=len)[:80] if not long_ok else "")
+        check(f"{p['view']['pillars']}: 문장 길이 220자 이내", long_ok, max(strings, key=len)[:80] if not long_ok else "")
 
     # 결정론 + 다른 명식이면 문구가 달라진다(3명식 이상, 8카드 전부)
     p_again = build_chart_payload(dict(CHARTS[1]))

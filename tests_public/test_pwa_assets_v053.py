@@ -77,8 +77,8 @@ def main():
           and png_size(WEB / "assets" / "apple-touch-icon.png") == (180, 180),
           (png_size(WEB / "assets" / "icon-192.png"), png_size(WEB / "assets" / "icon-512.png"), png_size(WEB / "assets" / "apple-touch-icon.png")))
     assets_total = sum(p.stat().st_size for p in (WEB / "assets").rglob("*") if p.is_file())
-    check("에셋 전체 4.2MB 이하(원본 17.6MB 대비 76%+ 감축 · 12지 루프 1.4MB + 히어로 2종 + 12별자리 + 날씨 풍경 9종 포함)", assets_total <= int(4.2 * 1024 * 1024), assets_total)
-    check("전체 웹 폴더 5.2MB 이하(루프 영상·히어로·별자리·풍경 포함)", sum(p.stat().st_size for p in WEB.rglob("*") if p.is_file()) <= int(5.2 * 1024 * 1024), sum(p.stat().st_size for p in WEB.rglob("*") if p.is_file()))
+    check("에셋 전체 5.6MB 이하(원본 17.6MB 대비 68%+ 감축 · 12지 루프 1.4MB + 히어로 2종 + 12별자리 webp·MP4 + 날씨 풍경 9종 포함)", assets_total <= int(5.6 * 1024 * 1024), assets_total)
+    check("전체 웹 폴더 6.8MB 이하(루프 영상·히어로·별자리 MP4·풍경 포함)", sum(p.stat().st_size for p in WEB.rglob("*") if p.is_file()) <= int(6.8 * 1024 * 1024), sum(p.stat().st_size for p in WEB.rglob("*") if p.is_file()))
 
     # 3) manifest
     mf = json.loads((WEB / "manifest.json").read_text(encoding="utf-8"))
@@ -91,8 +91,8 @@ def main():
 
     # 4) sw.js
     sw = (WEB / "sw.js").read_text(encoding="utf-8")
-    check("sw.js: 캐시 이름 v0.5.5.1 · install/activate/fetch 핸들러",
-          'CACHE = "saju-weather-v0.5.5.1"' in sw and 'addEventListener("install"' in sw and 'addEventListener("activate"' in sw and 'addEventListener("fetch"' in sw)
+    check("sw.js: 캐시 이름 v0.5.5.5 · install/activate/fetch 핸들러",
+          'CACHE = "saju-weather-v0.5.5.5"' in sw and 'addEventListener("install"' in sw and 'addEventListener("activate"' in sw and 'addEventListener("fetch"' in sw)
     m = re.search(r"var PRECACHE = (\[.*?\]);", sw, re.S)
     pre = json.loads(m.group(1)) if m else []
     pre_missing = [e for e in pre if not (WEB / (e.lstrip("./") or "index.html")).is_file()]

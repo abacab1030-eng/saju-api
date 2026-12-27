@@ -349,7 +349,6 @@ def _person_summary(r: dict) -> dict:
     return {
         "pillars": [p[k]["ganzhi"] if p.get(k) else None for k in ("year", "month", "day", "hour")],
         "pillar_mode": p.get("mode"),
-        "chart_signature": r["stats_schema"]["chart_signature"]["code"],
         "climate_label": f"{c['temp_label']}·{c['hum_label']}",
         "temp_score": c["temp_score"], "hum_score": c["hum_score"],
         "temp_label": c["temp_label"], "hum_label": c["hum_label"],

@@ -42,7 +42,7 @@ def main():
     titles = " ".join(s["title"] for s in e0["sections"])
     for kw in ("조후용신", "지장간", "억부", "격국", "십성", "대운", "절기 월운", "세운"):
         check(f"섹션 제목에 '{kw}' 포함", kw in titles, titles)
-    for sig, e in zip([p["view"]["sig"] for p in payloads], essays):
+    for sig, e in zip([p["view"]["pillars"] for p in payloads], essays):
         for s in e["sections"]:
             ok = (isinstance(s["paragraphs"], list) and len(s["paragraphs"]) >= 2
                   and all(isinstance(x, str) and len(x) >= 25 for x in s["paragraphs"]))

@@ -75,9 +75,9 @@ python3 -S tests_public/test_pwa_assets_v053.py
 ## 개인정보
 
 - 생년월일시는 계산 후 **저장하지 않습니다**.
-- 직접 제출한 **O/X 익명 통계만** Firestore `saju_feedback`에 저장되며(설정을 켠 경우), 문서 필드는 `sig`, `engine_version`, `has_boundary`, `climate_label`, `user_ox`, `created_at` **6개뿐**입니다. 설정이 비어 있으면 아무것도 전송하지 않습니다.
-- `sig`(`SJC-` + 16 hex)는 **원국 간지 4주·성별·시각 유무만** SHA-256 에 넣은 코드입니다. 생년월일 평문은 들어가지 않지만, 가능한 八字 조합이 60⁴×4 ≈ 5천만 가지뿐이라 전수 대입으로 八字(간지)까지 좁힐 수 있는 **가명 코드**입니다. 자세한 점검은 `CHECK_REPORT_v0.5.1.md` 참고.
-- `web/firestore.rules`는 비로그인 `create`(스키마 검증 통과분만) 외 `read`는 `isAdmin()`만, `update`·`delete`는 전면 차단입니다.
+- 직접 제출한 **O/X 익명 통계만** Firestore `saju_feedback`에 저장되며(설정을 켠 경우), 문서 필드는 `engine_version`, `has_boundary`, `climate_label`, `user_ox`, `created_at` **5개뿐**입니다. 설정이 비어 있으면 아무것도 전송하지 않습니다.
+- **v0.5.5.5 — 결정론적 `sig` 폐지**: 이전 버전의 `sig`(`SJC-` + 16 hex, 원국 간지 4주·성별·시각 유무를 SHA-256으로 묶은 코드)는 가능한 八字 조합이 작아(약 5천만 가지) 전수 대입으로 원국 간지까지 좁힐 수 있는 **가명 코드**였고 "익명·저장하지 않아요" 약속과 충돌해 **생성·전송·저장을 중단**했습니다. API 응답(`view.sig`, `receipt.stats_schema.chart_signature`, `pair-timing`의 `chart_signature`)에도 더 이상 코드가 없습니다. 통계 집계는 `climate_label`·`user_ox`·`has_boundary`·`engine_version`만으로 충분합니다(관리자 화면 `aggregateDocs`가 쓰는 값).
+- `saju_feedback` 규칙은 Firebase 콘솔에서 관리합니다(비로그인 `create`는 허용 키 5개만, `read`는 관리자만, `update`·`delete`는 차단). **이 공개 패키지에는 `firestore.rules` 파일이 포함되어 있지 않으므로** 배포 시 콘솔 규칙이 이와 같이 걸려 있는지 반드시 확인해야 합니다. 규칙이 없거나 열려 있으면 `saju_feedback` 문서를 누구나 읽을 수 있습니다.
 
 ## 이 공개 패키지에 없는 것
 

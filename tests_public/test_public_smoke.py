@@ -27,7 +27,6 @@ CASES = [
         "name": "경계 샘플(1985-03-15 00:25 F Seoul)",
         "input": {"birth_date": "1985-03-15", "birth_time": "00:25", "gender": "F", "location": "Seoul"},
         "pillars": ["乙丑", "己卯", "壬子", "壬子"],
-        "sig": "SJC-53E81A95CFB0B273",
         "climateLabel": "極寒·過濕",
         "cell": "壬卯",
         "has_boundary": True,
@@ -37,7 +36,6 @@ CASES = [
         "name": "일반 샘플(1992-07-14 14:20 M Seoul)",
         "input": {"birth_date": "1992-07-14", "birth_time": "14:20", "gender": "M", "location": "Seoul"},
         "pillars": ["壬申", "丁未", "辛卯", "乙未"],
-        "sig": "SJC-7E65122350F7FC37",
         "climateLabel": "燥熱·過燥",
         "cell": "辛未",
         "has_boundary": False,
@@ -45,7 +43,7 @@ CASES = [
     },
 ]
 
-ALLOWED_KEYS = ["climate_label", "created_at", "engine_version", "has_boundary", "sig", "user_ox"]  # web/firestore.rules 허용 키 6개
+ALLOWED_KEYS = ["climate_label", "created_at", "engine_version", "has_boundary", "user_ox"]  # v0.5.5.5 — sig 제거, 저장 허용 키 5개
 
 
 def main():
@@ -65,7 +63,7 @@ def main():
         check(case["name"] + " ok=True · engine_version v0.3", p.get("ok") is True and p.get("engine_version") == "v0.3", p.get("engine_version"))
         check(case["name"] + " 원국 4주", v["pillars"] == case["pillars"], v["pillars"])
         check(case["name"] + " 기후 라벨·120조후 칸", v["climateLabel"] == case["climateLabel"] and v["cell"] == case["cell"], (v["climateLabel"], v["cell"]))
-        check(case["name"] + " 영수증 시그니처 SJC-", v["sig"] == case["sig"], v["sig"])
+        check(case["name"] + " 결정론적 sig 제거 — view에 sig 없음", "sig" not in v, list(v.keys())[-6:])
         check(case["name"] + " 경도보정 · 경계 플래그", abs(float(v["trueSolar"]["corr"]) - case["corr"]) < 1e-9 and (("LATE_JASI_BOUNDARY" in v["flags"]) is case["has_boundary"]), (v["trueSolar"]["corr"], v["flags"]))
         check(case["name"] + " 10대운 · 세운 10개", len(v["daeuns"]) == 10 and len(v["seuns"]) == 10, (len(v["daeuns"]), len(v["seuns"])))
 
@@ -85,8 +83,10 @@ def main():
         p2 = build_chart_payload(dict(case["input"]))
         check(case["name"] + " 결정론(동일 입력 2회 동일)", json.dumps(p, sort_keys=True, ensure_ascii=False) == json.dumps(p2, sort_keys=True, ensure_ascii=False))
 
-        # 익명 시그니처 형식 (O/X 저장 문서의 sig 필드와 같은 형식)
-        check(case["name"] + " 익명 시그니처 형식 SJC- + 16 hex", re.match(r"^SJC-[0-9A-F]{16}$", v["sig"]) is not None, v["sig"])
+        # v0.5.5.5 — 결정론적 가명 해시(sig·chart_signature) 생성 중단: 응답 전체 어디에도 코드가 없어야 한다
+        blob = json.dumps(p, ensure_ascii=False)
+        check(case["name"] + " 응답 전체에 SJC- 코드 0건 · chart_signature 값 없음",
+              "SJC-" not in blob and (p["receipt"]["stats_schema"].get("chart_signature") is None), p["receipt"]["stats_schema"].get("chart_signature"))
         check(case["name"] + " 비명리 필드(이름 등) 거부", _rejects_name(case["input"]))
 
     # v0.5 — 시각 미상(3주) 입력에서도 오류·None 없이 풀이가 생성된다

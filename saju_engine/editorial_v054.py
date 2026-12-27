@@ -466,10 +466,10 @@ def build_editorial(receipt, modern, cards, T):
         "name": a["name"],
         "nickname": idc["nickname"],
         "one_line": "%s%s %s이 무기인 사람" % (a["strengths"][0], _gwa(a["strengths"][0]), a["strengths"][1]),
-        "symbol_line": "%s · %s · %s %s" % (
+        # v0.5.5.5 — 띠(출생 연도)와 날씨 유형(사주 여덟 글자의 온도·습도)은 별개 축이므로 한 줄에 섞지 않는다.
+        "symbol_line": "%s · %s — 사주 여덟 글자의 온도·습도" % (
             cls.get("temperature_level_label") or T["TEMP_LEVEL_LABEL"][tl],
-            cls.get("humidity_level_label") or T["HUM_LEVEL_LABEL"][hl],
-            z.get("saju_year"), z.get("name")),
+            cls.get("humidity_level_label") or T["HUM_LEVEL_LABEL"][hl]),
         "year_label": z.get("year_label") or ("%s년생" % z.get("saju_year")),
         "zodiac": {"key": z["key"], "name": z["name"], "animal": z["animal"], "img": z["img"], "loop": "assets/zodiac/loop/%s.mp4" % z["key"], "poster": z["img"]},
         "strengths": list(a["strengths"]),
@@ -531,7 +531,7 @@ def build_chat(receipt, modern, cards, tal, T):
     born_season = T["BORN_SEASON"].get(receipt["pillars"]["month"].get("branch_season") or "", "계절")
     animal = tal["zodiac"]["animal"]
     char_name = "%s 수호신" % animal
-    greeting = "안녕하세요, 저는 네 부적 카드에 사는 %s 수호신이에요. 궁금한 걸 아래 질문에서 골라 보세요. 네 여덟 글자에서 읽은 걸로 제가 직접 답해 드릴게요." % animal
+    greeting = "안녕하세요, 저는 네 부적 카드에 사는 %s 수호신이에요. 궁금한 걸 아래 질문에서 골라 보세요. 답은 모두 네 여덟 글자 계산 결과로 미리 만든 거예요." % animal
     need_key = _love_need_key(groups)
     h1_tone = dec["h1"].get("tone", "calm")
     h2_tone = dec["h2"].get("tone", "calm")
@@ -627,7 +627,7 @@ def build_chat(receipt, modern, cards, tal, T):
         "greeting": greeting,
         "chips": [{"id": cid, "label": lab} for cid, lab in CHAT_CHIPS],
         "answers": answers,
-        "free_note": "AI 자유 질문은 곧 오픈해요. 지금은 위 질문 8개로 바로 답해 드릴게요.",
+        "free_note": "지금 보이는 답은 AI가 새로 만드는 말이 아니라 이 사주 계산 결과로 미리 만든 8개 답이에요. AI 자유 질문은 곧 오픈해요.",
     }
 
 

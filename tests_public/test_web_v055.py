@@ -105,9 +105,10 @@ def main():
     why = m.group(1) if m else ""
     check("왜 '사주날씨'인가? 비교 카드 존재(입력 화면 details 접힘·요약 줄)",
           bool(m) and "왜 '사주날씨'인가?" in why and "why-sum" in why and "눌러서 펼치기" in why)
-    check("3줄 비교 행 + 흔한 서비스 vs 사주날씨 문구",
-          why.count('class="why-row"') == 3 and "겁주기" in why and "모호한 복붙 문장" in why
-          and "사주날씨 독자 분석법 — 태어난 계절과 온도·습도 균형" in why and "10년 흐름을 날씨처럼 이어 보기" in why)
+    check("결과 예시 1장 구성(비교표·비하 문구 0) — why-example + 날씨 유형·온도/습도 축·강점/조심",
+          why.count('class="why-example"') == 1 and "결과 예시" in why and "한낮 햇살형" in why
+          and "we-axis" in why and "we-chip ok" in why and "we-chip warn" in why
+          and not any(w in why for w in ("겁주기", "복붙", "독자 분석법", "흔한 사주 서비스", "why-row")))
     check("비교 카드 안에 내부 분석 키워드 0건", not [w for w in BANNED if w in why], [w for w in BANNED if w in why])
 
     # 3) 내부 분석 키워드 — 공개 정적 웹 HTML/JS/JSON/SVG 전수 0건
@@ -137,9 +138,9 @@ def main():
             bad.append((k, len(b), b[4:8]))
     check("12지 루프 영상 12종 존재 · H.264/MP4(ftyp) · 각 30~200KB", not missing and not bad, (missing, bad))
     check("루프 영상 12종 합계 1.5MB 이하", 0 < sum(sizes.values()) <= int(1.5 * 1024 * 1024), sum(sizes.values()))
-    check("index.html: 루프 영상 muted loop playsinline autoplay · poster · reduced-motion 대체",
+    check("index.html: 루프 영상 muted loop playsinline autoplay · poster · 정지 일러스트 병존(v0.5.5.2: reduced-motion 에서도 항상 생성)",
           'class="tal-loop"' in html and 'muted loop playsinline autoplay preload="auto"' in html and "poster=" in html
-          and "!reduced ? '<video" in html and "tal-still" in html)
+          and "(frontVid ? '<video" in html and "tal-still" in html)
 
     # 5) 3D 회전 양면 부적 카드 — 별자리 뒷면
     check("별자리 뒷면 마크업(v0.5.5.1: 별빛·성운·3D 신화 일러스트·기호 배지·이름·핵심 1줄)",
@@ -148,9 +149,9 @@ def main():
           ("aquarius", "pisces", "aries", "taurus", "gemini", "cancer", "leo", "virgo", "libra", "scorpio", "sagittarius", "capricorn")))
     check("카드 터치 타깃: role=button · tabindex=0 · min(300px,84vw) · 44px 이상",
           bool(re.search(r'id="talCard"[^>]*role="button"[^>]*tabindex="0"', html)) and "width:min(300px, 84vw)" in html)
-    check("별빛 연결 모션 CSS(tal-draw·tal-twinkle·tal-glyph-float) + reduced-motion 정지",
+    check("별빛 연결 모션 CSS(tal-draw·tal-twinkle·tal-glyph-float) · v0.5.5.2 reduced-motion 차단 블록 없음",
           "tal-draw" in html and "tal-twinkle" in html and "tal-glyph-float" in html
-          and ".tal-const-svg .cl,.tal-const-svg .cs,.tal-glyph,.tal-stars::before{animation:none !important;}" in html)
+          and "@media (prefers-reduced-motion" not in html)
     check("부적 카드 아래 요약 패널(무기·조심·지금·원소·수호 번호)",
           'class="tal-meta"' in html and "'<dt>무기</dt><dd>'" in html and "'<dt>조심</dt><dd>'" in html and "'<dt>지금</dt><dd>'" in html and 'class="tal-seal"' in html)
 
@@ -173,8 +174,8 @@ def main():
 
     # 8) SW · manifest
     sw = (WEB / "sw.js").read_text(encoding="utf-8")
-    check("sw.js 캐시 saju-weather-v0.5.5.1 · 루프 영상 12종 PRECACHE 포함",
-          'var CACHE = "saju-weather-v0.5.5.1";' in sw and all(f'./assets/zodiac/loop/{k}.mp4' in sw for k in ZODIAC_KEYS))
+    check("sw.js 캐시 saju-weather-v0.5.5.5 · 루프 영상 12종 PRECACHE 포함",
+          'var CACHE = "saju-weather-v0.5.5.5";' in sw and all(f'./assets/zodiac/loop/{k}.mp4' in sw for k in ZODIAC_KEYS))
     check("sw.js: 옛 캐시(v0.5.4.1) 미사용", "v0.5.4.1" not in sw)
 
     # 9) 버전 표기

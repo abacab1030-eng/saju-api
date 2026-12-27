@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <meta name="robots" content="noindex">
-<meta name="description" content="사주날씨 v0.5.1 웹 — 관리자용 O/X 익명 통계 집계 화면 (saju_feedback)">
+<meta name="description" content="사주날씨 관리자용 O/X 익명 통계 집계 화면 (saju_feedback) — 주소를 아는 사람은 열 수 있고, 실제 보호는 Firebase 인증·Firestore 규칙이 담당합니다.">
 <title>사주날씨 — 관리자 O/X 통계</title>
 <link rel="icon" type="image/svg+xml" href="./favicon.svg">
 <script>
@@ -185,7 +185,7 @@ footer{max-width:960px; margin:0 auto; padding:0 14px 28px; font-size:12px; colo
 <main>
   <section class="card" id="authCard" hidden>
     <h2>관리자 로그인 <span class="hint">Google 계정 · firestore.rules isAdmin()</span></h2>
-    <p class="note" style="margin:0 0 10px"><code>firestore.rules</code>의 <code>adminEmail()</code>에 등록된 관리자 Google 계정으로만 <code>saju_feedback</code>을 읽을 수 있습니다. 로그인한 이메일은 화면에 표시·저장하지 않습니다.</p>
+    <p class="note" style="margin:0 0 10px"><strong>이 화면은 주소만 알면 누구나 열 수 있습니다.</strong> 실제 보호는 Firebase 콘솔의 <code>saju_feedback</code> 규칙(<code>isAdmin()</code>·<code>adminEmail()</code>)이 합니다 — 규칙이 없거나 열려 있으면 로그인한 누구나 문서를 읽을 수 있습니다. 로그인한 이메일은 화면에 표시·저장하지 않습니다.</p>
     <div class="row">
       <button type="button" class="btn" id="googleSignInBtn">Google로 로그인</button>
       <button type="button" class="btn ghost" id="signOutBtn" hidden>로그아웃</button>
@@ -235,7 +235,7 @@ footer{max-width:960px; margin:0 auto; padding:0 14px 28px; font-size:12px; colo
 
 <footer>
   <p>생년월일시는 계산 후 저장하지 않으며, 직접 제출한 O/X 익명 통계만 보관됩니다</p>
-  <p>사주날씨 v0.5.1 · 관리자용 화면 <code>web/admin.html</code> · <code>web/firestore.rules</code>의 <code>isAdmin()</code> 통과 시에만 <code>saju_feedback</code> 읽기</p>
+  <p>사주날씨 · 관리자용 화면 <code>admin.html</code> · Firebase 콘솔의 <code>saju_feedback</code> 규칙(<code>isAdmin()</code>) 통과 시에만 읽기 · 비로그인 쓰기는 허용 키 5개(engine_version·has_boundary·climate_label·user_ox·created_at)만</p>
 </footer>
 
 <script src="config.js"></script>
@@ -455,7 +455,7 @@ footer{max-width:960px; margin:0 auto; padding:0 14px 28px; font-size:12px; colo
     $("modeBadge").textContent = "Firebase 연결 모드";
     $("modeBadge").className = "badge ok";
     $("modeText").textContent = "FIREBASE_CONFIG가 설정되어 있습니다. 관리자 Google 로그인 후 saju_feedback 집계를 표시합니다.";
-    $("policyModeNote").innerHTML = "현재는 <strong>Firebase 연결 모드</strong>입니다 — 관리자 인증을 통과한 경우에만 firestore.rules의 isAdmin() 조건으로 saju_feedback을 읽습니다.";
+    $("policyModeNote").innerHTML = "현재는 <strong>Firebase 연결 모드</strong>입니다 — 관리자 로그인을 통과해도 Firebase 콘솔의 saju_feedback 규칙(isAdmin())이 없으면 읽을 수 없습니다.";
     $("dashboard").hidden = true;
     $("authCard").hidden = false;
     setAuthStatus("Firebase SDK를 불러오는 중…", "");
