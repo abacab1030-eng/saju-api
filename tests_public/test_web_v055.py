@@ -142,12 +142,12 @@ def main():
           and "!reduced ? '<video" in html and "tal-still" in html)
 
     # 5) 3D 회전 양면 부적 카드 — 별자리 뒷면
-    check("별자리 뒷면 마크업(별빛·연결선 SVG·3D 기호·이름·핵심 1줄)",
-          all(k in html for k in ("tal-stars", "tal-const-svg", "tal-glyph", "tal-const-name", "tal-const-dates", "constellationOf", "CONST_SHAPES")))
+    check("별자리 뒷면 마크업(v0.5.5.1: 별빛·성운·3D 신화 일러스트·기호 배지·이름·핵심 1줄)",
+          all(k in html for k in ("tal-stars", "tal-nebula", "tal-const-art", "tal-glyph-badge", "tal-const-name", "tal-const-dates", "constellationOf")))
     check("별자리 모양 12종 정의", all((k + ": { pts:") in html for k in
           ("aquarius", "pisces", "aries", "taurus", "gemini", "cancer", "leo", "virgo", "libra", "scorpio", "sagittarius", "capricorn")))
     check("카드 터치 타깃: role=button · tabindex=0 · min(300px,84vw) · 44px 이상",
-          'id="talCard" role="button" tabindex="0"' in html and "width:min(300px, 84vw)" in html)
+          bool(re.search(r'id="talCard"[^>]*role="button"[^>]*tabindex="0"', html)) and "width:min(300px, 84vw)" in html)
     check("별빛 연결 모션 CSS(tal-draw·tal-twinkle·tal-glyph-float) + reduced-motion 정지",
           "tal-draw" in html and "tal-twinkle" in html and "tal-glyph-float" in html
           and ".tal-const-svg .cl,.tal-const-svg .cs,.tal-glyph,.tal-stars::before{animation:none !important;}" in html)
@@ -173,12 +173,12 @@ def main():
 
     # 8) SW · manifest
     sw = (WEB / "sw.js").read_text(encoding="utf-8")
-    check("sw.js 캐시 saju-weather-v0.5.5 · 루프 영상 12종 PRECACHE 포함",
-          'var CACHE = "saju-weather-v0.5.5";' in sw and all(f'./assets/zodiac/loop/{k}.mp4' in sw for k in ZODIAC_KEYS))
+    check("sw.js 캐시 saju-weather-v0.5.5.1 · 루프 영상 12종 PRECACHE 포함",
+          'var CACHE = "saju-weather-v0.5.5.1";' in sw and all(f'./assets/zodiac/loop/{k}.mp4' in sw for k in ZODIAC_KEYS))
     check("sw.js: 옛 캐시(v0.5.4.1) 미사용", "v0.5.4.1" not in sw)
 
     # 9) 버전 표기
-    check("index.html 버전 표기 v0.5.5(훅·주석)", 'window.__sajuV054 = { version: "0.5.5"' in html and 'window.__sajuV055' in html and "사주날씨 v0.5.5" in html)
+    check("index.html 버전 표기 v0.5.5.1(훅·주석)", 'window.__sajuV054 = { version: "0.5.5.1"' in html and 'window.__sajuV055' in html and 'window.__sajuV0551' in html)
 
     print("\n%d/%d passed" % (passed, total))
     return 0 if passed == total else 1

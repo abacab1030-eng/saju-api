@@ -19,7 +19,7 @@ from .daeun import daeun_at
 from .pair_timing import temp_shift_for_year
 from .weather_text import ALIASES, ALIAS_ORDER, LIFE_CARD_ORDER
 
-MODULE_VERSION = "v0.5.5"
+MODULE_VERSION = "v0.5.5.1"
 REFERENCE_DATE = date(2026, 12, 26)
 TARGET_YEAR = 2027
 

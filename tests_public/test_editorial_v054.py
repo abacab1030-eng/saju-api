@@ -93,7 +93,7 @@ def main():
     deeps = [p["modern_deep"] for p in payloads]
     d0 = deeps[0]
 
-    check("모듈 버전 v0.5.5", MODULE_VERSION == "v0.5.5" and all(d["module_version"] == "v0.5.5" for d in deeps))
+    check("모듈 버전 v0.5.5.1", MODULE_VERSION == "v0.5.5.1" and all(d["module_version"] == "v0.5.5.1" for d in deeps))
 
     # 1) 매거진 본문 — 8주제 · 2~3문단 · 문단당 2~3문장
     for p, d in zip(payloads, deeps):

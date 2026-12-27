@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""사주날씨 v0.5.2 — 두 사람 궁합 화면(관계 모드 3탭 · 4영역 막대 · 역지사지 · 충돌/화해 · 5년 타임라인).
+"""사주날씨 v0.5.5.1 — 두 사람 궁합 화면(관계 모드 4탭 · 4영역 막대 · 인연 서사 · 역지사지 · 충돌/화해 · 5년 인연의 파도).
 
 v0.5.1의 `pair_cards`(핵심 카드 4종)는 그대로 두고, 그 위에 화면용 계산 블록을 **같은 계산 영수증**에서
 파생한다. 새 입력·새 추정은 없다.
@@ -32,10 +32,12 @@ from .pair_timing import relation_of
 from .weather_text import ALIASES, PAIR_NOTE_2027, PAIR_YEAR_FOCUS
 
 CHEM_VERSION = "0.5.2"
-MODE_ORDER = ("couple", "friend", "family")
-MODE_LABEL = {"couple": "연인·부부", "friend": "친구·동료", "family": "가족"}
+STORY_VERSION = "v0.5.5.1"
+MODE_ORDER = ("couple", "work", "friend", "family")
+MODE_LABEL = {"couple": "연인·결혼", "work": "동업·일", "friend": "친구·동료", "family": "가족"}
 MODE_TAGLINE = {
-    "couple": "가까운 사이일수록 날씨의 결이 또렷하게 보여요.",
+    "couple": "한 지붕 아래에서 날씨의 결을 맞춰 가는 사이예요.",
+    "work": "한 판에서 성과를 나눠 이뤄야 하는 사이의 날씨 차이를 봐요.",
     "friend": "같이 오래 어울릴수록 보이는 결이에요.",
     "family": "한솥밥 먹는 사이의 날씨 차이를 나란히 봐요.",
 }
@@ -72,6 +74,28 @@ AREA_LINES = {
             "high": {"scene": "기분이 좋을 때도 힘들 때도 서로에게 먼저 말하게 돼요.", "advice": "서운함이 쌓이기 전에 오늘의 기분을 한 줄씩 나눠 보세요."},
             "mid": {"scene": "감정 표현의 크기가 달라 한쪽은 차갑다고 느낄 수 있어요.", "advice": "고맙고 반가운 마음은 평소에 한 번 더 말해 보세요."},
             "low": {"scene": "마음이 상해도 겉으로 잘 드러나지 않아 오해가 생겨요.", "advice": "다투기보다 먼저 '나 지금 조금 속상해'라고 꺼내 보세요."},
+        },
+    },
+    "work": {
+        "talk": {
+            "high": {"scene": "회의가 길어져도 말이 엇갈리지 않고 결론이 빨리 잡혀요.", "advice": "결론이 나면 담당과 마감을 그 자리에서 적어 두세요."},
+            "mid": {"scene": "같은 업무를 두고 표현이 달라 설명을 한 번 더 해야 해요.", "advice": "회의록에 합의한 것만 세 줄로 남기고 확인해 보세요."},
+            "low": {"scene": "지시와 해석이 달라 일이 두 갈래로 벌어지기 쉬워요.", "advice": "구두 대신 글로 확인하고 시작해 보세요."},
+        },
+        "pace": {
+            "high": {"scene": "업무 속도가 비슷해 마감이 겹쳐도 서로를 기다려 줄 수 있어요.", "advice": "큰 일정은 먼저 하나만 끝내고 다음을 잡으세요."},
+            "mid": {"scene": "한 사람이 끌고 다른 사람이 받치는 식으로 속도를 맞춰요.", "advice": "역할을 바꿔 가며 한 번씩 맡아 보세요."},
+            "low": {"scene": "빠른 사람과 꼼꼼한 사람이 부딪히면 마감이 밀려요.", "advice": "마감일과 검토일을 따로 정해 두세요."},
+        },
+        "reality": {
+            "high": {"scene": "투자와 지출의 기준이 비슷해 큰 결정에서 말이 잘 맞아요.", "advice": "수익과 비용을 월별로 함께 확인해 보세요."},
+            "mid": {"scene": "쓰는 기준과 아끼는 기준이 달라 역할을 나눠야 해요.", "advice": "돈 관리 담당과 결정 권한을 문서로 정해 두세요."},
+            "low": {"scene": "한 사람은 벌자, 다른 사람은 아끼자 해서 판이 갈라지기 쉬워요.", "advice": "자금 한도와 지출 승인 규칙을 먼저 정하세요."},
+        },
+        "emotion": {
+            "high": {"scene": "잘 풀릴 때도 위기일 때도 서로의 기를 잘 띄워 줘요.", "advice": "성과가 나면 공을 나눠 말로 인정해 보세요."},
+            "mid": {"scene": "실수했을 때 감정 표현이 달라 서운함이 남기 쉬워요.", "advice": "피드백은 일이 끝난 뒤 한 가지씩만 말해 보세요."},
+            "low": {"scene": "불만을 참다 한꺼번에 터뜨리면 판이 흔들려요.", "advice": "걸리는 점은 그날 그 자리에서 한 줄로 말해 보세요."},
         },
     },
     "friend": {
@@ -137,14 +161,96 @@ PERSPECTIVE_TEMPLATE = {"a_to_b": "A가 보는 B는 {seen}이에요.", "b_to_a":
 
 CONFLICT_FRAME = {
     "couple": "약속이 어긋난 저녁, A는 {ra}고 B는 {rb}기 쉬워요. 그 순간 먼저 서운해지기 쉬워요.",
+    "work": "프로젝트가 꼬인 회의실, A는 {ra}고 B는 {rb}기 쉬워요. 그 순간 책임 공방이 먼저 터져요.",
     "friend": "모임 준비를 나누는 자리, A는 {ra}고 B는 {rb}기 쉬워요. 그 순간 먼저 지치기 쉬워요.",
     "family": "명절 준비를 나누는 자리, A는 {ra}고 B는 {rb}기 쉬워요. 그 순간 먼저 목소리가 높아지기 쉬워요.",
 }
 MAKEUP_QUOTE = {
     "couple": "오늘은 내가 서운했어",
+    "work": "일이 틀어지면 탓보다 다시 짚자",
     "friend": "나 그때 조금 아쉬웠어",
     "family": "그 이야기는 나중에 천천히 하자",
 }
+
+# ---------------------------------------------------------------- v0.5.5.1 관계 서사(모드별 전용)
+# 자리표시자: {aliasA} {aliasB} {gwa_aliasA} {giveA} {gwa_giveA} {giveB} {iga_giveB}
+#   {needA} {needB} {eul_needA} {eul_needB} {reactA} {reactB} {seenA} {seenB}
+#   {quote} {calm_do} {calm_hold} {josa_hold}
+MODE_STORY = {
+    "couple": {
+        "headline": "한 지붕에서 날씨를 맞추는 두 사람 — {aliasA}{gwa_aliasA} {aliasB}",
+        "first": "첫 끌림은 서로 다른 온기에서 왔어요. A의 '{giveA}'{gwa_giveA} B의 '{giveB}'{iga_giveB} 서로의 빈 곳을 메우니, 처음엔 그 다른 결이 신기해서 자꾸 곁을 기웃거리게 돼요.",
+        "first_hint": "서로의 빈 그릇을 채우는 사이라는 신호예요.",
+        "blade": "다투는 장면은 늘 비슷해요. 한 사람이 말을 줄인 날, 다른 한 사람의 마음에 불씨가 붙어요. 그 불씨가 밤새 꺼지지 않고 식탁 위까지 번져요.",
+        "trigger": "방아쇠는 사소한 지연이에요. 약속 시간보다 늦게 온 쪽의 변명이 짧을 때 칼날이 먼저 나와요.",
+        "heart_a": "B의 속마음은 이래요 — B는 '{reactB}는 버릇'이 있어서 겉으로는 {seenB}으로 보여요. 그러나 속으로는 '{needB}'{eul_needB} 기다리며 말없이 오래 참아요.",
+        "heart_b": "A의 속마음은 이래요 — A는 '{reactA}는 버릇'이 있어서 겉으로는 {seenA}으로 보여요. 그러나 속으로는 '{needA}'{eul_needA} 기다리며 말없이 오래 참아요.",
+        "heal": "화해의 공식은 세 수예요. 먼저 숨을 세 번 크게 쉬고, “{quote}” 한마디로 내 마음만 말해요. 그다음 {calm_do}, {calm_hold}{josa_hold} 잠시 쉬어 두면 불씨가 꺼져요.",
+        "heal_steps": ["숨 세 번 — 화가 오르면 그 자리에서 결론을 내리지 않아요.", "한마디 먼저 — “{quote}”처럼 내 마음만 한 문장으로 말해요.", "처방 — {calm_do}, {calm_hold}{josa_hold} 잠시 쉬어 두세요."],
+    },
+    "work": {
+        "headline": "한 판에서 성과를 나누는 동업자 — {aliasA}{gwa_aliasA} {aliasB}",
+        "first": "첫 끌림은 서로의 무기가 겹치지 않는다는 데서 왔어요. A의 '{giveA}'{gwa_giveA} B의 '{giveB}'{iga_giveB} 서로의 빈칸을 막아 주면, 혼자서는 못 열던 판이 열려요. 둘이 손을 맞대면 판이 두 배로 커지는 조합이에요.",
+        "first_hint": "역할이 겹치지 않아 판을 키우기 좋은 동업의 결이에요.",
+        "blade": "일이 꼬인 회의실에서 판이 갈려요. 마감이 밀린 순간 누가 먼저 말을 꺼내느냐에 따라 책임 공방이 터지고, 그날의 회의는 결론 없이 끝나요.",
+        "trigger": "방아쇠는 책임 공방이에요. 마감이 밀린 순간 누가 이걸 놓쳤나를 먼저 말하는 쪽이 나오면 회의실 공기가 얼어붙어요.",
+        "heart_a": "B의 속마음은 이래요 — B는 '{reactB}는 버릇'이 있어서 겉으로는 {seenB}으로 보여요. 그러나 속으로는 '{needB}'{eul_needB} 기다리며, 일이 틀어질 때 혼자 책임을 안고 있어요.",
+        "heart_b": "A의 속마음은 이래요 — A는 '{reactA}는 버릇'이 있어서 겉으로는 {seenA}으로 보여요. 그러나 속으로는 '{needA}'{eul_needA} 기다리며, 일이 틀어질 때 혼자 책임을 안고 있어요.",
+        "heal": "화해의 공식은 세 수예요. 먼저 “{quote}” 한마디로 공방의 칼을 내려놓아요. 그다음 {calm_do}, {calm_hold}{josa_hold} 잠시 쉬어 두고, 잘한 공은 말로 나눠 주세요.",
+        "heal_steps": ["칼 내려놓기 — “{quote}”처럼 일의 탓보다 다음 수를 먼저 말해요.", "역할 다시 긋기 — 담당과 마감을 그 자리에서 글로 적어요.", "처방 — {calm_do}, {calm_hold}{josa_hold} 잠시 쉬어 두세요."],
+    },
+    "friend": {
+        "headline": "오래 곁에 두고 싶은 친구 — {aliasA}{gwa_aliasA} {aliasB}",
+        "first": "첫 끌림은 편하게 어깨를 맞댈 수 있다는 느낌이에요. A의 '{giveA}'{iga_giveA} B의 하루에 웃음을 얹고, B의 '{giveB}'{iga_giveB} A의 지친 등을 받쳐 줘요. 함께 있으면 시간이 빠르게 흐르는 사이예요.",
+        "first_hint": "같이 있을수록 기분이 풀리는 친구의 결이에요.",
+        "blade": "모임 준비를 나누는 자리에서 판이 갈려요. 한 사람이 다 준비했다고 느끼는 순간, 고마움 대신 서운함이 먼저 튀어나와요.",
+        "trigger": "방아쇠는 연락의 빈도예요. 답장이 늦어진 쪽을 앞세워 어느 날부터 말을 줄이면, 오해가 서로를 밀어내요.",
+        "heart_a": "B의 속마음은 이래요 — B는 '{reactB}는 버릇'이 있어서 겉으로는 {seenB}으로 보여요. 그러나 속으로는 '{needB}'{eul_needB} 기다리며, 먼저 연락하지 못해 혼자 서운해해요.",
+        "heart_b": "A의 속마음은 이래요 — A는 '{reactA}는 버릇'이 있어서 겉으로는 {seenA}으로 보여요. 그러나 속으로는 '{needA}'{eul_needA} 기다리며, 먼저 연락하지 못해 혼자 서운해해요.",
+        "heal": "화해의 공식은 세 수예요. 먼저 “{quote}” 한마디를 툭 건네요. 그다음 {calm_do}, {calm_hold}{josa_hold} 잠시 쉬어 두면 금세 예전처럼 어깨가 맞아요.",
+        "heal_steps": ["한마디 툭 — “{quote}”처럼 어색함을 먼저 꺼내요.", "안부 먼저 — 답장이 늦어도 괜찮다고 말하고 짧게 물어요.", "처방 — {calm_do}, {calm_hold}{josa_hold} 잠시 쉬어 두세요."],
+    },
+    "family": {
+        "headline": "한솥밥을 먹는 가족 — {aliasA}{gwa_aliasA} {aliasB}",
+        "first": "첫 끌림은 피가 섞인 데서 오는 익숙함이에요. A의 '{giveA}'{gwa_giveA} B의 '{giveB}'{iga_giveB} 오랜 세월 서로의 빈 곳을 메워 왔어요. 말하지 않아도 통할 때가 많아, 그게 가끔은 칼이 돼요.",
+        "first_hint": "익숙함이 무기이자 약점이 되는 가족의 결이에요.",
+        "blade": "명절 준비를 나누는 자리에서 판이 갈려요. 한 사람이 다 챙긴다고 느끼는 순간, 식탁 위에서 목소리가 높아지고 그날의 밥상은 얼어붙어요.",
+        "trigger": "방아쇠는 분담이에요. 집안일을 누가 더 했느냐를 세기 시작하는 순간, 오래된 서운함이 한꺼번에 쏟아져요.",
+        "heart_a": "B의 속마음은 이래요 — B는 '{reactB}는 버릇'이 있어서 겉으로는 {seenB}으로 보여요. 그러나 속으로는 '{needB}'{eul_needB} 기다리며, 말 대신 행동으로 챙겨 왔어요.",
+        "heart_b": "A의 속마음은 이래요 — A는 '{reactA}는 버릇'이 있어서 겉으로는 {seenA}으로 보여요. 그러나 속으로는 '{needA}'{eul_needA} 기다리며, 말 대신 행동으로 챙겨 왔어요.",
+        "heal": "화해의 공식은 세 수예요. 먼저 “{quote}” 한마디로 물러나요. 그다음 {calm_do}, {calm_hold}{josa_hold} 잠시 쉬어 두면 식탁에 다시 온기가 돌아요.",
+        "heal_steps": ["물러서기 — “{quote}”처럼 지금은 결론 내리지 않겠다고 말해요.", "역할 나누기 — 집안일은 이름과 날짜를 붙여 함께 정해요.", "처방 — {calm_do}, {calm_hold}{josa_hold} 잠시 쉬어 두세요."],
+    },
+}
+
+# ---------------------------------------------------------------- 5년 인연의 파도
+WAVE_UP_UP = {
+    "tone": "bloom", "title": "화려하게 트이는 해",
+    "text": "{year}년, 두 사람의 기운이 나란히 타올라요. 함께 벌인 판이 눈부시게 트이고 손을 맞대면 어떤 벽도 뚫어요. 다만 너무 빠르게 달리면 숨이 차니 중간에 한 번 쉬어 가세요.",
+}
+WAVE_DOWN_DOWN = {
+    "tone": "storm", "title": "크게 부딪히는 해",
+    "text": "{year}년, 두 사람에게 동시에 찬바람이 불어요. 작은 일도 크게 어긋나기 쉬우니 크게 벌이지 말고 지킬 것을 지켜 내세요. 이 해의 싸움은 이기려 하지 말고 피하는 쪽이 이겨요.",
+}
+WAVE_CALM_CALM = {
+    "tone": "seed", "title": "잔잔한 해",
+    "text": "{year}년, 두 사람의 기운이 고르게 가라앉아요. 파도가 없으니 오히려 씨앗을 묻기 좋은 해예요. 서로의 일상을 천천히 다지세요.",
+}
+WAVE_MIXED = {
+    "up_down": {"tone": "cross", "title": "엇갈리는 해 — A가 오르고 B가 내려가요",
+                 "text": "{year}년, A의 기운은 치솟고 B의 기운은 가라앉아요. 앞서 달리는 쪽이 보폭을 늦추고, 숨이 차는 쪽이 손을 잡으면 오히려 판이 커져요."},
+    "down_up": {"tone": "cross", "title": "엇갈리는 해 — B가 오르고 A가 내려가요",
+                 "text": "{year}년, B의 기운은 치솟고 A의 기운은 가라앉아요. 앞서 달리는 쪽이 보폭을 늦추고, 숨이 차는 쪽이 손을 잡으면 오히려 판이 커져요."},
+    "up_calm": {"tone": "warm", "title": "한쪽이 트이는 해 — A의 해",
+                 "text": "{year}년, A의 기운이 오르고 B는 잔잔해요. A가 문을 열면 B가 뒤를 받쳐 주는 그림이 잘 맞아요."},
+    "calm_up": {"tone": "warm", "title": "한쪽이 트이는 해 — B의 해",
+                 "text": "{year}년, B의 기운이 오르고 A는 잔잔해요. B가 문을 열면 A가 뒤를 받쳐 주는 그림이 잘 맞아요."},
+    "down_calm": {"tone": "cool", "title": "한쪽이 가라앉는 해 — A를 챙길 해",
+                 "text": "{year}년, A의 기운이 가라앉고 B는 잔잔해요. B가 앞에 서서 A를 가려 주면 큰 충돌 없이 지나가요."},
+    "calm_down": {"tone": "cool", "title": "한쪽이 가라앉는 해 — B를 챙길 해",
+                 "text": "{year}년, B의 기운이 가라앉고 A는 잔잔해요. A가 앞에 서서 B를 가려 주면 큰 충돌 없이 지나가요."},
+}
+
 MAKEUP_TEMPLATE = "“{quote}” 한마디를 먼저 건네고 {calm_do}, {calm_hold}{josa} 잠시 미뤄요."
 
 YEAR_WORDS = {"up": "따뜻해지는 해", "down": "서늘해지는 해", "calm": "잔잔한 해"}
@@ -152,6 +258,11 @@ TIMELINE_NOTE = PAIR_NOTE_2027 + " 막대는 그해 기운이 어느 쪽으로 �
 CAUTION_NOTE = "네 영역 막대는 두 사람의 온도·습도 결을 비교한 참고 지표예요. 누가 더 낫다고 매기거나 미래를 단정하지 않아요."
 
 TITLES = {
+    "attraction": "첫 끌림 · 인연의 결",
+    "blade": "부딪히는 칼날",
+    "heart": "상대 시점 속마음",
+    "heal": "오래 가는 해법 · 화해 공식",
+    "wave": "향후 5년 인연의 파도",
     "overlap": "두 사람 온도·습도 겹쳐 보기",
     "chem": "네 가지 케미",
     "persp": "역지사지",
@@ -249,6 +360,18 @@ def _year_focus(a_dir, b_dir):
     return PAIR_YEAR_FOCUS["mixed"]
 
 
+def _wave(a_dir, b_dir, year):
+    if a_dir == "up" and b_dir == "up":
+        w = WAVE_UP_UP
+    elif a_dir == "down" and b_dir == "down":
+        w = WAVE_DOWN_DOWN
+    elif a_dir == "calm" and b_dir == "calm":
+        w = WAVE_CALM_CALM
+    else:
+        w = WAVE_MIXED["%s_%s" % (a_dir, b_dir)] if "%s_%s" % (a_dir, b_dir) in WAVE_MIXED else WAVE_MIXED["up_calm"]
+    return {"wave_tone": w["tone"], "wave_title": w["title"], "wave_text": w["text"].format(year=year)}
+
+
 def build_timeline(rows, years=5):
     out = []
     for row in (rows or [])[:years]:
@@ -259,7 +382,7 @@ def build_timeline(rows, years=5):
         except Exception:  # noqa: BLE001
             continue
         a_dir, b_dir = _year_dir(a_shift), _year_dir(b_shift)
-        out.append({
+        item = {
             "year": year,
             "a_shift": a_shift, "b_shift": b_shift,
             "a_dir": a_dir, "b_dir": b_dir,
@@ -268,8 +391,24 @@ def build_timeline(rows, years=5):
             "b_bar": _pct(min(abs(b_shift) / 4.0, 1.0) * 100.0),
             "same": bool(row[6]) if len(row) > 6 else (a_dir == b_dir),
             "focus": _year_focus(a_dir, b_dir),
-        })
+        }
+        item.update(_wave(a_dir, b_dir, year))
+        out.append(item)
     return out
+
+
+def _wave_highlight(timeline):
+    if not timeline:
+        return None
+    order = {"bloom": 0, "warm": 1, "seed": 2, "cool": 3, "cross": 4, "storm": 5}
+    best = sorted(timeline, key=lambda r: (order.get(r.get("wave_tone"), 9), r["year"]))[0]
+    hard = sorted(timeline, key=lambda r: (-order.get(r.get("wave_tone"), 9), r["year"]))[0]
+    return {
+        "best": {"year": best["year"], "title": best.get("wave_title")},
+        "hardest": {"year": hard["year"], "title": hard.get("wave_title")},
+        "line": "가장 화려하게 트이는 해는 %d년(%s), 가장 조심할 해는 %d년(%s)이에요." % (
+            best["year"], best.get("wave_title"), hard["year"], hard.get("wave_title")),
+    }
 
 
 def build_pair_chemistry(pair_receipt: dict) -> dict:
@@ -304,20 +443,44 @@ def build_pair_chemistry(pair_receipt: dict) -> dict:
                 "word": AREA_WORDS[area][level], "lines": [lines["scene"], lines["advice"]],
             })
         quote = MAKEUP_QUOTE[mode]
+        conflict_text = CONFLICT_FRAME[mode].format(ra=pa["react"], rb=pb["react"])
+        makeup_text = MAKEUP_TEMPLATE.format(quote=quote, calm_do=pick["calm_do"],
+                                             calm_hold=pick["calm_hold"],
+                                             josa=_ko_josa(pick["calm_hold"], "은", "는"))
+        st = MODE_STORY[mode]
+        f = {
+            "aliasA": ALIASES[aid]["name"], "aliasB": ALIASES[bid]["name"],
+            "gwa_aliasA": _ko_josa(ALIASES[aid]["name"], "과", "와"),
+            "giveA": pa["give"], "giveB": pb["give"], "needA": pa["need"], "needB": pb["need"],
+            "gwa_giveA": _ko_josa(pa["give"], "과", "와"), "iga_giveA": _ko_josa(pa["give"], "이", "가"), "iga_giveB": _ko_josa(pb["give"], "이", "가"), "gwa_giveB": _ko_josa(pb["give"], "과", "와"),
+            "eul_needA": _ko_josa(pa["need"], "을", "를"), "eul_needB": _ko_josa(pb["need"], "을", "를"),
+            "reactA": pa["react"], "reactB": pb["react"],
+            "seenA": SEEN[aid], "seenB": SEEN[bid],
+            "quote": quote, "calm_do": pick["calm_do"], "calm_hold": pick["calm_hold"],
+            "josa_hold": _ko_josa(pick["calm_hold"], "은", "는"),
+        }
+        story = {
+            "headline": st["headline"].format(**f),
+            "attraction": {"tag": TITLES["attraction"], "text": st["first"].format(**f), "hint": st["first_hint"]},
+            "blade": {"tag": TITLES["blade"], "text": st["blade"].format(**f), "trigger": st["trigger"].format(**f)},
+            "heart": {"tag": TITLES["heart"],
+                      "a_to_b": st["heart_a"].format(**f), "b_to_a": st["heart_b"].format(**f)},
+            "heal": {"tag": TITLES["heal"], "text": st["heal"].format(**f),
+                     "steps": [x.format(**f) for x in st["heal_steps"]]},
+        }
         modes[mode] = {
             "label": MODE_LABEL[mode],
             "tagline": MODE_TAGLINE[mode],
             "areas": areas,
-            "conflict": {"tag": TITLES["conflict"],
-                         "text": CONFLICT_FRAME[mode].format(ra=pa["react"], rb=pb["react"])},
-            "makeup": {"tag": TITLES["makeup"], "quote": quote,
-                       "text": MAKEUP_TEMPLATE.format(quote=quote, calm_do=pick["calm_do"],
-                                                     calm_hold=pick["calm_hold"],
-                                                     josa=_ko_josa(pick["calm_hold"], "은", "는"))},
+            "conflict": {"tag": TITLES["conflict"], "text": conflict_text},
+            "makeup": {"tag": TITLES["makeup"], "quote": quote, "text": makeup_text},
+            "story": story,
         }
 
+    timeline = build_timeline(pair_receipt.get("yearly_timeline") or [], 5)
     return {
         "version": CHEM_VERSION,
+        "story_version": STORY_VERSION,
         "mode_order": list(MODE_ORDER),
         "area_order": list(AREA_ORDER),
         "area_titles": dict(AREA_TITLE),
@@ -327,6 +490,8 @@ def build_pair_chemistry(pair_receipt: dict) -> dict:
                        "text": PERSPECTIVE_TEMPLATE["a_to_b"].format(seen=SEEN[bid])},
             "b_to_a": {"tag": TITLES["persp_b"], "alias": ALIASES[aid]["name"],
                        "text": PERSPECTIVE_TEMPLATE["b_to_a"].format(seen=SEEN[aid])},
+            "heart_a_to_b": "A가 읽은 B의 속마음 — B는 '%s'%s 조용히 기다려요. 겉으로는 %s으로 보여요." % (pb["need"], _ko_josa(pb["need"], "을", "를"), SEEN[bid]),
+            "heart_b_to_a": "B가 읽은 A의 속마음 — A는 '%s'%s 조용히 기다려요. 겉으로는 %s으로 보여요." % (pa["need"], _ko_josa(pa["need"], "을", "를"), SEEN[aid]),
         },
         "overlap": {
             "temp": {"a": _pos(ta), "b": _pos(tb)},
@@ -337,7 +502,8 @@ def build_pair_chemistry(pair_receipt: dict) -> dict:
             "b": {"alias": ALIASES[bid]["name"], "climate_alias_id": bid,
                   "temperature_level": cb["temperature_level"], "humidity_level": cb["humidity_level"]},
         },
-        "timeline": build_timeline(pair_receipt.get("yearly_timeline") or [], 5),
+        "timeline": timeline,
+        "wave_highlight": _wave_highlight(timeline),
         "timeline_note": TIMELINE_NOTE,
         "caution_note": CAUTION_NOTE,
         "titles": dict(TITLES),
@@ -348,6 +514,7 @@ def export_table() -> dict:
     """웹 페이지에 그대로 심는 문구·규칙 표(`saju-pair-chem-data`)."""
     return {
         "version": CHEM_VERSION,
+        "story_version": STORY_VERSION,
         "mode_order": list(MODE_ORDER),
         "mode_label": dict(MODE_LABEL),
         "mode_tagline": dict(MODE_TAGLINE),
@@ -369,5 +536,5 @@ def export_table() -> dict:
     }
 
 
-__all__ = ["CHEM_VERSION", "area_percentages", "area_level", "build_timeline", "build_pair_chemistry", "export_table",
-           "MODE_ORDER", "AREA_ORDER", "AREA_LINES", "SEEN"]
+__all__ = ["CHEM_VERSION", "STORY_VERSION", "area_percentages", "area_level", "build_timeline", "build_pair_chemistry", "export_table",
+           "MODE_ORDER", "AREA_ORDER", "AREA_LINES", "SEEN", "MODE_STORY", "WAVE_MIXED"]

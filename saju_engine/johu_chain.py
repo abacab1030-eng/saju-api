@@ -36,7 +36,7 @@ from .constants import (
 from .cumulative import climate_contribution
 from .daeun import daeun_at
 
-MODULE_VERSION = "v0.5.5"
+MODULE_VERSION = "v0.5.5.1"
 RESEARCH_STATUS = "research_unverified"
 DISCLAIMER = (
     "v0.5.5 조후 체인은 v0.5.3 백테스트의 탐색 결과를 계산 구조로 옮긴 연구용 좌표입니다. "

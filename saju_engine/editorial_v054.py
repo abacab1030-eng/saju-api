@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""사주날씨 v0.5.5 — 매거진형 깊이 본문 · 부적 카드(앞: 12지 루프/일러스트 ↔ 뒤: 12별자리 3D 심볼) · 캐릭터 대화 · 오늘의 한 장.
+"""사주날씨 v0.5.5.1 — 매거진형 깊이 본문(소설·무협지급 서사) · 부적 카드(앞: 12지 루프/일러스트 ↔ 뒤: 12별자리 3D 심볼) · 캐릭터 대화 · 오늘의 한 장.
 
 원칙
 - 고정 코드 · LLM 없음 · 같은 입력 → 항상 같은 문장.
@@ -12,7 +12,7 @@ from collections import Counter
 
 from .weather_text import ALIASES
 
-MODULE_VERSION = "v0.5.5"
+MODULE_VERSION = "v0.5.5.1"
 
 
 def _josa(word, cons_form, vowel_form):
@@ -227,19 +227,87 @@ def _most_band(modern):
     return alias, cnt[alias]
 
 
-# ---------------------------------------------------------------- 카드별 본문 (문단당 2~3문장)
+# ---------------------------------------------------------------- v0.5.5.1 — 현대방 본문: 소설·무협지급 서사
+# 규칙: 문단당 2~3문장 · 문단 55~220자 · 해요체(~요/죠) · 한자 0 · 금지어 0 · 단정 0.
+# 좋은 구간은 화려하고 기세 넘치게, 안 좋은 구간은 에둘러 미화하지 않고 무겁게 경고한다.
+_EP_GROUP_POWER = {
+    "관성": "맡은 자리의 기둥이 되어 약속을 성벽처럼 지켜 내는 힘",
+    "재성": "흐르는 돈과 기회를 숫자로 바꿔 손에 쥐는 힘",
+    "식상": "머릿속 번개를 말과 결과물로 꺼내 판을 흔드는 힘",
+    "비겁": "내 깃발을 세우고 동료와 어깨를 맞대어 밀고 나가는 힘",
+    "인성": "오랜 수련으로 내공을 쌓아 사람과 판을 품는 힘",
+}
+_EP_GROUP_RISK = {
+    "관성": "책임을 혼자 등에 지고 가다 허리가 꺾이는 것",
+    "재성": "숫자와 결과에 눈이 뒤집혀 곁의 사람을 지치게 만드는 것",
+    "식상": "말이 칼보다 먼저 날아가 상대의 가슴에 박히는 것",
+    "비겁": "고집의 뿌리를 굽히지 않아 아군과 칼을 맞대는 것",
+    "인성": "생각의 늪에 발이 묶여 실전의 불을 놓치는 것",
+}
+_EP_GROUP_GAP = {
+    "관성": "약속과 기준을 스스로 세우지 않으면 진영이 흐트러지기 쉬워요",
+    "재성": "돈과 결과를 챙기는 촉이 약해, 애써 판을 벌인 만큼 손에 남는 것이 적어요",
+    "식상": "익힌 무예를 밖으로 펼치지 않으면 재능이 품 안에서만 식어요",
+    "비겁": "남의 편에 서느라 정작 내 몫을 챙기지 못하기 쉬워요",
+    "인성": "쉬며 내공을 채우는 틈을 놓치면 마음의 등불이 먼저 꺼져요",
+}
+_EP_ELEMENT_HIGH = {
+    "木": "나무 기운이 뿌리처럼 깊게 뻗어 고집과 조급함이 먼저 앞서기 쉬워요",
+    "火": "불 기운이 거세게 타오르니 열이 오르면 쉬지 않고 몰아붙이기 쉬워요",
+    "土": "흙 기운이 두껍게 쌓여 생각이 무겁게 가라앉고 몸이 둔해지기 쉬워요",
+    "金": "쇠 기운이 날카롭게 서려 긴장을 놓지 못해 몸과 마음이 굳어요",
+    "水": "물 기운이 넘치니 생각만 깊어지고 몸이 차갑게 가라앉기 쉬워요",
+}
+_EP_WEALTH = {
+    "many": "돈이 들어오는 문이 여러 개 열려요. 기회가 보이면 크게 베지만 들어온 만큼 씀씀이도 커지니, 생활비 금고와 투자 금고를 나눠 두세요.",
+    "some": "돈은 필요한 곳에 정확히 꽂히고 한번 쥐면 오래 지녀요. 큰 지출 앞에서 하루만 더 벼르면 새는 돈을 막아요.",
+    "none": "돈을 쫓기보다 필요한 만큼 벌어 알맞게 부려요. 수입이 들쭉날쭉하지 않게 저축을 자동으로 빼 두면 마음이 놓여요.",
+}
+_EP_SPEND = {
+    "hot": "벌 때는 한 번에 크게 몰아치고 쓸 때도 불을 지르듯 과감해요",
+    "mid": "필요할 때 알맞게 쓰고, 큰돈은 한 박자 재어 본 뒤 움직여요",
+    "cold": "한번 정한 지출은 성벽처럼 지켜 내는 편이에요",
+}
+_EP_TEMPO_HEAD = {
+    "hot": "호감이 오르면 불꽃처럼 바로 표현하는 편이에요",
+    "cold": "마음을 열기까지 시간이 걸리지만 한번 열면 오래 곁에 둬요",
+    "mid": "고른 온기로 편안한 성채를 만들어요",
+}
+_EP_TEMPO_CONFLICT = {
+    "hot": "호감이 오르면 불길처럼 바로 밀어붙여서, 상대가 속도를 맞추기 전에 지쳐요",
+    "cold": "마음을 바로 꺼내지 않아 상대는 관심이 없는 건가 하고 얼음장처럼 오해하기 쉬워요",
+    "mid": "편안함에 기대어 표현을 아끼면 상대의 서운함이 소리 없이 쌓여요",
+}
+_EP_EXPR_CONFLICT = {
+    "wet": "감정이 차오르면 표현도 강물처럼 불어나니, 화가 나면 한 박자 쉬었다 말해요",
+    "dry": "말보다 행동으로 챙기다 보니 상대는 사랑한다는 말을 못 들어 서운해할 수 있어요",
+    "balanced": "표현과 챙김이 고르지만, 고마운 말은 한 번 더 해야 상대의 가슴에 닿아요",
+}
+_EP_LOVE_NEED = {
+    "관성": "책임과 약속을 성벽처럼 여겨, 만나면 진지하게 오래 가는 쪽을 원해요.",
+    "비겁": "친구 같은 동반자를 원해, 편하게 어깨를 맞댈 수 있는 사람에게 마음이 가요.",
+    "인성": "이해받고 싶은 마음이 커서, 내 이야기를 끝까지 들어 주는 사람에게 끌려요.",
+    "기타": "함께 맞춰 가는 편안함을 중시해, 무리하지 않는 거리감이 잘 맞아요.",
+}
+_EP_LOVE_CONFLICT = {
+    "관성": "약속과 책임을 앞세우다 지쳐 상대에게도 같은 잣대를 들이대는 순간이 칼날이 돼요.",
+    "비겁": "친구처럼 편해도 내 고집을 세우면 서로 물러서지 않아 정면으로 부딪혀요.",
+    "인성": "이해받고 싶은 마음이 커서, 말없이 기다리다 혼자 서운해하기 쉬워요.",
+    "기타": "편안함을 중시하다 표현을 아끼면 상대가 내 마음을 모른 채 지쳐요.",
+}
+
+
 def _identity_ed(c, a, dm, tl, hl, strength, T):
-    head = "'%s'%s '%s'%s 무기인 사람, 조심할 점은 '%s' 하나예요" % (
+    head = "'%s'%s '%s'%s 쥔 명검, 경계할 것은 '%s' 하나예요" % (
         a["strengths"][0], _gwa(a["strengths"][0]), a["strengths"][1], _i(a["strengths"][1]), a["caution"])
-    p1 = "타고난 중심은 '%s' 쪽이고, %s. 처음 인상을 결정하는 건 %s." % (
-        dm["keyword"], _cut(dm["gift"]), _cut(dm["surface"]))
-    p2 = "성향은 %s이고 %s%s. 일할 때는 %s, 특히 %s." % (
-        T["TEMP_LEVEL_KO"][tl], T["HUM_LEVEL_KO"][hl], _josa(T["HUM_LEVEL_KO"][hl], "이에요", "예요"),
-        _cut(a["life"]["work"]["conclusion"]), _cut(a["life"]["work"]["scene"]))
-    p3 = "%s 가장 큰 무기는 '%s'%s '%s'이고, 힘을 빼야 할 곳은 '%s'이에요. 그 부분만 살짝 다스리면 훨씬 편해져요." % (
-        _cut(T["STRENGTH_SENTENCE"].get(strength, T["STRENGTH_SENTENCE"]["중화"])) + ".",
-        a["strengths"][0], _gwa(a["strengths"][0]), a["strengths"][1], a["caution"])
-    return {"headline": head, "paragraphs": [p1, p2, p3], "closing": _cut(a["life"]["work"]["try"]) + "."}
+    p1 = "타고난 뼈대는 '%s'이라는 명검의 날이에요. %s 그 예리한 칼끝이 어둠 속 작은 틈을 먼저 찾아내죠." % (
+        dm["keyword"], _cut(dm["gift"]) + ".")
+    p2 = "타고난 기운은 %s에 %s 결이에요. 처음 마주치는 이들은 %s, 판을 열 때는 %s." % (
+        T["TEMP_LEVEL_KO"][tl], T["HUM_LEVEL_KO"][hl], _cut(dm["surface"]), _cut(a["life"]["work"]["conclusion"]))
+    p3 = "가장 큰 무기는 '%s'%s '%s', 발목을 노리는 약점은 '%s'이에요. %s 그 약점이 고개를 들기 전에 먼저 손을 써 두세요." % (
+        a["strengths"][0], _gwa(a["strengths"][0]), a["strengths"][1], a["caution"],
+        _cut(T["STRENGTH_SENTENCE"].get(strength, T["STRENGTH_SENTENCE"]["중화"])) + ".")
+    return {"headline": head, "paragraphs": [p1, p2, p3], "closing": "오늘 뽑을 검 한 자루 — " + _cut(a["life"]["work"]["try"]) + "."}
 
 
 def _personality_ed(c, a, dm, grades, T, main_tg, second_tg, strength):
@@ -250,19 +318,19 @@ def _personality_ed(c, a, dm, grades, T, main_tg, second_tg, strength):
     surface_short = dm["surface"].split("쪽이")[0].strip().rstrip(",")
     head = "겉은 %s, 속은 %s" % (surface_short, inside_short)
     if second_tg and second_tg != main_tg:
-        p1 = "겉으로는 %s, 속으로는 %s%s 자리해요. 그 아래 '%s'도 숨어 있어요." % (
+        p1 = "겉으로는 %s, 속으로는 '%s'%s 숨 쉬고 있어요. 그 아래 '%s'도 깊은 뿌리로 박혀 있죠." % (
             _cut(dm["surface"]), inside_short, _josa(inside_short, "이", "가"), T["TG"][second_tg]["short"])
     else:
-        p1 = "겉으로는 %s, 속으로는 %s%s 자리해요. %s" % (
+        p1 = "겉으로는 %s, 속으로는 '%s'%s 숨 쉬고 있어요. %s" % (
             _cut(dm["surface"]), inside_short, _josa(inside_short, "이", "가"),
             _cut(T["STRENGTH_SENTENCE"].get(strength, T["STRENGTH_SENTENCE"]["중화"])) + ".")
     top, low = _top_bottom_counts(grades)
     gt, gl = T["GROUP"][top[0]], T["GROUP"][low[0]]
-    p2 = "사람들 사이에서는 %s 기운이 글자 %d개로 가장 강해요. %s, 반대로 %s 쪽은 %d개로 적어 %s." % (
-        gt["type"], top[1], gt["social"].split(". ")[0].rstrip("."), gl["type"], low[1], _GROUP_GAP[low[0]])
-    p3 = "이 기운이 지나쳐질 때 조심할 점은 '%s'이에요. 그래서 %s. 기분이 상한 일이 생기면 그 자리에서 따지기보다 하루 뒤에 한 줄로 정리해서 말해 보세요." % (
-        _GROUP_RISK[top[0]], _cut(gt["action"][1]))
-    return {"headline": head, "paragraphs": [p1, p2, p3], "closing": _cut(gt["action"][1]) + "."}
+    p2 = "사람들 앞에서는 %s 기운이 글자 %d개로 가장 강하게 빛나요. %s 반대로 %s 쪽은 %d개로 얇아 %s." % (
+        gt["type"], top[1], gt["social"].split(". ")[0].rstrip("."), gl["type"], low[1], _EP_GROUP_GAP[low[0]])
+    p3 = "이 기운이 과불처럼 넘쳐흐를 때의 징조는 '%s'이에요. 그래서 %s. 기분이 상한 일이 생기면 칼을 바로 빼지 말고 하루 뒤에 한 줄로 정리해서 말해 보세요." % (
+        _EP_GROUP_RISK[top[0]], _cut(gt["action"][1]))
+    return {"headline": head, "paragraphs": [p1, p2, p3], "closing": "오늘의 한 수 — " + _cut(gt["action"][1]) + "."}
 
 
 def _work_money_ed(c, a, dm, grades, strength, tl, hl, T):
@@ -270,87 +338,87 @@ def _work_money_ed(c, a, dm, grades, strength, tl, hl, T):
     gt, gl = T["GROUP"][top[0]], T["GROUP"][low[0]]
     cat = _wealth_cat(grades)
     style = c["tag"]["text"]
-    head = "일은 %s 방식으로, 돈은 '%s' 쪽으로 흘러요" % (gt["type"], style)
-    p1 = "%s 기운이 가장 많아(글자 %d개) %s, %s. 실제로는 %s." % (
+    head = "일은 %s 방식으로 판을 키우고, 돈은 '%s' 쪽으로 흘러요" % (gt["type"], style)
+    p1 = "%s 기운이 글자 %d개로 가장 두터워 %s, %s. 실제로는 %s." % (
         gt["type"], top[1], _cut(gt["work"]),
         _cut(T["STRENGTH_WORK"].get(strength, T["STRENGTH_WORK"]["중화"])), _cut(a["life"]["work"]["scene"]))
-    p2 = "%s. %s" % (_cut(_SPEND[tl]), _WEALTH[cat])
-    p3 = "돈이 새는 지점은 %s 쪽 기운이 가장 적다는 데 있어요 — %s. 고민될 땐 %s." % (
-        gl["type"], _GROUP_GAP[low[0]], _cut(a["life"]["money"]["try"]))
-    return {"headline": head, "paragraphs": [p1, p2, p3], "closing": _cut(a["life"]["money"]["try"]) + "."}
+    p2 = "%s. %s" % (_EP_SPEND[tl], _EP_WEALTH[cat])
+    p3 = "돈이 새는 틈은 %s 쪽 기운이 가장 얇다는 데 있어요 — %s. 고민될 땐 %s." % (
+        gl["type"], _EP_GROUP_GAP[low[0]], _cut(a["life"]["money"]["try"]))
+    return {"headline": head, "paragraphs": [p1, p2, p3], "closing": "주머니의 자물쇠 — " + _cut(a["life"]["money"]["try"]) + "."}
 
 
 def _love_ed(c, a, dm, grades, tl, hl, lv, T):
-    head = "%s — %s" % (lv["style"], _TEMPO_HEAD[tl])
+    head = "%s — %s" % (lv["style"], _EP_TEMPO_HEAD[tl])
     need_key = _love_need_key(grades)
-    p1 = "연애할 때는 %s, %s. %s." % (
-        _cut(lv["dating"]), _TEMPO_HEAD[tl], _cut(T["EXPR"][hl]))
+    p1 = "인연의 불꽃이 처음 튈 때는 %s, %s. %s." % (
+        _cut(lv["dating"]), _EP_TEMPO_HEAD[tl], _cut(T["EXPR"][hl]))
     p2 = "마음이 가는 상대에게 바라는 건 분명해요 — %s 갈등이 생기면 %s, 또 %s. %s." % (
-        _LOVE_NEED[need_key], _cut(_LOVE_CONFLICT[need_key]), _cut(_TEMPO_CONFLICT[tl]), _cut(_EXPR_CONFLICT[hl]))
-    p3 = "이런 점만 조심하면 돼요 — %s. 결혼 뒤에는 %s." % (
+        _EP_LOVE_NEED[need_key], _cut(_EP_LOVE_CONFLICT[need_key]), _EP_TEMPO_CONFLICT[tl], _cut(_EP_EXPR_CONFLICT[hl]))
+    p3 = "이 칼날만 피하면 돼요 — %s. 혼인 뒤에는 %s." % (
         _cut(a["life"]["love"]["try"]), _cut(lv["marriage"]))
-    return {"headline": head, "paragraphs": [p1, p2, p3], "closing": _cut(a["life"]["love"]["try"]) + "."}
+    return {"headline": head, "paragraphs": [p1, p2, p3], "closing": "인연의 주문 — " + _cut(a["life"]["love"]["try"]) + "."}
 
 
 def _health_ed(c, a, dm, five, low_el, high_el, born_season, strength, T):
     blocks = {b["tag"]: b["text"] for b in (c.get("blocks") or [])}
     rhythm = _cut(blocks.get("컨디션 리듬", ""))
-    care_text = _cut(blocks.get("챙길 곳", ""))
-    head = c["big_line"]
+    head = "몸의 등불은 '%s' 기운 — %s" % (T["ELEMENT_KO"][low_el], c["big_line"])
     care_fix = _EL_CARE_FIX[low_el]
-    p1 = "태어난 계절은 %s이고, 여덟 글자에서 %s 기운이 %d개로 가장 적고 %s 기운이 %d개로 가장 많아요. 그래서 %s 쪽으로 몸을 돌보고, 넉넉한 %s 기운이 한쪽으로 쏠리지 않게 균형을 잡아요." % (
+    p1 = "태어난 계절은 %s, 여덟 글자에서 %s 기운이 %d개로 가장 얇고 %s 기운이 %d개로 가장 두터워요. 그래서 %s 쪽으로 등불을 밝히고, 넘치는 %s 기운이 한쪽으로 쏠리지 않게 고삐를 잡아요." % (
         born_season, T["ELEMENT_KO"][low_el], five[low_el], T["ELEMENT_KO"][high_el], five[high_el], care_fix, T["ELEMENT_KO"][high_el])
-    p2 = "가장 적은 %s 기운을 채우려면 %s%s 챙기고, 반대로 %s. %s." % (
-        T["ELEMENT_KO"][low_el], care_fix, _eul(care_fix), _cut(_ELEMENT_HIGH[high_el]), _cut(a["life"]["body"]["conclusion"]))
-    p3 = "컨디션 리듬은 이래요 — %s. 일이 몰리면 %s, 오늘부터는 %s." % (
+    p2 = "가장 얇은 %s 기운을 채우려면 %s%s 챙기고, 반대로 %s. %s." % (
+        T["ELEMENT_KO"][low_el], care_fix, _eul(care_fix), _cut(_EP_ELEMENT_HIGH[high_el]), _cut(a["life"]["body"]["conclusion"]))
+    p3 = "컨디션의 파도는 이래요 — %s. 일이 몰리면 %s, 오늘부터는 %s." % (
         rhythm, _cut(a["life"]["body"]["scene"]), _cut(a["life"]["body"]["try"]))
-    return {"headline": head, "paragraphs": [p1, p2, p3], "closing": _cut(a["life"]["body"]["try"]) + "."}
+    return {"headline": head, "paragraphs": [p1, p2, p3], "closing": "몸의 등불 지키기 — " + _cut(a["life"]["body"]["try"]) + "."}
 
 
 def _decade_ed(c, modern, T):
     cur = c.get("current") or {}
     nxt = c.get("next")
     most_alias, most_n = _most_band(modern)
-    head = c["big_line"]
-    p1 = "지금은 만 %s~%s세, %s~%s 구간이에요 — '%s' 쪽 기운이 이어집니다. 힘을 쏟기 좋은 곳은 %s이고, 조심할 점은 %s이에요." % (
+    head = "%s번째 10년, 만 %s~%s세 — '%s'의 기세가 몰아치는 구간이에요" % (
+        cur.get("index"), cur.get("start_age_man"), cur.get("end_age_man"), cur.get("alias"))
+    p1 = "지금은 만 %s~%s세, %s~%s 구간이에요 — '%s'의 기세가 몰아쳐요. 이 구간에서 칼을 쥘 곳은 %s, 조심할 곳은 %s이에요." % (
         cur.get("start_age_man"), cur.get("end_age_man"), str(cur.get("start_date", ""))[:4], str(cur.get("end_date", ""))[:4],
         cur.get("alias"), _join(cur.get("strengths"), ", "), cur.get("caution"))
     if nxt:
-        p2 = "다음 10년은 만 %s~%s세, '%s' 쪽으로 바뀌어요. %s. 다음 구간이 시작되기 전에 지금 구간의 '%s'%s 미리 줄여 두면 전환이 편해요." % (
-            nxt.get("start_age_man"), nxt.get("end_age_man"), nxt.get("alias"), _cut(c["lines"][1]),
+        p2 = "다음 10년은 만 %s~%s세, '%s' 쪽으로 판이 바뀌어요. %s 다음 구간이 열리기 전에 지금 구간의 '%s'%s 미리 덜어 두면 전환이 순탄해요." % (
+            nxt.get("start_age_man"), nxt.get("end_age_man"), nxt.get("alias"), _cut(c["lines"][1]) + ".",
             nxt.get("caution"), _eul(nxt.get("caution")))
     else:
         p2 = "이 흐름이 마지막 구간이라 다음 변화가 없어요. 남은 기간에는 '%s'%s 꾸준히 챙기면 돼요." % (cur.get("caution"), _eul(cur.get("caution")))
-    p3 = "열 구간 가운데 '%s' 흐름이 %d번으로 가장 자주 찾아와요. %s. 10년이 바뀌는 해에는 일자리·집·관계 중 하나만 크게 바꾸고 나머지는 그대로 두는 편이 훨씬 안전해요." % (
+    p3 = "열 구간 가운데 '%s' 흐름이 %d번으로 가장 자주 찾아와요. %s. 10년이 바뀌는 해에는 일자리·집·관계 중 하나만 크게 바꾸고 나머지는 지켜 내세요." % (
         most_alias, most_n, _cut(c.get("arc_summary", "")))
-    return {"headline": head, "paragraphs": [p1, p2, p3], "closing": _cut(c["tip"]["text"]) + "."}
+    return {"headline": head, "paragraphs": [p1, p2, p3], "closing": "구간의 깃발 — " + _cut(c["tip"]["text"]) + "."}
 
 
 def _year2027_ed(c, a, dm, T):
-    head = c["big_line"]
+    head = "%s — 판을 가르는 한 해" % c["big_line"]
     h1, h2 = c["halves"][0], c["halves"][1]
     seasons = c["seasons"]
     warm, cool = _month_extremes(c)
-    p1 = "새해 흐름은 입춘 %s부터 열려요. 2027년은 당신에게 '%s'%s '%s'%s 함께 들어오는 해이고, %s번째 10년 구간 위에서 흐르는 해예요." % (
+    p1 = "새해의 문은 입춘 %s에 열려요. 2027년은 '%s'%s '%s'%s 당신의 판에 함께 들어오는 해이자, %s번째 10년 위에서 흐르는 해예요." % (
         c.get("ichun_label"), c.get("tg_stem"), _gwa(c.get("tg_stem")), c.get("tg_branch"),
         _josa(c.get("tg_branch"), "이", "가"), c.get("decade_no"))
     p2 = "상반기(%s)는 '%s' 흐름이 가장 자주 지나가요. %s — %s. 봄에는 '%s', 여름에는 '%s' 쪽이에요." % (
         h1["range"], h1["alias"], _cut(h1["text"]), _cut(h1["advice"]), seasons[0]["alias"], seasons[1]["alias"])
     cool_txt = ", ".join("%s(%s)" % (m["from_label"], m["alias"]) for m in cool)
     warm_txt = ", ".join("%s(%s)" % (m["from_label"], m["alias"]) for m in warm)
-    p3 = "하반기(%s)는 '%s' 흐름이 중심이에요. %s. 가을에는 '%s', 겨울에는 '%s' 쪽이고, 일정은 %s에 몰고 %s에는 큰 결정을 미뤄 두세요." % (
+    p3 = "하반기(%s)는 '%s' 흐름이 중심이에요. %s 가을에는 '%s', 겨울에는 '%s' 쪽이고, 기세는 %s에 몰고 %s에는 큰 결정을 미뤄 두세요." % (
         h2["range"], h2["alias"], _cut(h2["advice"]),
         seasons[2]["alias"], seasons[3]["alias"], warm_txt, cool_txt)
-    return {"headline": head, "paragraphs": [p1, p2, p3], "closing": _cut(c["tip"]["text"]) + "."}
+    return {"headline": head, "paragraphs": [p1, p2, p3], "closing": "한 해의 깃발 — " + _cut(c["tip"]["text"]) + "."}
 
 
 def _actions_ed(c, a, dm, T):
     it = c["items"]
-    head = "오늘 하나씩만 해도 충분한 세 가지"
-    p1 = "거창한 목표보다 매일 반복할 수 있는 작은 행동이 더 오래 남아요. 아래 세 가지는 '%s' 기운과 지금의 생활 리듬에서 바로 꺼낸 것들이에요." % dm["keyword"]
+    head = "판을 뒤집는 세 개의 부적, 오늘은 하나면 충분해요"
+    p1 = "거창한 목표보다 매일 반복하는 한 수가 오래 남아요. 아래 세 가지는 '%s' 기운과 지금의 생활 리듬에서 뽑아 올린 비전이에요." % dm["keyword"]
     p2 = "첫째, '%s' — %s, %s. 둘째, '%s' — %s, %s." % (
         it[0]["title"], _cut(it[0]["why"]), _cut(it[0]["how"]), it[1]["title"], _cut(it[1]["why"]), _cut(it[1]["how"]))
-    p3 = "셋째, '%s' — %s, %s. 셋 다 한 번에 시작하지 말고 오늘은 하나만 골라 해 보세요. 일주일 뒤에 가장 편했던 하나를 남기면 그게 당신에게 맞는 루틴이에요." % (
+    p3 = "셋째, '%s' — %s, %s. 셋 다 한 번에 시작하지 말고 오늘은 하나만 골라 휘둘러 보세요. 일주일 뒤에 가장 편했던 하나를 남기면 그게 당신의 무기가 돼요." % (
         it[2]["title"], _cut(it[2]["why"]), _cut(it[2]["how"]))
     return {"headline": head, "paragraphs": [p1, p2, p3], "closing": ""}
 
@@ -583,7 +651,7 @@ def build_daily(receipt, modern, cards, tal, T):
         {"day": 3, "title": "몸을 먼저", "text": "컨디션은 '%s'. %s" % (_cut(cards["health"]["big_line"]), _cut(a["life"]["body"]["try"]) + ".")},
         {"day": 4, "title": "고마운 한마디", "text": "가까운 사람에게 고마운 말 한 번 건네 봐. %s" % (_cut(a["life"]["love"]["try"]) + ".")},
         {"day": 5, "title": "지금 구간의 무기", "text": "지금은 '%s' 구간이야. 오늘은 %s을 일에 한 번 써 봐." % (cur["alias"], _join(cur.get("strengths"), ", "))},
-        {"day": 6, "title": "이번 주 타이밍", "text": "기운이 오르는 건 %s, 내려가는 건 %s야. %s" % (warm_txt, cool_txt, _cut(y["tip"]["text"]) + ".")},
+        {"day": 6, "title": "이번 주 타이밍", "text": "기운이 오르는 건 %s, 내려가는 건 %s%s. %s" % (warm_txt, cool_txt, _josa(cool_txt, "이야", "야"), _cut(y["tip"]["text"]) + ".")},
     ]
 
 

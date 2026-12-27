@@ -30,7 +30,7 @@ def main():
 
     # 1) 모듈 계약 · 정직한 한계 표기
     check("johu_chain 모듈 버전 v0.5.5 · 연구 상태 research_unverified",
-          jc.MODULE_VERSION == "v0.5.5" and jc.RESEARCH_STATUS == "research_unverified")
+          jc.MODULE_VERSION == "v0.5.5.1" and jc.RESEARCH_STATUS == "research_unverified")
     check("면책 문구: '블라인드 검증을 통과하지 않'·'예측'·'주장하지 않' 포함",
           "블라인드 검증을 통과하지 않" in jc.DISCLAIMER and "예측" in jc.DISCLAIMER and "주장하지 않" in jc.DISCLAIMER)
 
@@ -39,7 +39,7 @@ def main():
     jl = r["johu"]["lookup"]
     cl = r["johu"]["natal_climate"]
     check("calculate 영수증에 johu_chain 블록(버전·원국·대운 10·세운 10)",
-          chain.get("module_version") == "v0.5.5" and chain.get("research_status") == "research_unverified"
+          chain.get("module_version") == "v0.5.5.1" and chain.get("research_status") == "research_unverified"
           and len(chain.get("daeun", [])) == 10 and len(chain.get("seun", [])) == 10,
           (chain.get("module_version"), len(chain.get("daeun", [])), len(chain.get("seun", []))))
     check("필요 글자 2개(壬·庚) · 원국 기준선이 natal_climate 와 같음",
@@ -115,7 +115,7 @@ def main():
     check("양력 생월·생일 20개 경계 케이스 매칭", not bad, bad)
     check("별자리마다 핵심 1줄·기호·기간 존재", all(s["one_line"] and s["glyph"] and s["dates"] for s in cs.SIGNS))
     check("for_date 잘못된 입력 → None", cs.for_date("") is None and cs.for_date("bad") is None)
-    check("export_table 12종 + module_version v0.5.5", cs.export_table()["module_version"] == "v0.5.5" and len(cs.export_table()["signs"]) == 12)
+    check("export_table 12종 + module_version v0.5.5", cs.export_table()["module_version"] == "v0.5.5.1" and len(cs.export_table()["signs"]) == 12)
 
     # 7) 영수증 부적 카드: 별자리·루프 영상 경로가 붙는다 (API 페이로드 빌더 경유)
     from api.view_builders import build_chart_payload  # noqa: E402

@@ -86,8 +86,9 @@ def main():
     check("궁합 문구 단정 표현 0건",
           not [(s["k"], w) for s in strings for w in FORBIDDEN_FINAL_WORDS if w in s["v"]],
           [(s["k"], w) for s in strings for w in FORBIDDEN_FINAL_WORDS if w in s["v"]][:4])
-    bad_score = [(s["k"], w) for s in strings for w in ("총점", "점수", "결혼", "이별", "헤어") if w in s["v"]]
-    check("궁합 문구 총점·점수·결혼·이별 0건", not bad_score, bad_score[:4])
+    # v0.5.5.1: 관계 모드 라벨 '연인·결혼'만 예외 — 그 밖의 문구에는 총점·점수·결혼·이별·헤어 0건
+    bad_score = [(s["k"], w) for s in strings if not s["k"].startswith("mode.label.") for w in ("총점", "점수", "결혼", "이별", "헤어") if w in s["v"]]
+    check("궁합 문구 총점·점수·결혼·이별 0건(모드 라벨 '연인·결혼'만 예외)", not bad_score, bad_score[:4])
     long_limit = 48
     longs = [(s["k"], len(s["v"])) for s in strings if len(s["v"]) > long_limit and not s["k"].startswith(("conflict.", "makeup_template")) and s["k"] not in ("timeline_note", "caution_note")]
     check("궁합 생활 문구 한 줄 48자 이내(최대 %d자)" % max(len(s["v"]) for s in strings if not s["k"].startswith(("conflict.", "makeup_template")) and s["k"] not in ("timeline_note", "caution_note")), not longs, longs[:4])
@@ -97,10 +98,10 @@ def main():
           (max(len(v) for v in tmpl["conflict_frame"].values()), len(tmpl["makeup_template"])))
 
     combos = [(m, a, l) for m in MODE_ORDER for a in AREA_ORDER for l in ("high", "mid", "low")]
-    check("3모드 × 4영역 × 3단계 = 36조합 문구 존재",
-          len(combos) == 36 and all(AREA_LINES[m][a][l].get("scene") and AREA_LINES[m][a][l].get("advice") for m, a, l in combos))
-    check("모드 3종 라벨 = 연인·부부 / 친구·동료 / 가족",
-          [MODE_LABEL[m] for m in MODE_ORDER] == ["연인·부부", "친구·동료", "가족"])
+    check("4모드 × 4영역 × 3단계 = 48조합 문구 존재",
+          len(combos) == 48 and all(AREA_LINES[m][a][l].get("scene") and AREA_LINES[m][a][l].get("advice") for m, a, l in combos))
+    check("모드 4종 라벨 = 연인·결혼 / 동업·일 / 친구·동료 / 가족",
+          [MODE_LABEL[m] for m in MODE_ORDER] == ["연인·결혼", "동업·일", "친구·동료", "가족"])
     check("영역 4종 = 대화 · 속도 · 현실/돈 · 감정",
           [AREA_TITLE[a] for a in AREA_ORDER] == ["대화", "속도", "현실/돈", "감정"])
     same_words = [(a, l) for a in AREA_ORDER for l in ("high", "mid", "low")
@@ -109,7 +110,7 @@ def main():
     per_area_distinct = all(len(set(AREA_WORDS[a].values())) == 3 for a in AREA_ORDER)
     check("영역마다 high/mid/low 단어가 서로 다름", per_area_distinct, [AREA_WORDS[a] for a in AREA_ORDER])
     mode_diff = all(
-        len({(AREA_LINES[m][a][l]["scene"], AREA_LINES[m][a][l]["advice"]) for m in MODE_ORDER}) == 3
+        len({(AREA_LINES[m][a][l]["scene"], AREA_LINES[m][a][l]["advice"]) for m in MODE_ORDER}) == len(MODE_ORDER)
         for a in AREA_ORDER for l in ("high", "mid", "low"))
     check("같은 영역·단계라도 모드마다 상황·조언 문장이 다름", mode_diff)
     check("별명 10종 모두 역지사지 '보이는 모습' 문장 존재", len(SEEN) == 10 and all(v.endswith("사람") for v in SEEN.values()))
@@ -130,7 +131,7 @@ def main():
     pr = build_pair_payload({"person_a": PAIR_A, "person_b": PAIR_B, "start_year": 2026, "years": 5})
     chem = pr.get("pair_chemistry") or {}
     check("pair-timing: pair_chemistry 존재 · version 0.5.2", isinstance(chem, dict) and chem.get("version") == "0.5.2")
-    check("pair_chemistry: modes 3종", list(chem.get("modes", {}).keys()) == list(MODE_ORDER))
+    check("pair_chemistry: modes 4종", list(chem.get("modes", {}).keys()) == list(MODE_ORDER))
     mode_ok = True
     for mk in MODE_ORDER:
         md = chem["modes"][mk]
@@ -149,8 +150,8 @@ def main():
     pcts = {mk: [a["pct"] for a in chem["modes"][mk]["areas"]] for mk in MODE_ORDER}
     check("모드가 달라도 영역 지표(pct)는 같은 값", pcts["couple"] == pcts["friend"] == pcts["family"], pcts)
     check("모드마다 상황·조언·한마디 문장이 다름",
-          len({chem["modes"][m]["conflict"]["text"] for m in MODE_ORDER}) == 3 and
-          len({chem["modes"][m]["makeup"]["text"] for m in MODE_ORDER}) == 3)
+          len({chem["modes"][m]["conflict"]["text"] for m in MODE_ORDER}) == len(MODE_ORDER) and
+          len({chem["modes"][m]["makeup"]["text"] for m in MODE_ORDER}) == len(MODE_ORDER))
     check("화해 한마디에 기운이 진한 쪽의 처방(먼저 … / …은/는 잠시 미뤄요)이 들어감",
           all("먼저 " in chem["modes"][m]["makeup"]["text"] and chem["modes"][m]["makeup"]["text"].endswith("잠시 미뤄요.") for m in MODE_ORDER))
     check("충돌 장면에 A·B 반응이 들어감",
@@ -178,8 +179,8 @@ def main():
     check("타임라인 note에 입춘 2027-02-04 기준", "2027-02-04" in chem.get("timeline_note", ""))
     check("pair_cards 4종 유지(기존)", len(pr.get("pair_cards") or []) == 4)
 
-    blob = json.dumps(chem, ensure_ascii=False)
-    check("pair_chemistry 전체 JSON: 총점·결혼·이별·단정 0건 · 한자 0건",
+    blob = json.dumps(chem, ensure_ascii=False).replace("연인·결혼", "")
+    check("pair_chemistry 전체 JSON: 총점·결혼·이별·단정 0건(모드 라벨 제외) · 한자 0건",
           all(w not in blob for w in ("총점", "결혼", "이별", "헤어", "반드시", "무조건")) and not _has_hanja(blob))
 
     # 다른 조합 → 다른 값
