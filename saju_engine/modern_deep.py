@@ -229,7 +229,7 @@ _CARE_PAIR = {
                       "text": "차고 건조한 기운에 목과 어깨가 뻣뻣해져요. 따뜻한 물과 스트레칭으로 몸을 녹여 주세요.",
                       "action": ("따뜻한 물과 목 스트레칭", "아침 저녁으로 따뜻한 물 한 잔을 마시고 고개를 천천히 돌려 목을 풀어 주세요")},
     ("cold", "balanced"): {"title": "찬 기운에 손발이 차가워지기 쉬워요",
-                           "text": "몸이 잘 데워지지 않는 편이에요. 몸을 따뜻하게 하고 잠을 채워 기운을 보충해 주세요.",
+                           "text": "몸에 온기가 잘 돌지 않는 편이에요. 몸을 따뜻하게 하고 잠을 채워 기운을 보충해 주세요.",
                            "action": ("몸 따뜻하게·잠 채우기", "양말과 따뜻한 차를 챙기고, 잠들 시간을 정해 7시간 이상 자 보세요")},
     ("cold", "wet"): {"title": "차고 습한 기운에 기운이 가라앉기 쉬워요",
                       "text": "차고 눅눅하면 몸이 잘 안 움직여요. 온기와 환기, 따뜻한 국물과 가벼운 움직임이 잘 맞아요.",
@@ -606,7 +606,7 @@ def _card_year2027(receipt):
         tone = "warm" if d > 0.25 else ("cool" if d < -0.25 else "calm")
         season_id = ("spring", "spring", "spring", "summer", "summer", "summer",
                      "autumn", "autumn", "autumn", "winter", "winter", "winter")[i]
-        start_dt, end_dt = w["start_utc"], w["end_utc"]
+        start_dt, end_dt = ck.jie_window_kst(w)
         months.append({
             "num": i + 1, "branch_key": ZODIAC[i % 12]["key"], "jieqi": w["jieqi_name"],
             "from": start_dt.date().isoformat(), "to": end_dt.date().isoformat(),
@@ -677,7 +677,7 @@ def _card_year2027(receipt):
         dir_key = "cool"
     else:
         dir_key = "calm"
-    ichun_dt = ck.term_at(TARGET_YEAR, 3)
+    ichun_dt = ck.term_kst(TARGET_YEAR, 3)
     year_label = "%d %s년" % (TARGET_YEAR, "정미")
     big_line = "%s — %s" % (year_label, _YEAR_DIR[dir_key])
     day_stem = receipt["pillars"]["day"]["stem"]
@@ -813,7 +813,7 @@ def ichun_table(start_year: int = 1900, end_year: int = 2100) -> dict:
     out = {}
     for y in range(start_year, end_year + 1):
         try:
-            dt = ck.term_at(y, 3)
+            dt = ck.term_kst(y, 3)
         except Exception:  # noqa: BLE001
             continue
         out[str(y)] = dt.strftime("%Y-%m-%d %H:%M")

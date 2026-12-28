@@ -19,7 +19,8 @@ CHARTS = [
     {"birth_date": "1992-07-14", "birth_time": "14:20", "gender": "M", "location": "Seoul"},
     {"birth_date": "2001-08-08", "birth_time": "06:30", "gender": "M", "location": "Seoul"},
 ]
-EXPECT_IDS = ["johu", "jijanggan", "eokbu", "gyeokguk", "sipsin", "daeun", "wolun", "seun"]
+# v0.5.5.6 — 십성(五) 뒤에 배우자·가정 축(六)이 들어오고 대운·월운·세운은 七·八·九로 밀렸다
+EXPECT_IDS = ["johu", "jijanggan", "eokbu", "gyeokguk", "sipsin", "spouse_family", "daeun", "wolun", "seun"]
 
 
 def main():
@@ -38,9 +39,9 @@ def main():
     e0 = essays[0]
 
     check("페이로드에 classic_essay 존재·버전 v0.5.3", all(e.get("module_version") == "v0.5.3" for e in essays))
-    check("섹션 8종 순서(조후·지장간·억부·격국·십성·대운·월운·세운)", e0["section_ids"] == EXPECT_IDS and len(e0["sections"]) == 8, e0["section_ids"])
+    check("섹션 9종 순서(조후·지장간·억부·격국·십성·배우자가정·대운·월운·세운)", e0["section_ids"] == EXPECT_IDS and len(e0["sections"]) == 9, e0["section_ids"])
     titles = " ".join(s["title"] for s in e0["sections"])
-    for kw in ("조후용신", "지장간", "억부", "격국", "십성", "대운", "절기 월운", "세운"):
+    for kw in ("조후용신", "지장간", "억부", "격국", "십성", "배우자·가정", "대운", "절기 월운", "세운"):
         check(f"섹션 제목에 '{kw}' 포함", kw in titles, titles)
     for sig, e in zip([p["view"]["pillars"] for p in payloads], essays):
         for s in e["sections"]:
@@ -74,15 +75,15 @@ def main():
               len(dr) == 10 and sum(1 for x in dr if x["is_current"]) == 1 and all(x["ganzhi"] and x["stem_tg"] and x["commentary"] for x in dr),
               (len(dr), sum(1 for x in dr if x["is_current"])))
         wr = sec["wolun"]["rows"]
-        check("절기 월운: 2027 정미년 12절기 · 입춘 2027-02-04 01:46 시작",
-              len(wr) == 12 and wr[0]["jieqi"] == "입춘" and wr[0]["start"] == "2027-02-04 01:46"
+        check("절기 월운: 2027 정미년 12절기 · 입춘 2027-02-04 10:46(KST) 시작",
+              len(wr) == 12 and wr[0]["jieqi"] == "입춘" and wr[0]["start"] == "2027-02-04 10:46"
               and wr[0]["ganzhi"] == "壬寅" and wr[-1]["month_branch"] == "丑" and wr[-1]["end"].startswith("2028-02-04"),
               (len(wr), wr[0]["start"], wr[-1]["end"]))
         sr = sec["seun"]["rows"]
         check("세운: 2026 丙午 · 2027 丁未 · 2028 戊申 (입춘 경계)",
               [x["year"] for x in sr] == [2026, 2027, 2028] and sr[0]["ganzhi"] == "丙午" and sr[1]["ganzhi"] == "丁未"
               and sr[1]["start"].startswith("2027-02-04") and sr[0]["end"].startswith("2027-02-04"))
-        check("종합 요약 1줄에 일간·조후·억부·격국", e["summary"].startswith("일간 ") and "조후" in e["summary"] and "억부" in e["summary"] and "격국" in e["summary"], e["summary"][:80])
+        check("종합 요약 1줄에 일간·조후·억부·격국", e["summary"].startswith("일간(") and "조후" in e["summary"] and "억부" in e["summary"] and "격국" in e["summary"], e["summary"][:80])
 
     # 결정론 + 명식별 상이
     again = build_classic_essay(payloads[1]["receipt"])
@@ -94,7 +95,7 @@ def main():
     # 시각 미상(3주)
     p3 = build_chart_payload({"birth_date": "1993-09-09", "birth_time": "unknown", "gender": "M", "location": "Seoul"})
     e3 = p3["classic_essay"]
-    check("시간 모름(3주)도 8섹션 정상 · None 0", len(e3["sections"]) == 8 and "None" not in json.dumps(e3, ensure_ascii=False))
+    check("시간 모름(3주)도 9섹션 정상 · None 0", len(e3["sections"]) == 9 and "None" not in json.dumps(e3, ensure_ascii=False))
 
     print("\n%d/%d passed" % (passed, total))
     return 0 if passed == total else 1

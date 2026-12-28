@@ -91,6 +91,7 @@ def _boundary_check(u: datetime, kind: str = "jie") -> dict:
     return {
         "nearest_jie": {"name": t[3], "utc": t[0].strftime("%Y-%m-%d %H:%M:%S"), "branch": t[4], "side": side, "distance_minutes": round(sec / 60.0, 2)},
         "within_1min": sec <= 60.0,
+        "within_3min": sec <= 180.0,
         "is_lichun": t[3] == "입춘",
     }
 
@@ -484,7 +485,8 @@ def resolve_birth(normalized: dict) -> dict:
             "month_branch": p["month_branch"], "jie_name": p["jie_name"],
             "jie_start_utc": p["jie_start_utc"].strftime("%Y-%m-%d %H:%M:%S") if p["jie_start_utc"] else None,
             "solar_year": p["solar_year"],
-            "nearest_jie": bc["nearest_jie"], "within_1min_of_jie": bc["within_1min"], "nearest_jie_is_lichun": bc["is_lichun"],
+            "nearest_jie": bc["nearest_jie"], "within_1min_of_jie": bc["within_1min"],
+            "within_3min_of_jie": bc.get("within_3min", False), "nearest_jie_is_lichun": bc["is_lichun"],
             "_dt": dh, "_pillars": p, "_st": st,
         })
 
@@ -506,6 +508,12 @@ def resolve_birth(normalized: dict) -> dict:
             "level": "경계 주의",
             "message": f"절입({primary['nearest_jie']['name']})까지 {primary['nearest_jie']['distance_minutes']}분 — ±1분 경계, 월주(연주) 임의 단정 금지.",
         })
+    elif primary.get("within_3min_of_jie"):
+        boundary_flags.append({
+            "code": "SOLAR_TERM_BOUNDARY_3MIN",
+            "level": "경계 주의",
+            "message": f"절입({primary['nearest_jie']['name']})까지 {primary['nearest_jie']['distance_minutes']}분 — ±3분 경계(공식표 반올림 여유), 월주(연주) 임의 단정 금지.",
+        })
     if opts["day_boundary"] == "0h_rollover" and primary["hour_branch"] == "子" and primary["effective_local"][11:13] == "23":
         boundary_flags.append({
             "code": "LATE_JASI_BOUNDARY",
@@ -513,9 +521,9 @@ def resolve_birth(normalized: dict) -> dict:
             "message": "23:00~23:59 子時 경계: 0시 환일(일주 오늘)과 23시 환일(일주 내일) 두 명식 병기.",
         })
 
-    # 절입 경계 대안 후보(±1분 이내일 때반)
+    # 절입 경계 대안 후보(±3분 이내일 때)
     boundary_alternatives = None
-    if primary["within_1min_of_jie"]:
+    if primary["within_1min_of_jie"] or primary.get("within_3min_of_jie"):
         t = datetime.strptime(primary["nearest_jie"]["utc"], "%Y-%m-%d %H:%M:%S")
         before = _pillars_at(t - timedelta(seconds=1))
         after = _pillars_at(t + timedelta(seconds=1))

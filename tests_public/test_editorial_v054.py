@@ -44,6 +44,8 @@ TONE_MATRIX = [
     {"birth_date": "1920-06-15", "birth_time": "09:00", "gender": "M", "location": "Seoul"},
     {"birth_date": "1938-11-20", "birth_time": "03:10", "gender": "F", "location": "Seoul"},
     {"birth_date": "1993-09-09", "birth_time": "unknown", "gender": "M", "location": "Seoul"},
+    {"birth_date": "1990-01-05", "birth_time": "14:00", "gender": "M", "location": "Seoul"},
+    {"birth_date": "1990-01-15", "birth_time": "20:00", "gender": "M", "location": "Seoul"},
 ]
 
 

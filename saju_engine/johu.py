@@ -5,8 +5,9 @@ import re
 from .climate_correction import compute_climate_correction
 from .constants import (
     BRANCHES, BRANCH_CLIMATE, BRANCH_ELEMENT, ELEM_HUM_DELTA, ELEM_TEMP_DELTA, HIDDEN_STEMS,
-    LIFE_STAGE, MONTH_BRANCH_WEIGHT, MONTH_CLIMATE_BASE, ROLE_WEIGHT, SOIL_HUM_DELTA, SOIL_TEMP_DELTA,
-    STEMS, STEM_ELEMENT, YANGREN, GENERATES, ten_god, ten_god_group,
+    HUM_KO, JOHU_RELIEF_DISCOUNT, LIFE_STAGE, MONTH_BRANCH_WEIGHT, MONTH_CLIMATE_BASE, ROLE_WEIGHT,
+    SOIL_HUM_DELTA, SOIL_TEMP_DELTA, STEM_HUM_DELTA, STEMS, STEM_ELEMENT, TEMP_KO, YANGREN, GENERATES,
+    ten_god, ten_god_group,
 )
 from .data_johu_table import JOHU_TABLE, SENSITIVE_CELLS
 
@@ -60,7 +61,7 @@ def lookup_johu(pillars_block: dict) -> dict:
         "sensitive_cell": bool(cell["sensitive_cell"]),
         "sensitive_no": cell["sensitive_no"],
         "sensitive_detail": SENSITIVE_CELLS.get(key),
-        "basis": "궁통보감 120조후 기준표(2026-12-22 검수·교정 완료본) 원문 우선 lookup. 표기 갈림 14칸은 sensitive_cell=true로 병기.",
+        "basis": "궁통보감 120조후 기준표(2026년 12월 검수·교정본)의 원문을 먼저 따른다. 옛 판본끼리 표기가 갈리는 14칸은 두 표기를 함께 적는다.",
     }
     return res
 
@@ -97,7 +98,62 @@ def hum_label(x: float) -> str:
     return "過濕"
 
 
-def natal_climate(pillars_block: dict) -> dict:
+def _need_relief(pillars_block: dict, johu_lookup: dict = None) -> dict:
+    """120조후 필요 글자 생존(투간·통근) 할인 계수 — 0..1.
+
+    필요 글자가 원국에 겉으로 드러났거나(투간) 뿌리를 내리고 있으면(통근)
+    그 글자가 원국 스스로의 '약'이 되어 극단 라벨을 덜어 준다.
+    strength = 투간 0.5 + 통근 0.5×역할가중(정기 1.0·중기 0.6·여기 0.4).
+    """
+    if johu_lookup is None:
+        try:
+            johu_lookup = lookup_johu(pillars_block)
+        except Exception:  # noqa: BLE001 — 표 밖 입력 방어
+            johu_lookup = {}
+    letters = johu_lookup.get("need_letters") or []
+    pres = johu_lookup.get("presence") or {}
+    items = []
+    num = 0.0
+    den = 0.0
+    for i, letter in enumerate(letters):
+        w = 1.0 if i == 0 else 0.6
+        occ = pres.get(letter) or {}
+        vis = bool(occ.get("visible"))
+        best_role = 0.0
+        for hp in (occ.get("hidden_positions") or []):
+            if ":" not in str(hp):
+                continue
+            b = str(hp).split(":", 1)[1]
+            for s, role, _ in HIDDEN_STEMS.get(b, []):
+                if s == letter:
+                    best_role = max(best_role, ROLE_WEIGHT.get(role, 0.4))
+        strength = (0.5 if vis else 0.0) + (0.5 * best_role if best_role else 0.0)
+        strength = max(0.0, min(1.0, round(strength, 2)))
+        num += w * strength
+        den += w
+        items.append({"letter": letter, "weight": w, "visible": vis, "rooted": bool(best_role),
+                      "root_weight": round(best_role, 2), "strength": strength})
+    raw = round(num / den, 3) if den else 0.0
+    factor = round(1.0 - JOHU_RELIEF_DISCOUNT * raw, 3)
+    return {"raw": raw, "factor": factor, "discount": JOHU_RELIEF_DISCOUNT, "letters": items}
+
+
+def temp_ko(label) -> str:
+    """한자 온도 라벨(極寒 등) → 쉬운 말(한겨울처럼 아주 차가움). 표시 전용."""
+    return TEMP_KO.get(str(label or ""), str(label or ""))
+
+
+def hum_ko(label) -> str:
+    """한자 습도 라벨(過濕 등) → 쉬운 말(장마처럼 물기 많음). 표시 전역."""
+    return HUM_KO.get(str(label or ""), str(label or ""))
+
+
+def state_label_ko(temp_label_value, hum_label_value) -> str:
+    """'온도는 … · 습도는 …' 쉬운 상태 문장."""
+    return "온도는 %s · 습도는 %s" % (temp_ko(temp_label_value), hum_ko(hum_label_value))
+
+
+def natal_climate(pillars_block: dict, johu_lookup: dict = None) -> dict:
     month_branch = pillars_block["month"]["branch"]
     base = MONTH_CLIMATE_BASE[month_branch]
     temp = base["temp"]
@@ -106,11 +162,11 @@ def natal_climate(pillars_block: dict) -> dict:
     for p in pillar_names(pillars_block):
         st = pillars_block[p]["stem"]
         el = STEM_ELEMENT[st]
-        dt, dh = ELEM_TEMP_DELTA[el], ELEM_HUM_DELTA[el]
+        dt, dh = ELEM_TEMP_DELTA[el], ELEM_HUM_DELTA[el] + STEM_HUM_DELTA.get(st, 0.0)
         if dt or dh:
             temp += dt
             hum += dh
-            breakdown.append({"source": "천간", "pillar": p, "key": st, "element": el, "temp": dt, "hum": dh})
+            breakdown.append({"source": "천간", "pillar": p, "key": st, "element": el, "temp": dt, "hum": round(dh, 3)})
     for p in pillar_names(pillars_block):
         b = pillars_block[p]["branch"]
         mult = MONTH_BRANCH_WEIGHT if p == "month" else 1.0
@@ -134,6 +190,12 @@ def natal_climate(pillars_block: dict) -> dict:
         breakdown.append({"source": "지지", "pillar": p, "key": b, "branch_weight": mult,
                           "hidden": role_break, "soil_temp": soil_t, "soil_hum": soil_h,
                           "temp": round(bt, 3), "hum": round(bh, 3)})
+    relief = _need_relief(pillars_block, johu_lookup)
+    # 120조후 필요 글자가 살아 있을수록 극단 라벨이 풀리게(생존 할인) — 원국 기준선에만 적용
+    raw_temp = round(temp, 3)
+    raw_hum = round(hum, 3)
+    temp = temp * relief["factor"]
+    hum = hum * relief["factor"]
     additive_temp = round(temp, 2)
     additive_hum = round(hum, 2)
     additive_tl, additive_hl = temp_label(additive_temp), hum_label(additive_hum)
@@ -143,8 +205,9 @@ def natal_climate(pillars_block: dict) -> dict:
         "temp_label": additive_tl, "hum_label": additive_hl,
         "state_label": f"온도 {additive_tl} · 습도 {additive_hl}",
         "extreme": additive_extreme,
+        "pre_relief": {"temp_score": round(raw_temp, 2), "hum_score": round(raw_hum, 2), "factor": relief["factor"]},
     }
-    # v0.2-core: 계절·연속 조열(未午戌)/한습(子亥丑) 군집 보정 — 단순 덧셈, 근거 전부 영수증 노출
+    # 계절·연속 조열(未午戌)/한습(子亥丑) 군집 보정 — 단순 덧셈 + 상한, 근거 전부 영수증 노출
     corr = compute_climate_correction(pillars_block, additive)
     temp = round(additive_temp + corr["totals"]["temp_delta"], 2)
     hum = round(additive_hum + corr["totals"]["hum_delta"], 2)
@@ -168,18 +231,20 @@ def natal_climate(pillars_block: dict) -> dict:
         "temp_label": tl,
         "hum_label": hl,
         "state_label": f"온도 {tl} · 습도 {hl}",
+        "state_label_ko": state_label_ko(tl, hl),
         "extreme": extreme,
         "johu_priority_filter": extreme,
         "breakdown": breakdown,
+        "relief": relief,
         "additive_v01": additive,
         "correction": corr,
-        "coefficients_version": "v0.2-core — v0.1 후보 계수 + climate 단순 덧셈 보정(가중치·보정 내역 전부 영수증 공개, 블라인드 채점으로 보정 대상)",
+        "coefficients_version": "v0.5.5.8-core — 월지 편중 완화(지장간 1.0배·기준선 축소)·온도/습도 축 직교화·120조후 필요 글자 생존 할인 + 계절·군집 보정(상한). 가중치·보정 내역 전부 영수증 공개",
         "season_context": BRANCH_CLIMATE[month_branch],
         "soil_counts": {
             "濕土_辰丑": sum(1 for p in pillar_names(pillars_block) if pillars_block[p]["branch"] in ("辰", "丑")),
             "燥土_未戌": sum(1 for p in pillar_names(pillars_block) if pillars_block[p]["branch"] in ("未", "戌")),
         },
-        "note": "기계적 표 대입 금지 원칙에 따라 월지 계절 기준선에 원국 실제 분포(천간·지장간·사계토)를 누적한 v0.1 합산(additive_v01) 위에, v0.2-core가 계절·연속 조열/한습 군집 보정항(correction)을 단순 덧셈으로 적용.",
+        "note": "월지 계절 기준선에 원국 실제 분포(천간·지장간·사계토)를 누적하되, 120조후 필요 글자 생존(투간·통근) 할인을 먼저 적용한 뒤 계절·연속 조열/한습 군집 보정항(correction)을 상한과 함께 더한다.",
     }
 
 
@@ -232,30 +297,30 @@ def structure_conditions(pillars_block: dict, hidden_block: dict, inter_block: d
 
     matched = []
 
-    def add(cid, title, cond, note, status="후보 분기(§3, v0.1 기계 판정)"):
+    def add(cid, title, cond, note, status="원문에 근거한 갈래(적천수·자평진전의 조건)"):
         if cond:
             matched.append({"id": cid, "title": title, "matched": True, "status": status, "note": note})
 
     add("W-01", "겨울생 + 火局 成局 3字 全備", winter and fire_ju,
-        "조후 기본값 '겨울=火' 해제 — 목표를 水(冷·潤) 또는 燥土(制水)로 반전 검토(원문 예: 丁未·壬子·庚戌·丙戌)", "후보 분기(§3-1)")
+        "원문과 충돌하는 후보 규칙 — v0.5.5.8-core부터 목표를 뒤집지 않고 표지(참고)로만 남긴다(120표 원문 유지)", "참고 표지(목표 전환 폐지)")
     add("W-02", "겨울생 + 火 天干 透 + 四支 火根 無", winter and fire_stems_visible and not fire_roots,
-        "暖無氣 — 火를 用하지 못하고 病으로 봄, 조후 필터 끄고 억부·격국으로 넘김", "후보 분기(§3-1)")
+        "원문과 충돌하는 후보 규칙 — 조후 필터를 끄지 않고 표지(참고)로만 남긴다", "참고 표지(목표 전환 폐지)")
     add("W-03", "겨울생 + 未·戌 2개 이상 + 火 有根", winter and n_zaotu >= 2 and fire_roots,
-        "목표를 '暖'에서 '燥濕 균형(燥土)'으로 전환, 濕土(辰丑)는 濕 가중", "후보 분기(§3-1)")
+        "원문과 충돌하는 후보 규칙 — 목표를 바꾸지 않고 표지(참고)로만 남긴다", "참고 표지(목표 전환 폐지)")
     add("W-04", "겨울생 + 日主 無根 + 印·比劫 全無", winter and dm_root.startswith("無") and not has_yin_bijie,
-        "從殺·從勢 후보 — 조후는 所從之神 기준으로 재정의(丁·子 「無比印이면 棄命從殺」)", "후보 분기(§3-1)")
+        "從殺·從勢 후보 — 조후는 所從之神 기준으로 재정의(丁·子 「無比印이면 棄命從殺」)", "원문에 근거한 갈래(적천수·자평진전의 조건)")
     add("W-05", "丑월 + 滿局 土", month == "丑" and all_earth_stems,
-        "從兒·順局 후보 — 丑中 辛金을 財로 씀(적천수 順局)", "후보 분기(§3-1)")
+        "從兒·順局 후보 — 丑中 辛金을 財로 씀(적천수 順局)", "원문에 근거한 갈래(적천수·자평진전의 조건)")
     add("W-06", "丑월 + 甲己 合 + 己土 通根", month == "丑" and jia_ji_he and ji_tonggen,
-        "化土格 후보(적천수 假化)", "후보 분기(§3-1)")
+        "化土格 후보(적천수 假化)", "원문에 근거한 갈래(적천수·자평진전의 조건)")
     add("W-07", "겨울 丙火 子월(또는 壬 子월 陽刃·戊 子월)", (dm == "丙" and month == "子") or (dm == "壬" and month == "子" and YANGREN.get("壬") == "子") or (dm == "戊" and month == "子"),
         "원전 자체 반례: 丙·子 「冬至一陽生…壬水為最, 戊土佐之」 — '겨울=火' 표 대입 금지", "원전 명시")
     add("S-01", "여름생 + 水局 成局 3字 全備", summer and water_ju,
-        "조후 기본값 '여름=水' 유지하되 강도 하향 — 過寒하면 火로 반전, 濕土 있으면 水 用 지지", "후보 분기(§3-2)")
+        "원문과 충돌하는 후보 규칙 — 목표를 바꾸지 않고 표지(참고)로만 남긴다", "참고 표지(목표 전환 폐지)")
     add("S-02", "여름생 + 辰·丑 2개 이상", summer and n_shitu >= 2,
-        "濕土가 火를 晦하고 水를 蓄함 — 火 조후 효능 감쇠, 水·金 用 가능", "후보 분기(§3-2)")
+        "원문과 충돌하는 후보 규칙 — 목표를 바꾸지 않고 표지(참고)로만 남긴다", "참고 표지(목표 전환 폐지)")
     add("S-03", "여름생 + 水 天干 透 + 水根 無", summer and water_stems_visible and not water_roots,
-        "寒無根 — 水를 用하지 못하고 反激之火로 봄, 順火(炎上·從旺) 후보", "후보 분기(§3-2)")
+        "원문과 충돌하는 후보 규칙 — 조후 필터를 끄지 않고 표지(참고)로만 남긴다", "참고 표지(목표 전환 폐지)")
     if month == "未":
         jie_u = None
         try:
@@ -265,7 +330,7 @@ def structure_conditions(pillars_block: dict, hidden_block: dict, inter_block: d
         add("S-04", "未월 下半月(대서 이후, 三伏生寒)", jie_u is not None and jie_u >= 15.0,
             "未월 火 조후 강도 하향, 水·金 需要 상승(「六月三伏生寒, 丁火退氣」)", "원문 명시 + 절기 깊이 분기")
     add("S-05", "巳월 + 水 用(庚金 水源 후보)", month == "巳" and any(e == "水" for e in johu_lookup["need_elements"]),
-        "巳中 庚金(「庚金寄生, 因賴戊母」)이 水源 후보 — 透出·巳酉丑 成局이면 발현", "후보 분기(§3-2)")
+        "巳中 庚金(「庚金寄生, 因賴戊母」)이 水源 후보 — 透出·巳酉丑 成局이면 발현", "원문에 근거한 갈래(적천수·자평진전의 조건)")
     add("S-06", "丁火 日主 午월 建祿", dm == "丁" and month == "午",
         "조후(甲)보다 격국(庚·壬) 우선 — 「時歸建祿, 不宜亂用甲木」", "원전 명시")
     if n_shitu:
@@ -286,7 +351,7 @@ def structure_conditions(pillars_block: dict, hidden_block: dict, inter_block: d
         "무력한 虛透 천간 — 格·用으로 세지 않음: " + (", ".join(f"{pillars_block[p]['stem']}({p})" for p in xu_tou) or "없음"), "원전 명시(삼명통회 看命口訣)")
     add("X-04", "陽刃格 (월지 羊刃)", YANGREN.get(dm) == month,
         "陽刃喜見七煞 — 「煞無刃不顯, 刃無煞不威」, 財鄕 忌冲起", "원전 명시(삼명통회 論陽刃)")
-    add("X-05", "建祿格 (월지 建祿)", LIFE_STAGE[dm]["건록"] == month,
+    add("X-05", "건록격(태어난 달의 땅 글자가 스스로의 자리에 선 틀)", LIFE_STAGE[dm]["건록"] == month,
         "月令建祿 — 財官 우선, 身再旺 忌", "원전 명시(삼명통회 論建祿)")
     # 化氣格 후보: 일간이 월·시·연간과 五合하고 化神이 월지 五行과 같음
     hua = None
@@ -300,39 +365,36 @@ def structure_conditions(pillars_block: dict, hidden_block: dict, inter_block: d
     add("X-06", "化氣格 후보 (日干 五合 + 化神 月令 得氣)", bool(hua) and BRANCH_ELEMENT[month] == hua,
         f"합 {he_pair} → 化神 {hua}, 월지 {month}({BRANCH_ELEMENT[month]}) — 「化得真者只論化」 化神 기준 판정 후보", "원전 명시(적천수 化象)")
     add("X-01", "從格 후보 (日主 無根 + 印·比劫 無根)", dm_root.startswith("無") and not has_yin_bijie,
-        "從財·從殺·從兒 후보 — 從神 기준으로 조후 재정의, 최종 확정 아님", "후보 분기(§3-5)")
+        "從財·從殺·從兒 후보 — 從神 기준으로 조후 재정의, 최종 확정 아님", "원문에 근거한 갈래(적천수·자평진전의 조건)")
     add("X-03", "專旺 후보 (方局 全備 또는 氣勢 專一)", (dm_el in [x["element"] for x in sanhui + sanhe]) and not has_guansha,
-        "曲直·炎上·稼穡·從革·潤下 후보 — 「可順而不可逆」, 剋制 조후 글자는 忌", "후보 분기(§3-5)")
+        "曲直·炎上·稼穡·從革·潤下 후보 — 「可順而不可逆」, 剋制 조후 글자는 忌", "원문에 근거한 갈래(적천수·자평진전의 조건)")
     # R-07 冬火·夏水 日主 有根
     add("R-07", "冬火·夏水 日主 + 有根", ((winter and dm_el == "火") or (summer and dm_el == "水")) and not dm_root.startswith("無"),
         "有根이면 弱으로 보지 않음 — 「見夏水冬火, 不問有無通根, 便為之弱」은 謬(자평진전 六)", "원전 명시")
 
-    # 조후 목표 반전 오버라이드
-    override = None
+    # v0.5.5.8-core: 조후 목표 전환(override) 폐지 — 120표 원문 목표를 그대로 쓰고,
+    #   기존 전환 규칙은 충돌 표지(johu_flag)로만 남긴다.
+    flag = None
     ids = {m["id"] for m in matched}
-    if "W-01" in ids:
-        override = {"code": "W-01", "target_elements": ["水", "金"], "target_letters": "우선 필요 글자 유지 + 水·潤 계열",
-                    "note": "겨울생이나 火局 成局 — '겨울=火' 해제. 水(冷·潤) 또는 燥土(制水) 방향으로 조후 목표 반전 검토"}
-    elif "W-02" in ids:
-        override = {"code": "W-02", "target_elements": [], "target_letters": "",
-                    "note": "暖無氣 — 火를 用하지 못하고 病으로 봄. 조후 필터를 끄고 억부·격국 단계로 넘김"}
-    elif "W-03" in ids:
-        override = {"code": "W-03", "target_elements": ["土"], "target_letters": "燥土(未·戌)",
-                    "note": "겨울 + 未戌 2개 이상 + 火有根 — '暖'이 아니라 燥濕 균형(燥土)으로 목표 전환"}
-    elif "S-01" in ids:
-        override = {"code": "S-01", "target_elements": list(johu_lookup["need_elements"]), "target_letters": "원문 필요 글자(강도 하향)",
-                    "note": "여름생이나 水局 成局 — 水 최우선 유지하되 강도 하향, 過寒하면 火로 반전"}
-    elif "S-02" in ids:
-        override = {"code": "S-02", "target_elements": list(johu_lookup["need_elements"]), "target_letters": "水·金 계열 보강",
-                    "note": "여름 + 濕土 2개 이상 — 火 조후 효능 감쇠, 水·金 用 가능"}
-    elif "S-03" in ids:
-        override = {"code": "S-03", "target_elements": [], "target_letters": "",
-                    "note": "夏 水透 無根 — 水를 用하지 못하고 反激之火, 順火 후보"}
+    _flag_notes = {
+        "W-01": "겨울생 火局 成局 — 120표 원문(겨울=火)과 충돌하는 후보 규칙이지만 목표는 바꾸지 않는다(표지).",
+        "W-02": "겨울생 火 透 無根 — 원문과 충돌하는 후보 규칙 표지. 조후 목표는 120표 원문 그대로.",
+        "W-03": "겨울생 未·戌 2+ 火 有根 — 원문과 충돌하는 후보 규칙 표지. 목표는 바꾸지 않는다.",
+        "S-01": "여름생 水局 成局 — 참고 표지. 조후 목표는 120표 원문 그대로.",
+        "S-02": "여름생 辰·丑 2+ — 참고 표지. 조후 목표는 120표 원문 그대로.",
+        "S-03": "여름생 水 透 無根 — 참고 표지. 조후 목표는 120표 원문 그대로.",
+    }
+    for _cid in ("W-01", "W-02", "W-03", "S-01", "S-02", "S-03"):
+        if _cid in ids:
+            flag = {"code": _cid, "note": _flag_notes[_cid], "policy": "표지 전용 — 목표 오행은 120표 원문(three_axes.johu.effective_target_elements) 하나로 통일"}
+            break
 
     return {
         "matched": matched,
         "matched_ids": sorted({m["id"] for m in matched}),
-        "johu_target_override": override,
+        "johu_target_override": None,
+        "johu_flag": flag,
+        "johu_flag_policy": "v0.5.5.8-core — 120표 원문과 충돌하던 목표 전환(override)은 폐지하고 표지(johu_flag)로만 남긴다. 목표 오행은 three_axes.johu.effective_target_elements 한 곳에서만 읽는다.",
         "status_note": "§3 분기·우선순위·문턱은 연구 후보이며 v0.1은 '조건 해당 플래그'만 표시한다(최종 확정 아님).",
         "facts_used": {
             "winter": winter, "summer": summer, "fire_ju": fire_ju, "water_ju": water_ju,

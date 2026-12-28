@@ -79,7 +79,7 @@ def _parse_allowed_origins(raw):
 
 
 ALLOWED_ORIGINS = _parse_allowed_origins(os.environ.get("SAJU_ALLOWED_ORIGIN", "*"))
-API_PATHS = ("/api/health", "/api/calculate", "/api/pair-timing")
+API_PATHS = ("/api/health", "/api/calculate", "/api/pair-timing", "/api/child-weather")
 SECURITY_HEADERS = (
     ("X-Content-Type-Options", "nosniff"),
     ("Referrer-Policy", "no-referrer"),
@@ -261,7 +261,7 @@ class SajuHandler(BaseHTTPRequestHandler):
                 "endpoints": list(API_PATHS),
             })
             return
-        if path in ("/api/calculate", "/api/pair-timing"):
+        if path in ("/api/calculate", "/api/pair-timing", "/api/child-weather"):
             self._error(405, "METHOD_NOT_ALLOWED", "이 경로는 POST만 허용합니다.", {"allowed": ["POST", "OPTIONS"]})
             return
         self._error(404, "NOT_FOUND", "알 수 없는 경로입니다: " + path)
@@ -288,6 +288,19 @@ class SajuHandler(BaseHTTPRequestHandler):
                 body = self._read_json_body()
                 try:
                     payload = view_builders.build_pair_payload(body)
+                except InputValidationError as e:
+                    self._send_json(400, e.to_dict())
+                    return
+                if not payload.get("ok"):
+                    self._send_json(422, payload)
+                    return
+                self._send_json(200, payload)
+                return
+
+            if path == "/api/child-weather":
+                body = self._read_json_body()
+                try:
+                    payload = view_builders.build_child_payload(body)
                 except InputValidationError as e:
                     self._send_json(400, e.to_dict())
                     return

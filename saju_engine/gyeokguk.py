@@ -101,14 +101,19 @@ def compute_gyeokguk(pillars_block: dict, hidden_block: dict) -> dict:
             name = f"{geuk_tg}격"
             chosen = {"stem": main_qi, "role": "정기", "ten_god": geuk_tg, "basis": "월지 本氣(透干 없음 — 本氣 기준)"}
 
+    # v0.5.5.8-core(F-06): 월지가 日干의 건록/양인이 아닌데 透干 비견·겁재를 건록격·양인격으로 개명하지 않는다.
+    #   建祿格은 月令이 日主의 祿(庚이면 申)인 경우뿐 — 아니면 透干 그대로 비견격·겁재격(월겁격)으로 두고
+    #   本氣 기준 격국을 함께 병기한다.
+    main_basis_name = ("잡기" + main_tg + "격") if month_branch in ("辰", "戌", "丑", "未") else (main_tg + "격")
     if geuk_key not in ROLE_RULES:
-        # 비견/겁재가 이름에 남는 경우(예: 陰干 월지 劫財) → 건록/월겁 명칭 보정
         if geuk_tg == "비견":
-            geuk_key, name = "건록", "건록격"
+            geuk_key, name = "비견", "비견격(透干 비견 · 건록 아님)"
         elif geuk_tg == "겁재":
-            geuk_key, name = "양인", "월겁격(劫財格)"
+            geuk_key, name = "겁재", "겁재격(월겁격 · 透干 겁재)"
 
-    rules = ROLE_RULES.get(geuk_key, {"heeshin": [], "gisin": []})
+    rules = ROLE_RULES.get(geuk_key)
+    if rules is None:
+        rules = ROLE_RULES.get("건록" if geuk_tg == "비견" else "양인", {"heeshin": [], "gisin": []})
     grp_els = _group_elements(dm_el)
     vis, hid = _natal_chars(pillars_block)
     all_chars = vis + hid
@@ -160,6 +165,8 @@ def compute_gyeokguk(pillars_block: dict, hidden_block: dict) -> dict:
         "month_branch": month_branch,
         "month_role": BRANCH_ELEMENT[month_branch],
         "commander": commander,
+        "main_qi_structure": main_basis_name,
+        "name_note": ("월지가 일간의 건록·양인이 아니므로 透干 비견·겁재를 건록격·양인격으로 부르지 않는다 — 透干 이름과 本氣 기준 격국(%s)을 함께 병기" % main_basis_name) if geuk_key in ("비견", "겁재") else "",
         "transparent": transparent_any,
         "transparent_chosen": chosen["stem"] if chosen["basis"].startswith("월지 藏干 透干") or chosen["basis"].startswith("四庫月") else None,
         "heeshin": heeshin,
@@ -172,13 +179,14 @@ def compute_gyeokguk(pillars_block: dict, hidden_block: dict) -> dict:
 
 
 def synthesize_three_axes(johu_lookup: dict, johu_climate: dict, conditions: dict, eokbu_res: dict, gyeok_res: dict) -> dict:
-    """조후·억부·격국 3축을 합치지 않고 분리 표시 + 충돌 여부·갈린 이유 병기."""
+    """조후·억부·격국 3축을 합치지 않고 분리 표시 + 충돌 여부·갈린 이유 병기.
+
+    v0.5.5.8-core: 조후 목표는 항상 궁통보감 120표 원문(johu_lookup.need_elements) 하나로 통일한다.
+    (120표 원문과 충돌하던 override는 폐지하고 johu_flag 표지로만 남긴다.)
+    """
     johu_els = list(johu_lookup["need_elements"])
-    override = conditions.get("johu_target_override")
-    if override and override.get("target_elements"):
-        johu_target = list(override["target_elements"])
-    else:
-        johu_target = johu_els
+    flag = conditions.get("johu_flag")
+    johu_target = johu_els
     eokbu_yong = list(eokbu_res["yong_elements"])
     gyeok_heeshin_groups = [h["group"] for h in gyeok_res["heeshin"]]
     gyeok_els = []
@@ -195,14 +203,14 @@ def synthesize_three_axes(johu_lookup: dict, johu_climate: dict, conditions: dic
     e_g = inter(eokbu_yong, gyeok_els)
 
     if johu_climate["extreme"]:
-        conflict_level = "조후 1순위 생존 필터 작동(극단 한난조습)"
-        resolution = "§3-6 후보안 A: 외격 검사 → 극단 한난조습이면 조후 1순위 생존 필터 → 월령 격국 → 억부. 3축은 합치지 않고 병기."
+        conflict_level = "온도·습도 극단 — 조후 균형을 첫 번째 기준으로 먼저 본다"
+        resolution = "기준을 세우는 순서: 외격 검사 → 극단 한난조습이면 조후 1순위 → 월령 격국 → 억부. 세 기준은 합치지 않고 나란히 적는다."
     elif j_e or j_g or e_g:
         conflict_level = "부분 일치(견해 겹침 있음)"
-        resolution = "§3-6 후보안 A 기준 순서(격국 → 억부)로 참고하되 3축 병기·갈린 이유 기록. 우선순위 사다리는 후보안이며 블라인드 채점으로 확정 예정."
+        resolution = "기준을 세우는 순서(격국 → 억부)로 참고하되 세 기준 병기·갈린 이유 기록. 우선순위는 아직 연구안이며 검증용 명식으로 채점 예정."
     else:
-        conflict_level = "3축 상호 어긋남(교집합 없음)"
-        resolution = "§3-6 후보안 A: 충돌 기록 + 갈린 이유 명시 + 양쪽 출처 병기. 한쪽으로 흐리지 않는다(노트 §14)."
+        conflict_level = "세 기준이 서로 어긋남(교집합 없음)"
+        resolution = "충돌 기록 + 갈린 이유 명시 + 양쪽 출처 병기. 한쪽으로 흐리지 않는다."
 
     return {
         "johu": {
@@ -210,12 +218,13 @@ def synthesize_three_axes(johu_lookup: dict, johu_climate: dict, conditions: dic
             "need_letters": johu_lookup["need_letters"],
             "need_elements": johu_els,
             "effective_target_elements": johu_target,
-            "target_override": override,
+            "target_override": None,
+            "johu_flag": flag,
             "climate_state": johu_climate["state_label"],
             "extreme_filter": johu_climate["johu_priority_filter"],
             "primary_present": johu_lookup["primary_present"],
             "reason": f"일간 {johu_lookup['day_stem']} · 월지 {johu_lookup['month_branch']} 칸: {johu_lookup['need_raw']}"
-                      + (f" (목표 전환 {override['code']}: {override['note']})" if override else ""),
+                      + (f" (참고 표지 {flag['code']} — 목표는 원문 그대로)" if flag else ""),
             "source": "궁통보감 120조후 기준표(원문 우선)",
         },
         "eokbu": {
@@ -223,12 +232,18 @@ def synthesize_three_axes(johu_lookup: dict, johu_climate: dict, conditions: dic
             "strength": eokbu_res["strength"],
             "support_ratio": eokbu_res["support_ratio"],
             "yong_elements": eokbu_yong,
-            "reason": f"일간 지지 체급 지지도 {eokbu_res['support_ratio'] * 100:.1f}%({eokbu_res['strength']}), 득령={eokbu_res['deukryeong']}, 근={eokbu_res['root']['root_strength']}",
+            "primary_yong_element": eokbu_res.get("primary_yong_element"),
+            "reason": "나를 받쳐 주는 땅 글자 힘(지지도) %.1f%%(%s), 달의 기운을 받았는지(득령)는 %s, 뿌리(통근)는 %s" % (
+                eokbu_res["support_ratio"] * 100, eokbu_res["strength"],
+                "예" if eokbu_res["deukryeong"] else "아니요",
+                {"重根": "굵은 뿌리", "輕根": "가는 뿌리", "無根": "뿌리 없음"}.get(eokbu_res["root"]["root_strength"], eokbu_res["root"]["root_strength"])),
             "source": "적천수 억부·통근 輕重",
         },
         "gyeokguk": {
             "axis": "격국(자평진전)",
             "structure": gyeok_res["structure_name"],
+            "main_qi_structure": gyeok_res.get("main_qi_structure"),
+            "name_note": gyeok_res.get("name_note") or "",
             "heeshin_groups": gyeok_heeshin_groups,
             "heeshin_elements": gyeok_els,
             "gisin_present": gyeok_res["gisin_present"],
@@ -241,5 +256,5 @@ def synthesize_three_axes(johu_lookup: dict, johu_climate: dict, conditions: dic
         "conflict_level": conflict_level,
         "resolution_rule": resolution,
         "axes_not_merged": True,
-        "priority_ladder_status": "후보안 A(§3-6) — 확정 아님, 검증 명식 10~20개 블라인드 채점 후 확정 예정",
+        "priority_ladder_status": "기준을 세우는 순서는 아직 연구안 — 검증용 명식 10~20개를 가려 채점한 뒤 확정 예정",
     }

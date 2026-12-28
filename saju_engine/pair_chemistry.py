@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""사주날씨 v0.5.5.1 — 두 사람 궁합 화면(관계 모드 4탭 · 4영역 막대 · 인연 서사 · 역지사지 · 충돌/화해 · 5년 인연의 파도).
+"""사주날씨 v0.5.5.1 — 두 사람 궁합 화면(관계 모드 4탭 · 4영역 막대 · 인연 서사 · 서로의 자리에서 보기 · 충돌/화해 · 5년 인연의 파도).
 
 v0.5.1의 `pair_cards`(핵심 카드 4종)는 그대로 두고, 그 위에 화면용 계산 블록을 **같은 계산 영수증**에서
 파생한다. 새 입력·새 추정은 없다.
@@ -16,8 +16,8 @@ v0.5.1의 `pair_cards`(핵심 카드 4종)는 그대로 두고, 그 위에 화�
     emotion = 40 + 20·rel(t,1,.5,.25) + 20·rel(h,1,.55,.25) + 12·close(dT,10) + 8·close(dH,10)
   단계: high ≥ 68 / mid ≥ 48 / low < 48 (단계마다 문구·조언이 다르다).
 - 관계 모드 3탭(`couple` 연인·부부 / `friend` 친구·동료 / `family` 가족):
-  영역 지표와 겹침 스펙트럼, 역지사지는 **같은 값**이고 상황·조언 문장만 모드별로 바뀐다.
-- 역지사지: 별명별 "상대 눈에 보이는 모습"(`SEEN`) 한 문장.
+  영역 지표와 겹침 스펙트럼, 서로의 자리에서 보기는 **같은 값**이고 상황·조언 문장만 모드별로 바뀐다.
+- 서로의 자리에서 보기: 별명별 "상대 눈에 보이는 모습"(`SEEN`) 한 문장.
 - 충돌 장면 ↔ 화해 한마디: 모드별 장면 틀 + 두 사람 별명의 반응(`pair.react`),
   화해 한마디는 모드별 한마디 + 기운이 더 진한 쪽의 처방(`pair.calm_do`, `pair.calm_hold`).
 - 타임라인: `yearly_timeline` 앞 5개 해(2026~2030)의 두 사람 기운 방향과 "함께할 것".
@@ -258,14 +258,14 @@ TIMELINE_NOTE = PAIR_NOTE_2027 + " 막대는 그해 기운이 어느 쪽으로 �
 CAUTION_NOTE = "네 영역 막대는 두 사람의 온도·습도 결을 비교한 참고 지표예요. 누가 더 낫다고 매기거나 미래를 단정하지 않아요."
 
 TITLES = {
-    "attraction": "첫 끌림 · 인연의 결",
+    "attraction": "첫 끌림 · 인연이 이어진 자리",
     "blade": "부딪히는 칼날",
-    "heart": "상대 시점 속마음",
-    "heal": "오래 가는 해법 · 화해 공식",
-    "wave": "향후 5년 인연의 파도",
+    "heart": "상대가 본 속마음",
+    "heal": "오래 가는 해법 · 화해하는 세 걸음",
+    "wave": "앞으로 5년, 두 사람 인연의 물결",
     "overlap": "두 사람 온도·습도 겹쳐 보기",
     "chem": "네 가지 케미",
-    "persp": "역지사지",
+    "persp": "서로의 자리에서 보기",
     "clash": "충돌 장면 ↔ 화해 한마디",
     "timeline": "2026~2030 두 사람의 흐름",
     "persp_a": "A가 보는 B",
@@ -295,9 +295,9 @@ def _close(gap, full=8.0):
 
 def _rel_score(rel, comp, same, neutral):
     s = str(rel or "")
-    if "보완" in s:
+    if "보완" in s or "채워" in s:
         return comp
-    if "동조" in s:
+    if "동조" in s or "닮은" in s or "같은 방향" in s:
         return same
     return neutral
 
@@ -412,7 +412,7 @@ def _wave_highlight(timeline):
 
 
 def build_pair_chemistry(pair_receipt: dict) -> dict:
-    """`calculate_pair_timing()` 영수증 → 궁합 화면용 계산 블록(모드 3 · 4영역 · 겹침 · 역지사지 · 5년)."""
+    """`calculate_pair_timing()` 영수증 → 궁합 화면용 계산 블록(모드 3 · 4영역 · 겹침 · 서로의 자리에서 보기 · 5년)."""
     if not isinstance(pair_receipt, dict) or not pair_receipt.get("ok"):
         return {}
     ps = pair_receipt.get("person_summaries") or {}

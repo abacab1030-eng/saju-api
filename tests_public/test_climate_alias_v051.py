@@ -194,7 +194,7 @@ def main():
     mb = pb["view"]["modern"]
     check("경계 차트: has_boundary True · 배지 문구 근거", mb["has_boundary"] is True)
     check("경계 차트: method_disputed True · dispute_note", mb["method_disputed"] is True and mb["dispute_note"] == "계산법마다 의견이 갈려요")
-    check("경계 차트: 별명 겨울 안개형", mb["climate"]["climate_alias_id"] == "winter_fog", mb["climate"])
+    check("경계 차트: 별명 새벽 성에형(한겨울·균형)", mb["climate"]["climate_alias_id"] == "dawn_frost", mb["climate"])
     check("has_boundary() 직접 확인", has_boundary(pb["receipt"]) is True and has_boundary(p["receipt"]) is False)
 
     # 시각 미상(3주) → has_boundary True

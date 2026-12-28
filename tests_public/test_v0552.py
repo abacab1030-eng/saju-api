@@ -51,7 +51,7 @@ def main():
     cfg = (WEB / "config.js").read_text(encoding="utf-8")
 
     # 1) 버전·패키지 정합성
-    check("sw.js CACHE == saju-weather-v0.5.5.5", 'var CACHE = "saju-weather-v0.5.5.5";' in sw)
+    check("sw.js CACHE == saju-weather-v0.5.5.8", 'var CACHE = "saju-weather-v0.5.5.8";' in sw)
     check("index.html v0.5.5.2 훅(__sajuV0552 version 0.5.5.2)", 'window.__sajuV0552 = { version: "0.5.5.2"' in html)
     check("engine/web/index.html == web/index.html 바이트 동일", (ROOT / "web" / "index.html").read_bytes() == (WEB / "index.html").read_bytes())
     check("config.js 불변(BRAND_NAME·API_BASE_URL·FIREBASE_CONFIG null)", 'BRAND_NAME: "사주날씨"' in cfg and 'API_BASE_URL: "https://saju-api-vzb1.onrender.com"' in cfg and "FIREBASE_CONFIG: null" in cfg)
@@ -88,12 +88,12 @@ def main():
     check("궁합 공유 카드 5년 흐름·케미 4·역지사지·충돌/화해 유지", "chem.titles.timeline" in pair and "mode.areas" in pair and "perspective" in pair and "mode.conflict" in pair)
 
     # 4) prefers-reduced-motion 이어도 항상 자동 재생
-    check("CSS prefers-reduced-motion 차단 블록 0건", "@media (prefers-reduced-motion" not in html)
+    check("CSS prefers-reduced-motion 차단 블록 0건(v0.5.5.8: 3D 카드 정적 깊이·광택 블록 1건만 허용)", html.count("@media (prefers-reduced-motion") == 1 and "@media (prefers-reduced-motion: reduce){\n  .c3d{" in html)
     check("JS reduceMotion 가드 0건", "function reduceMotion" not in html and "reduceMotion()" not in html)
     check("움직임 토글 버튼·localStorage 설정 없음(saju_motion_pref·움직임 보기 0)", "saju_motion_pref" not in html and "움직임 보기" not in html and "움직임 끄기" not in html)
-    check("부적 카드·정원 카드 <video>/<canvas> 항상 생성(조건 제거)",
+    check("부적 카드 <video>/<canvas> 항상 생성(조건 제거)",
           "(frontVid ? '<video class=\"tal-loop\"" in html and "(cVid ? '<video class=\"tal-loop\"" in html
-          and "'<video class=\"emperor-video\"" in html and "reduced ?" not in html)
+          and "reduced ?" not in html)
     check("자동재생 차단 대응 — pointerdown·touchstart·click·scroll·visibilitychange 재시도", all(
         x in html for x in ('document.addEventListener("pointerdown", _retryMotionPlay', 'document.addEventListener("touchstart", _retryMotionPlay',
                             'document.addEventListener("click", _retryMotionPlay', 'document.addEventListener("scroll", _retryMotionPlay',
@@ -105,7 +105,8 @@ def main():
     dates = [("1992-07-14", "14:20"), ("1988-05-10", "09:30"), ("1996-12-20", "08:10"), ("1996-01-15", "08:10"),
              ("1970-01-15", "12:00"), ("1970-03-15", "12:00"), ("1970-11-15", "12:00"), ("1971-03-15", "12:00"),
              ("1971-09-15", "12:00"), ("1972-09-15", "12:00"), ("1976-01-15", "12:00"), ("1980-01-15", "12:00"),
-             ("1993-03-15", "12:00"), ("1974-05-05", "06:00")]
+             ("1993-03-15", "12:00"), ("1974-05-05", "06:00"),
+             ("1990-05-15", "14:00"), ("1990-02-15", "08:00")]
     banned_re = re.compile(r"[\u3400-\u4dbf\u4e00-\u9fff]|명검의 날|반드시|무조건|절대|지옥|망한다|죽는다|재앙|불행|큰일|100%|총점|점수")
     seen_types = set()
     bad = []

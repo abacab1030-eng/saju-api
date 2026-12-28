@@ -35,7 +35,7 @@ def saryeong(month_branch: str, elapsed_days: float) -> dict:
         "total_days": total,
         "commander": commander,
         "commander_role": commander_role,
-        "note": "일수 비례 맹신보다 투간·통근을 우선한다(§3). 사령·일수는 월지에만 적용.",
+        "note": "일수 비례를 곧이곧대로 믿기보다 겉으로 드러났는지(투간)·뿌리내렸는지(통근)를 먼저 본다. 사령·일수는 태어난 달의 땅 글자(월지)에만 적용.",
     }
 
 
@@ -146,7 +146,7 @@ def build_hidden_analysis(pillars_block: dict, utc_primary: datetime, jie_start_
                                        "table_default": info["table_default"], "alt": info["alt"]})
 
     return {
-        "table": "현대 통설(30일 기준), 午 = 丙10·己9·丁11 기본(§15 #1)",
+        "table": "현대 통설(30일 기준), 午 = 丙10·己9·丁11 기본",
         "table_sensitivity_rule": "3표(현대·연해·삼명)가 글자부터 다른 지지는 '표 민감 칸'으로 표시 — 어느 표를 쓰면 잠재 인자에서 빠지거나 들어오는지 병기(§1-5)",
         "by_pillar": by_pillar,
         "month_saryeong": sr,

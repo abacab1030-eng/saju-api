@@ -68,7 +68,7 @@ def branch_interactions(branch_positions: list) -> dict:
                     key = "".join(ch for ch in tri if ch in (a, b))
                     kind = BANHAP.get(key, ("", ""))[1] or "三合 部分"
                     banhap_ref.append({"pair": key, "element": elem, "kind": kind, "positions": {a: pos_of[a], b: pos_of[b]},
-                                       "accepted_as_局": False, "note": "반합 불인정(§15 #2) — 三字 全備만 局"})
+                                       "accepted_as_局": False, "note": "세 글자가 다 모여야 한 방향으로 인정(세 글자 중 둘만으로는 모임으로 보지 않음)"})
 
     return {
         "삼합": sanhe,
@@ -78,13 +78,13 @@ def branch_interactions(branch_positions: list) -> dict:
         "고지충": goji_chong,
         "반합_참고": banhap_ref,
         "반합_판정_불인정": True,
-        "형_해": {"배제": True, "note": "刑·害는 주 판정에서 완전 배제(§15 #4, 임철초 기준) — 계산 목록에서 제외"},
+        "형_해": {"배제": True, "note": "형(서로 갈림)·해(은근히 걸림)는 주 판정에서 빼고 참고로만 적는다(임철초 기준) — 계산 목록에서 제외"},
         "고지충_신중론": {
-            "mode": "신중론 기본(§15 #3, 자평진전·임철초 기준)",
-            "rule": "四庫 沖(辰戌·丑未)은 무조건 '열려 발복'이 아니라 身旺·喜神在庫·合 없음·司令 아님이 모두 갖춰질 때만 잠재 발현 참고로 병기",
+            "mode": "신중한 해석이 기본(자평진전·임철초 기준)",
+            "rule": "네 창고 자리의 충(辰戌·丑未)은 무조건 '열려 발복'이 아니라, 몸이 강하고 기쁜 기운이 창고에 있으며 맞물림이 없고 그 달을 다스리는 기운이 아닐 때에만 잠재된 결이 드러난다고 보아 참고로 곁들인다",
             "pairs": goji_chong,
         },
-        "판정_반영": "합·충·반합은 구조 참고 플래그로만 표시하며 조후·억부·격국 점수에 반영하지 않는다(살·충·합 배제 원칙).",
+        "판정_반영": "합·충·반합은 구조 참고 표지로만 보여 주고 온도·습도·기운 세기·짜인 틀 점수에는 반영하지 않는다(살·충·합 배제 원칙).",
     }
 
 
@@ -96,7 +96,7 @@ def stem_interactions(stems: list) -> list:
         key = a + b if a + b in STEM_HE else (b + a if b + a in STEM_HE else None)
         if key and key not in seen:
             seen.add(key)
-            out.append({"pair": key, "element": STEM_HE[key], "note": "천간 合 참고 플래그(점수 미반영)"})
+            out.append({"pair": key, "element": STEM_HE[key], "note": "하늘 글자 합 참고 표지(점수 미반영)"})
     return out
 
 

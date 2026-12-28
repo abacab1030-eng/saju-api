@@ -77,8 +77,8 @@ def main():
           and png_size(WEB / "assets" / "apple-touch-icon.png") == (180, 180),
           (png_size(WEB / "assets" / "icon-192.png"), png_size(WEB / "assets" / "icon-512.png"), png_size(WEB / "assets" / "apple-touch-icon.png")))
     assets_total = sum(p.stat().st_size for p in (WEB / "assets").rglob("*") if p.is_file())
-    check("에셋 전체 5.6MB 이하(원본 17.6MB 대비 68%+ 감축 · 12지 루프 1.4MB + 히어로 2종 + 12별자리 webp·MP4 + 날씨 풍경 9종 포함)", assets_total <= int(5.6 * 1024 * 1024), assets_total)
-    check("전체 웹 폴더 6.8MB 이하(루프 영상·히어로·별자리 MP4·풍경 포함)", sum(p.stat().st_size for p in WEB.rglob("*") if p.is_file()) <= int(6.8 * 1024 * 1024), sum(p.stat().st_size for p in WEB.rglob("*") if p.is_file()))
+    check("에셋 전체 9.8MB 이하(v0.5.5.6 동양풍 BGM 5곡 96kbps 3.9MB 포함 · 원본 17.6MB 대비 44%+ 감축)", assets_total <= int(9.8 * 1024 * 1024), assets_total)
+    check("전체 웹 폴더 11MB 이하(v0.5.5.6 BGM 5곡 포함 · Cloudflare 정적 한계 25MB 안)", sum(p.stat().st_size for p in WEB.rglob("*") if p.is_file()) <= int(11 * 1024 * 1024), sum(p.stat().st_size for p in WEB.rglob("*") if p.is_file()))
 
     # 3) manifest
     mf = json.loads((WEB / "manifest.json").read_text(encoding="utf-8"))
@@ -91,8 +91,8 @@ def main():
 
     # 4) sw.js
     sw = (WEB / "sw.js").read_text(encoding="utf-8")
-    check("sw.js: 캐시 이름 v0.5.5.5 · install/activate/fetch 핸들러",
-          'CACHE = "saju-weather-v0.5.5.5"' in sw and 'addEventListener("install"' in sw and 'addEventListener("activate"' in sw and 'addEventListener("fetch"' in sw)
+    check("sw.js: 캐시 이름 v0.5.5.7 · install/activate/fetch 핸들러",
+          'CACHE = "saju-weather-v0.5.5.8"' in sw and 'addEventListener("install"' in sw and 'addEventListener("activate"' in sw and 'addEventListener("fetch"' in sw)
     m = re.search(r"var PRECACHE = (\[.*?\]);", sw, re.S)
     pre = json.loads(m.group(1)) if m else []
     pre_missing = [e for e in pre if not (WEB / (e.lstrip("./") or "index.html")).is_file()]
@@ -109,8 +109,9 @@ def main():
     check("index.html: serviceWorker.register('./sw.js')", 'navigator.serviceWorker.register("./sw.js")' in html)
     check("index.html: 설치 버튼·beforeinstallprompt·iOS 안내 fallback",
           'id="installApp"' in html and "beforeinstallprompt" in html and 'id="installSheet"' in html and "홈 화면에 추가" in html and "사파리 아래쪽의" in html)
-    check("index.html: 옥황상제 영상 muted loop playsinline autoplay + poster",
-          'class="emperor-video"' in html and 'muted loop playsinline autoplay preload="auto"' in html and 'poster="' in html and 'assets/emperor-loop.mp4' in html)
+    check("index.html: 12지 팝아웃 영상 muted loop playsinline autoplay(preload) · 옥황상제 루프 에셋 파일 유지(v0.5.5.8-merged 정원 카드 제거)",
+          'class="zod-pop-video"' in html and 'muted loop playsinline autoplay preload="auto"' in html
+          and (WEB / "assets" / "emperor-loop.mp4").is_file())
     check("index.html: 내 띠 판정 함수 zodiacForBirth + 입춘 표", "function zodiacForBirth" in html and 'id="saju-ichun-data"' in html)
 
     # 6) 문구 표 드리프트 가드

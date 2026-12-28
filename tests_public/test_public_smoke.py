@@ -27,7 +27,7 @@ CASES = [
         "name": "경계 샘플(1985-03-15 00:25 F Seoul)",
         "input": {"birth_date": "1985-03-15", "birth_time": "00:25", "gender": "F", "location": "Seoul"},
         "pillars": ["乙丑", "己卯", "壬子", "壬子"],
-        "climateLabel": "極寒·過濕",
+        "climateLabel": "한겨울처럼 아주 차가움·고름",
         "cell": "壬卯",
         "has_boundary": True,
         "corr": -32.08,
@@ -36,7 +36,7 @@ CASES = [
         "name": "일반 샘플(1992-07-14 14:20 M Seoul)",
         "input": {"birth_date": "1992-07-14", "birth_time": "14:20", "gender": "M", "location": "Seoul"},
         "pillars": ["壬申", "丁未", "辛卯", "乙未"],
-        "climateLabel": "燥熱·過燥",
+        "climateLabel": "초여름처럼 따뜻함·고름",
         "cell": "辛未",
         "has_boundary": False,
         "corr": -32.08,
@@ -77,7 +77,7 @@ def main():
             check(case["name"] + " None·undefined 미노출", "None" not in json.dumps(it, ensure_ascii=False), "")
             check(case["name"] + " 의료 진단 아님 주석", "\uc758\ub8cc \uc9c4\ub2e8\uc774 \uc544\ub2d9\ub2c8\ub2e4" in it.get("health", ""), it.get("health"))
             check(case["name"] + " 두 사람 궁합 탭 연결", "\ub450 \uc0ac\ub78c \uad81\ud569" in it.get("relationship", ""), it.get("relationship"))
-            check(case["name"] + " 절기 날짜 표기", "2026-02-03" in it.get("timing", "") and "2027-02-04" in it.get("timing", ""), it.get("timing"))
+            check(case["name"] + " 절기 날짜 표기", "2026-02-04" in it.get("timing", "") and "2027-02-04" in it.get("timing", ""), it.get("timing"))
 
         # 결정론: 같은 입력 두 번 → 완전 동일
         p2 = build_chart_payload(dict(case["input"]))
@@ -107,8 +107,8 @@ def main():
     })
     psum = pair.get("pair_summary")
     check("pair-timing: ok=True · pair_summary 존재", pair.get("ok") is True and isinstance(psum, str) and len(psum) > 20, None if not isinstance(psum, str) else psum[:80])
-    check("pair-timing: 2~3문장", isinstance(psum, str) and 2 <= len(re.findall(r"\.(?=\s|$)", psum)) <= 3, None if not isinstance(psum, str) else len(re.findall(r"\.(?=\s|$)", psum)))
-    check("pair-timing: 점수·길흉 단정 안내", isinstance(psum, str) and "길흉" in psum and "\ub2e8\uc815\ud558\uc9c0 \uc54a" in psum, psum)
+    check("pair-timing: 4~5문장", isinstance(psum, str) and 4 <= len(re.findall(r"\.(?=\s|$)", psum)) <= 5, None if not isinstance(psum, str) else len(re.findall(r"\.(?=\s|$)", psum)))
+    check("pair-timing: 점수·좋고 나쁨 단정 안내", isinstance(psum, str) and "좋고 나쁨" in psum and "단정하지 않" in psum, psum)
     check("pair-timing: 기존 view 필드 유지", isinstance(pair.get("view"), dict) and all(k in pair["view"] for k in ("a", "b", "relations", "overlap", "timeline", "shared")), list((pair.get("view") or {}).keys()))
 
     print("\n%d/%d passed" % (passed, total))

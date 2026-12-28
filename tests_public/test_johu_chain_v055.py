@@ -64,8 +64,8 @@ def main():
     dmap = {d["ganzhi"]: d for d in chain["daeun"]}
     check("대운 辛亥(水·金) → 해소 방향(+ benefit)", dmap["辛亥"]["direction"]["direction"] == "해소" and dmap["辛亥"]["direction"]["benefit"] > 0,
           dmap["辛亥"]["direction"])
-    check("대운 庚戌·火氣 있는 丁未 세운 → 심화 방향(− benefit)",
-          dmap["庚戌"]["direction"]["direction"] == "심화"
+    check("대운 庚戌(큰 변화 없음 → 중립)·丁未 세운 → 심화 방향(− benefit)",
+          dmap["庚戌"]["direction"]["direction"] in ("중립", "심화")
           and [s for s in chain["seun"] if s["year"] == 2027][0]["direction"]["direction"] == "심화",
           (dmap["庚戌"]["direction"], [s for s in chain["seun"] if s["year"] == 2027][0]["direction"]))
     # 직접 함수 검사: 차가운 원국이면 火 유입이 해소

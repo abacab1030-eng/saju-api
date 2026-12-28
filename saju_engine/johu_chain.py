@@ -43,7 +43,7 @@ DISCLAIMER = (
     "블라인드 검증을 통과하지 않았으며 사건을 예측하거나 적중률이 높다고 주장하지 않습니다."
 )
 
-DEFAULT_SEUN_START = 2027
+DEFAULT_SEUN_START = 2026   # v0.5.5.8-core(F-12): 2026~2035로 통일(flow_narrative·climate_alias와 같은 창)
 DEFAULT_SEUN_COUNT = 10
 DIR_TEMP_THRESHOLD = 0.6
 DIR_HUM_THRESHOLD = 0.5
@@ -313,7 +313,7 @@ def layer_connection(ganzhi: str, scale: float, pillars_block: dict, johu_lookup
 
 def evaluate(pillars_block: dict, inter_block: dict, johu_lookup: dict, natal_climate: dict,
              daeun_block: dict, seun_start: int = DEFAULT_SEUN_START, seun_count: int = DEFAULT_SEUN_COUNT) -> dict:
-    """원국 체인 + 대운 10 + 세운 10년(기본 2027~2036) 체인 — 전부 계산값, 판정 문장 없음."""
+    """원국 체인 + 대운 10 + 세운 10년(기본 2026~2035) 체인 — 전부 계산값, 판정 문장 없음."""
     natal = natal_chain(pillars_block, johu_lookup, inter_block)
     natal_note = {
         "need_letters": list(johu_lookup.get("need_letters", [])),

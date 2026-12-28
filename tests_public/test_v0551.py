@@ -55,7 +55,7 @@ def main():
     # 1) 버전 일관
     check("modern_deep.module_version == v0.5.5.1", deep.get("module_version") == "v0.5.5.1", deep.get("module_version"))
     check("constellations.module_version == v0.5.5.1", deep.get("constellations", {}).get("module_version") == "v0.5.5.1")
-    check("sw.js CACHE == saju-weather-v0.5.5.5", 'var CACHE = "saju-weather-v0.5.5.5";' in sw)
+    check("sw.js CACHE == saju-weather-v0.5.5.8", 'var CACHE = "saju-weather-v0.5.5.8";' in sw)
     check("index.html 내장 deep 표 == export_table() (드리프트 0)",
           json.loads(re.search(r'<script type="application/json" id="saju-deep-data">(.*?)</script>', html, re.S).group(1)) == deep)
     check("index.html 내장 pair 표 == export_table() (드리프트 0)",
@@ -92,9 +92,10 @@ def main():
     check("daily-flip 그리드 스택 CSS(고정 높이·절대배치 폐기)",
           ".daily-flip{display:grid" in html and ".daily-inner{display:grid" in html and ".daily-face{position:relative" in html)
 
-    # 6) 하단 정원 카드 — 4층 + 클릭 + 확대 시트
-    check("정원 카드 4층·클릭 반응(gardenFx · role=button · zoomGarden · zoomSheet)",
-          all(x in html for x in ('id="gardenFx"', "fx-layer", "bindGarden", "zoomGarden", 'id="zoomSheet"', "openZoomSheet")))
+    # 6) 결과 화면 12띠 정원 폐지(v0.5.5.8-merged) — 확대 시트(zoomSheet)는 유지
+    check("결과 화면 정원 카드 제거(gardenFx·mGarden·bindGarden·zoomGarden 0) · 확대 시트(zoomSheet·openZoomSheet) 유지",
+          all(x not in html for x in ('id="gardenFx"', 'id="mGarden"', "function bindGarden", "zoomGarden"))
+          and all(x in html for x in ('id="zoomSheet"', "openZoomSheet")))
 
     # 7) 10년 파노라마 — 오늘 비율·4자리 연도·풍경 레이어·50:50 버튼
     check("파노라마 오늘 위치 = 구간 시작 + 실제 날짜 비율(bandNowRatio · nowPctOf)",

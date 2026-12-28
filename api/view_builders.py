@@ -26,10 +26,16 @@ from saju_engine.interpret import build_interpretation, build_pair_cards_from_re
 from saju_engine.pair_chemistry import build_pair_chemistry  # noqa: E402
 from saju_engine.modern_deep import build_modern_deep  # noqa: E402
 from saju_engine.classic_essay import build_classic_essay  # noqa: E402
+from saju_engine.manseryeok import build_manseryeok  # noqa: E402
+from saju_engine.flow_narrative import build_flow_narratives, build_pair_flow_narratives  # noqa: E402
+from saju_engine.child_weather import build_child_weather, build_parent_child_chemistry  # noqa: E402
+from saju_engine.newyear2027 import build_newyear_2027  # noqa: E402
+from saju_engine.validation import InputValidationError  # noqa: E402
 from saju_engine.constants import LAYER_SCALE  # noqa: E402
 from saju_engine.cumulative import climate_contribution  # noqa: E402
 from saju_engine.daeun import daeun_at  # noqa: E402
 from saju_engine.pair_timing import temp_shift_for_year  # noqa: E402
+from saju_engine.johu import temp_ko as _tko, hum_ko as _hko  # noqa: E402
 
 ELEMENT_ORDER = ("木", "火", "土", "金", "水")
 GROUP_ORDER = ("인성", "비겁", "식상", "재성", "관성")
@@ -158,7 +164,7 @@ def build_chart_view(receipt: dict, std_receipt: dict = None,
     gyk = ta.get("gyeokguk") or {}
     three_axes = {
         "eokbu": {"strength": eok.get("strength"), "support_ratio": eok.get("support_ratio"),
-                  "yong_elements": eok.get("yong_elements") or []},
+                  "yong_elements": eok.get("yong_elements") or [], "primary_yong_element": eok.get("primary_yong_element")},
         "gyeokguk": {"structure": gyk.get("structure"), "heeshin_elements": gyk.get("heeshin_elements") or [],
                      "reason": gyk.get("reason")},
         "johu": {"need_elements": (ta.get("johu") or {}).get("need_elements") or [],
@@ -186,11 +192,15 @@ def build_chart_view(receipt: dict, std_receipt: dict = None,
         "provisional": bool(cl.get("provisional")),
         "climate": {
             "temp_score": cl["temp_score"], "hum_score": cl["hum_score"],
-            "temp_label": cl["temp_label"], "hum_label": cl["hum_label"],
-            "state_label": cl["state_label"], "extreme": cl["extreme"],
+            "temp_label": _tko(cl["temp_label"]), "hum_label": _hko(cl["hum_label"]),
+            "temp_label_code": cl["temp_label"], "hum_label_code": cl["hum_label"],
+            "state_label": cl.get("state_label_ko") or ("온도는 %s · 습도는 %s" % (_tko(cl["temp_label"]), _hko(cl["hum_label"]))),
+            "state_label_code": cl["state_label"],
+            "state_label_ko": cl.get("state_label_ko"), "extreme": cl["extreme"],
             "provisional": bool(cl.get("provisional")),
         },
-        "climateLabel": cl["temp_label"] + "·" + cl["hum_label"],
+        "climateLabel": _tko(cl["temp_label"]) + "·" + _hko(cl["hum_label"]),
+        "climateLabelCode": cl["temp_label"] + "·" + cl["hum_label"],
         "cell": receipt["johu"]["lookup"]["cell_key"],
         "need": receipt["johu"]["lookup"]["need_raw"],
         "trueSolar": {
@@ -236,6 +246,7 @@ def build_chart_payload(input_dict: dict, start_year: int = VIEW_START_YEAR, yea
     std_input["options"] = opts
     std_receipt = calculate(std_input)
     view = build_chart_view(receipt, std_receipt, start_year=start_year, years=years)
+    flow = build_flow_narratives(receipt)
     return {
         "ok": True, "engine_version": receipt.get("engine_version", ENGINE_VERSION),
         "engine_base_version": ENGINE_BASE_VERSION,
@@ -245,6 +256,10 @@ def build_chart_payload(input_dict: dict, start_year: int = VIEW_START_YEAR, yea
         "modern": view["modern"],
         "modern_deep": build_modern_deep(receipt, view["modern"]),
         "classic_essay": build_classic_essay(receipt),
+        "manseryeok": build_manseryeok(receipt),
+        "flow_narrative": flow,
+        "child_weather": build_child_weather(receipt),
+        "newyear_2027": build_newyear_2027(receipt, flow),
         "receipt": receipt,
     }
 
@@ -340,5 +355,52 @@ def build_pair_payload(input_dict: dict) -> dict:
         "pair_summary": build_pair_summary(receipt),
         "pair_cards": build_pair_cards_from_receipt(receipt),
         "pair_chemistry": build_pair_chemistry(receipt),
+        "flow_narrative": build_pair_flow_narratives(receipt),
         "receipt": receipt,
+    }
+
+
+def build_child_payload(input_dict: dict) -> dict:
+    """'우리 아이 날씨' — 아이 원국(+선택 부모 원국)을 계산해 동화 톤 풀이를 돌려준다."""
+    if not isinstance(input_dict, dict):
+        raise InputValidationError("INVALID_INPUT", "입력은 JSON 객체(dict)여야 합니다.", None)
+    unknown = sorted(set(input_dict) - {"child", "parent"})
+    if unknown:
+        raise InputValidationError(
+            "UNKNOWN_FIELD_REJECTED",
+            "허용되지 않은 입력 필드가 있습니다: " + ", ".join(unknown) + ". child(필수)와 parent(선택)만 받습니다.",
+            None, {"unknown_fields": unknown, "allowed_fields": ["child", "parent"]},
+        )
+    child_in = input_dict.get("child")
+    if not isinstance(child_in, dict):
+        raise InputValidationError("MISSING_FIELD", "child 객체가 필요합니다(아이 생년월일시·성별·출생지).", "child")
+    child_payload = build_chart_payload(child_in)
+    if not child_payload.get("ok"):
+        return child_payload
+    parent_in = input_dict.get("parent")
+    parent_payload = None
+    parent_chem = None
+    if parent_in is not None:
+        if not isinstance(parent_in, dict):
+            raise InputValidationError("INVALID_INPUT", "parent는 생년월일시·성별·출생지 객체여야 합니다.", "parent")
+        parent_payload = build_chart_payload(parent_in)
+        if not parent_payload.get("ok"):
+            return parent_payload
+        parent_chem = build_parent_child_chemistry(child_payload["receipt"], parent_payload["receipt"])
+    return {
+        "ok": True, "engine_version": child_payload.get("engine_version", ENGINE_VERSION),
+        "engine_base_version": ENGINE_BASE_VERSION,
+        "child": child_payload,
+        "child_weather": child_payload.get("child_weather") or build_child_weather(child_payload["receipt"]),
+        "parent_child": parent_chem,
+        "parent": None if parent_payload is None else {
+            "view": parent_payload.get("view") or {},
+            "modern": parent_payload.get("modern") or {},
+            "child_weather": parent_payload.get("child_weather") or build_child_weather(parent_payload["receipt"]),
+        },
+        "privacy": {
+            "store": "local_only",
+            "note": "입력한 정보는 내 기기에만 저장되며(삭제 가능), 주민등록번호·연락처는 받지 않아요.",
+            "allowed_fields": ["nickname/name(선택)", "birth_date", "calendar", "is_leap_month", "birth_time", "gender"],
+        },
     }

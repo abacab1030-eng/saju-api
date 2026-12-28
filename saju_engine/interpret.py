@@ -18,6 +18,7 @@ from . import calendar_kr as ck
 from .constants import BRANCH_CLIMATE, HIDDEN_MAIN, LAYER_SCALE, STEM_ELEMENT, ten_god
 from .cumulative import climate_contribution
 from .daeun import daeun_at
+from .johu import temp_ko as _tko, hum_ko as _hko, state_label_ko as _state_ko
 
 MODULE_VERSION = "v0.5"
 REFERENCE_DATE = date(2026, 12, 25)   # v0.5 기준일 — "현재 대운" 판정에 쓴다(같은 입력 → 항상 같은 문장)
@@ -50,16 +51,16 @@ HUM_DRY = ("過燥", "燥", "偏燥")
 HUM_WET = ("過濕", "濕", "偏濕")
 
 _DM_TEXT = {
-    "甲": "甲木 일간은 굵은 나무처럼 곧게 뻗어 나가려는 기운으로, 새 일을 열고 앞으로 밀고 가는 쪽에 강점이 있는 편입니다.",
-    "乙": "乙木 일간은 덩굴·풀잎처럼 유연하게 주변을 타고 올라가는 기운으로, 상황에 맞춰 적응하고 끈질기게 이어 가는 쪽에 강점이 있는 편입니다.",
-    "丙": "丙火 일간은 해처럼 밝게 퍼지는 기운으로, 드러나서 표현하고 사람들 앞에서 활기를 얻는 쪽에 강점이 있는 편입니다.",
-    "丁": "丁火 일간은 촛불·등불처럼 한곳을 밝히는 기운으로, 겉은 차분해도 속의 열이 오래 남고 한 가지에 집중이 깊은 편입니다.",
-    "戊": "戊土 일간은 큰 산·큰 흙처럼 버티는 기운으로, 중심을 잡고 사람을 감싸는 쪽에 강점이 있는 편입니다.",
-    "己": "己土 일간은 기름진 밭흙처럼 다듬고 가꾸는 기운으로, 현실을 챙기고 주변을 살피는 쪽에 강점이 있는 편입니다.",
-    "庚": "庚金 일간은 벼려지지 않은 쇠처럼 단단하고 결단하는 기운으로, 옳고 그름을 분명히 하고 바로잡으려는 힘이 있는 편입니다.",
-    "辛": "辛金 일간은 보석·작은 칼처럼 맑고 날카로운 기운으로, 감각이 섬세하고 마무리를 다듬는 쪽에 강점이 있는 편입니다.",
-    "壬": "壬水 일간은 큰 강·바다처럼 넓게 흐르는 기운으로, 크게 보고 유연하게 움직이는 쪽에 강점이 있는 편입니다.",
-    "癸": "癸水 일간은 비·이슬처럼 스며드는 기운으로, 섬세하게 관찰하고 조용히 파고드는 쪽에 강점이 있는 편입니다.",
+    "甲": "甲木(갑목) 일간(나를 뜻하는 글자)은 굵은 나무처럼 곧게 뻗어 나가려는 기운으로, 새 일을 열고 앞으로 밀고 가는 쪽에 강점이 있는 편입니다.",
+    "乙": "乙木(을목) 일간(나를 뜻하는 글자)은 덩굴·풀잎처럼 유연하게 주변을 타고 올라가는 기운으로, 상황에 맞춰 적응하고 끈질기게 이어 가는 쪽에 강점이 있는 편입니다.",
+    "丙": "丙火(병화) 일간(나를 뜻하는 글자)은 해처럼 밝게 퍼지는 기운으로, 드러나서 표현하고 사람들 앞에서 활기를 얻는 쪽에 강점이 있는 편입니다.",
+    "丁": "丁火(정화) 일간(나를 뜻하는 글자)은 촛불·등불처럼 한곳을 밝히는 기운으로, 겉은 차분해도 속의 열이 오래 남고 한 가지에 집중이 깊은 편입니다.",
+    "戊": "戊土(무토) 일간(나를 뜻하는 글자)은 큰 산·큰 흙처럼 버티는 기운으로, 중심을 잡고 사람을 감싸는 쪽에 강점이 있는 편입니다.",
+    "己": "己土(기토) 일간(나를 뜻하는 글자)은 기름진 밭흙처럼 다듬고 가꾸는 기운으로, 현실을 챙기고 주변을 살피는 쪽에 강점이 있는 편입니다.",
+    "庚": "庚金(경금) 일간(나를 뜻하는 글자)은 벼려지지 않은 쇠처럼 단단하고 결단하는 기운으로, 옳고 그름을 분명히 하고 바로잡으려는 힘이 있는 편입니다.",
+    "辛": "辛金(신금) 일간(나를 뜻하는 글자)은 보석·작은 칼처럼 맑고 날카로운 기운으로, 감각이 섬세하고 마무리를 다듬는 쪽에 강점이 있는 편입니다.",
+    "壬": "壬水(임수) 일간(나를 뜻하는 글자)은 큰 강·바다처럼 넓게 흐르는 기운으로, 크게 보고 유연하게 움직이는 쪽에 강점이 있는 편입니다.",
+    "癸": "癸水(계수) 일간(나를 뜻하는 글자)은 비·이슬처럼 스며드는 기운으로, 섬세하게 관찰하고 조용히 파고드는 쪽에 강점이 있는 편입니다.",
 }
 
 _GROUP_TOP_PHRASE = {
@@ -107,9 +108,9 @@ def _sg(v):
 
 
 def _term(year, no=3):
-    """절기 시각(KST naive). no=3 은 입춘."""
+    """절기 시각(한국 표준시 KST naive). no=3 은 입춘. (v0.5.5.8-core: term_kst 단일 헬퍼)"""
     try:
-        return ck.term_at(year, no)
+        return ck.term_kst(year, no)
     except Exception:  # noqa: BLE001 — 절기 데이터 범위 밖이면 None
         return None
 
@@ -345,7 +346,8 @@ def build_interpretation(receipt, reference_date=None):
             tail = "온도·습도가 균형 잡혀 흐름을 고르게 쓰는 사주"
         else:
             tail = "%s 기운을 참고해 균형을 잡는 사주" % ("·".join(x for x in yong_elements) or "보완")
-    headline = "%s 일간 · %s 원국 — %s" % (dm_label, "%s·%s" % (cl["tlabel"], cl["hlabel"]), tail)
+    headline = "%s 일간(나를 뜻하는 글자) · %s 여덟 글자(원국, %s·%s) — %s" % (
+        dm_label, "%s·%s" % (_tko(cl["tlabel"]), _hko(cl["hlabel"])), cl["tlabel"], cl["hlabel"], tail)
     if provisional:
         headline += " (시각 미상 3주 기준)"
 
@@ -353,44 +355,44 @@ def build_interpretation(receipt, reference_date=None):
     p_sents = []
     p_sents.append(_DM_TEXT.get(dm_stem, "%s 일간의 기질을 읽습니다." % dm_label))
     p_sents.append(
-        "월지 %s(%s)%s '%s' 계절이라, 원국 조후는 온도 %s %s · 습도 %s %s로 계산됩니다."
+        "태어난 달의 땅 글자(월지) %s(%s)%s '%s' 계절이라, 타고난 여덟 글자의 온도·습도 균형(조후)은 온도 %s %s · 습도 %s %s로 계산됩니다."
         % (month_branch or "—", month_pos or "—", _josa(month_branch, "이", "가"), month_tag or "—",
-           cl["tlabel"], _sg(cl["temp"]), cl["hlabel"], _sg(cl["hum"]))
+           _tko(cl["tlabel"]), _sg(cl["temp"]), _hko(cl["hlabel"]), _sg(cl["hum"]))
     )
     side_t = _side_temp(cl["tlabel"])
     side_h = _side_hum(cl["hlabel"])
     if cl["extreme"]:
         p_sents.append(
-            "조후가 극단 한난조습 구간에 들어 있어, 주변 기후와 분위기에 기분이 따라 움직이기 쉬운 편입니다."
+            "타고난 온도·습도가 한쪽으로 아주 치우친 구간(극단 한난조습)에 들어 있어, 주변 기후와 분위기에 기분이 따라 움직이기 쉬운 편입니다."
         )
     elif side_t == "neutral" and side_h == "neutral":
-        p_sents.append("온도와 습도가 모두 중화권이라 기질이 한쪽으로 크게 기울지 않는 편입니다.")
+        p_sents.append("온도와 습도가 모두 고른 구간(중화권)이라 기질이 한쪽으로 크게 기울지 않는 편입니다.")
     else:
-        t_txt = {"hot": "더운 쪽", "cold": "서늘한 쪽", "neutral": "중화권"}[side_t]
-        h_txt = {"dry": "건조한 쪽", "wet": "습한 쪽", "neutral": "중화권"}[side_h]
+        t_txt = {"hot": "더운 쪽", "cold": "서늘한 쪽", "neutral": "고른 구간"}[side_t]
+        h_txt = {"dry": "건조한 쪽", "wet": "습한 쪽", "neutral": "고른 구간"}[side_h]
         p_sents.append(
-            "극단 구간은 아니고 온도는 %s(%s), 습도는 %s(%s)이라, 계절 변화에 흔들리는 폭이 크지 않은 편입니다."
+            "아주 치우친 구간은 아니고 온도는 %s(%s), 습도는 %s(%s)이라, 계절 변화에 흔들리는 폭이 크지 않은 편입니다."
             % (t_txt, cl["tlabel"], h_txt, cl["hlabel"])
         )
     if top_g and low_g:
         p_sents.append(
-            "원국 글자 집계(겉 천간+지장간)는 %s %d개가 가장 많고 %s %d개가 가장 적으며, %s"
+            "타고난 여덟 글자에 겉으로 드러난 글자(천간)와 땅 속에 숨은 글자(지장간)를 모두 세면 %s %d개가 가장 많고 %s %d개가 가장 적으며, %s"
             % (top_g, totals.get(top_g, 0), low_g, totals.get(low_g, 0), _GROUP_TOP_PHRASE.get(top_g, ""))
         )
     else:
         any_g = GROUP_ORDER[0]
-        p_sents.append("원국 십신 글자 수는 다섯 그룹이 모두 %d개로 고르게 퍼져 있습니다." % totals.get(any_g, 0))
+        p_sents.append("타고난 여덟 글자의 열 가지 관계 기운(십신) 글자 수는 다섯 묶음이 모두 %d개로 고르게 퍼져 있습니다." % totals.get(any_g, 0))
     if touchgan:
         tg = touchgan[0] if isinstance(touchgan[0], dict) else {}
         where = (tg.get("transparent_in") or [])
         where_txt = "·".join(PILLAR_LOC_KO.get(w, w) for w in where) or "겉 천간"
         p_sents.append(
-            "지장간 %s 속 %s(%s)%s %s에 투출해 %s 기운이 겉으로 드러나 있습니다."
+            "땅 속에 숨은 글자(지장간) %s 속 %s(%s)이 %s에 드러나(투출) %s 기운이 겉으로 보입니다."
             % (tg.get("branch") or "", tg.get("stem") or "", tg.get("role") or "",
-               _josa(tg.get("stem"), "이", "가"), where_txt, tg.get("ten_god") or "")
+               where_txt, tg.get("ten_god") or "")
         )
     p_sents.append(
-        "지지 체급 지지도 %s%%로 억부 기준 %s, 일간의 뿌리(통근)는 %s이며 %s"
+        "땅 글자(지지)가 나를 받쳐 주는 힘(지지도) %s%%로 기운의 세기(억부)는 %s, 나를 뜻하는 글자(일간)의 뿌리(통근)는 %s이며 %s"
         % ("%.1f" % support_ratio, strength or "—", root_strength or "—",
            _STRENGTH_PHRASE.get(strength, "그 흐름을 큰 틀로 참고합니다."))
     )
@@ -410,20 +412,20 @@ def build_interpretation(receipt, reference_date=None):
     elif "건록" in structure or "월겁" in structure or "양인" in structure:
         gyk_phrase = "스스로 주도권을 잡고 밀고 나가는 쪽이 강점으로 읽힙니다."
     c_sents.append(
-        "월령 기준 격국은 '%s'(월지 %s · 사령 %s)이고, %s"
+        "태어난 달 기준으로 짜인 틀(격국)은 '%s'(월지 %s · 그 달을 다스리는 기운 사령 %s)이고, %s"
         % (structure or "—", month_branch or "—", commander or "—", gyk_phrase)
     )
     wealth_n = totals.get("재성", 0)
     wealth_excess_threshold = int((((receipt.get("element_flags") or {}).get("thresholds") or {}).get("group_excess") or {}).get("재성") or 3)
     if wealth_n == 0:
-        wealth_txt = "재성은 0개로 집계됐는데, 이는 재물의 유무·규모를 뜻하지 않으며 돈 자체보다 일의 기준과 의미가 앞서는 편으로만 읽습니다."
+        wealth_txt = "재물 기운(재성)은 0개로 집계됐는데, 이는 재물의 유무·규모를 뜻하지 않으며 돈 자체보다 일의 기준과 의미가 앞서는 편으로만 읽습니다."
     elif wealth_n >= wealth_excess_threshold or flags.get("WEALTH_EXCESS"):
-        wealth_txt = ("재성은 과다 기준(%d개 이상)에 해당해 현실·성과·관리 쪽에 관심이 많이 쏠리는 구조입니다."
+        wealth_txt = ("재물 기운(재성)은 많음 기준(%d개 이상)에 해당해 현실·성과·관리 쪽에 관심이 많이 쏠리는 구조입니다."
                       % wealth_excess_threshold)
     else:
-        wealth_txt = "재성은 과다·결핍 어느 쪽도 아닌 무난한 자리에 있습니다."
+        wealth_txt = "재물 기운(재성)은 많음·모자람 어느 쪽도 아닌 무난한 자리에 있습니다."
     c_sents.append(
-        "십신 글자 수(겉+속)는 관성 %d · 재성 %d · 식상 %d · 비겁 %d · 인성 %d개이고, %s"
+        "열 가지 관계 기운(십신)의 글자 수(겉+속)는 책임·자리(관성) %d · 재물·결과(재성) %d · 표현(식상) %d · 동료·경쟁(비겁) %d · 받아들임·배움(인성) %d개이고, %s"
         % (totals.get("관성", 0), totals.get("재성", 0), totals.get("식상", 0),
            totals.get("비겁", 0), totals.get("인성", 0), wealth_txt)
     )
@@ -440,7 +442,7 @@ def build_interpretation(receipt, reference_date=None):
         "weak": "성과에서 책임·자리로 가는 흐름은 겉으로 약하고 속에 기대어 있습니다.",
     }[f2]
     c_sents.append(
-        "순환에서 식상→재성은 '%s'로 %s, 재성→관성은 '%s'로 %s"
+        "기운이 돌아가는 길에서 표현→재물(식상→재성)은 '%s'로 %s, 재물→책임·자리(재성→관성)는 '%s'로 %s"
         % (flow_output_wealth or "—", f1_phrase, flow_wealth_official or "—", f2_phrase)
     )
 
@@ -450,15 +452,15 @@ def build_interpretation(receipt, reference_date=None):
         if pr.get("visible"):
             pres_txt = "겉 천간에 드러나 있어 필요 기운을 바로 쓸 수 있는 구조입니다."
         elif pr.get("hidden"):
-            pres_txt = "겉 천간에는 없고 지장간에만 있어 필요 기운이 드러나기까지 시간이 걸리는 구조입니다."
+            pres_txt = "겉 하늘 글자(천간)에는 없고 땅 속에 숨은 글자(지장간)에만 있어 필요 기운이 드러나기까지 시간이 걸리는 구조입니다."
         else:
-            pres_txt = "원국에 글자로는 없어 그 기운을 환경과 선택으로 채우는 것이 과제로 남습니다."
+            pres_txt = "타고난 여덟 글자에 글자로는 없어 그 기운을 환경과 선택으로 채우는 것이 과제로 남습니다."
         c_sents.append(
-            "조후 기준으로 필요한 글자는 %s이고, 그중 %s%s %s"
+            "차고 더운 균형(조후)에 꼭 필요한 글자는 %s이고, 그중 %s%s %s"
             % (need_txt or "—", primary_letter, _josa(primary_letter, "은", "는"), pres_txt)
         )
     else:
-        c_sents.append("조후 기준으로 필요한 글자는 %s입니다." % (need_txt or "—"))
+        c_sents.append("차고 더운 균형(조후)에 꼭 필요한 글자는 %s입니다." % (need_txt or "—"))
 
     yong_txt = "·".join(yong_elements) if yong_elements else "—"
     agree_bits = []
@@ -466,7 +468,7 @@ def build_interpretation(receipt, reference_date=None):
         v = list(dict.fromkeys(agreement.get(k) or []))
         agree_bits.append("%s %s" % (label, "·".join(v) if v else "없음"))
     c_sents.append(
-        "억부 기준 보완 오행은 %s이고, 세 축의 겹침은 %s입니다 — 한쪽만 정답처럼 단정하지 않고 병기해 읽습니다."
+        "기운의 세기(억부) 기준으로 채워 줄 오행은 %s이고, 세 가지 기준(조후·억부·격국)이 겹치는 곳은 %s입니다 — 한쪽만 정답처럼 단정하지 않고 나란히 적어 읽습니다."
         % (yong_txt, ", ".join(agree_bits))
     )
     career_wealth = " ".join(c_sents[:5])
@@ -474,35 +476,35 @@ def build_interpretation(receipt, reference_date=None):
     # ================= health =================
     h_sents = []
     h_sents.append(
-        "원국 조후는 온도 %s %s · 습도 %s %s로 계산됐습니다%s."
-        % (cl["tlabel"], _sg(cl["temp"]), cl["hlabel"], _sg(cl["hum"]),
+        "타고난 여덟 글자의 온도·습도 균형은 온도 %s %s · 습도 %s %s로 계산됐습니다%s."
+        % (_tko(cl["tlabel"]), _sg(cl["temp"]), _hko(cl["hlabel"]), _sg(cl["hum"]),
            "(시주를 뺀 3주 기준 임시 계산)" if (provisional and not hour_known) else "")
     )
     if cl["extreme"]:
-        h_sents.append("극단 한난조습 구간에 속해 계절 변화와 컨디션의 출렁임을 더 크게 타기 쉬운 편입니다.")
+        h_sents.append("아주 치우친 구간(극단 한난조습)에 속해 계절 변화와 컨디션의 출렁임을 더 크게 타기 쉬운 편입니다.")
     else:
-        h_sents.append("극단 한난조습 구간은 아니어서 조후에서 오는 부담은 비교적 크지 않은 편입니다.")
+        h_sents.append("아주 치우친 구간은 아니어서 온도·습도에서 오는 부담은 비교적 크지 않은 편입니다.")
     advice = {
-        ("hot", "dry"): "관리 포인트는 몸을 식히고 적셔 주는 쪽 — 수분, 휴식, 서늘한 환경처럼 熱과 燥를 덜어 주는 조건을 챙기는 것이 조후 균형에 맞습니다.",
-        ("hot", "wet"): "관리 포인트는 열과 습기를 함께 덜어 주는 쪽 — 통풍과 서늘한 휴식을 챙기는 것이 조후 균형에 맞습니다.",
-        ("cold", "dry"): "관리 포인트는 몸을 따뜻하게 하면서 마르지 않게 하는 쪽 — 온기와 수분을 함께 챙기는 것이 조후 균형에 맞습니다.",
-        ("cold", "wet"): "관리 포인트는 몸을 따뜻하게 하고 습기를 덜어 주는 쪽 — 온기, 환기, 건조한 환경을 챙기는 것이 조후 균형에 맞습니다.",
-        ("hot", "neutral"): "온도가 더운 쪽이라 몸을 식혀 주는 쪽(수분·휴식·서늘한 환경)을 신경 쓰는 것이 조후 균형에 맞습니다.",
-        ("cold", "neutral"): "온도가 서늘한 쪽이라 몸을 따뜻하게 하는 쪽(온기)을 신경 쓰는 것이 조후 균형에 맞습니다.",
-        ("neutral", "dry"): "습도가 건조한 쪽이라 적셔 주는 쪽(수분·가습)을 신경 쓰는 것이 조후 균형에 맞습니다.",
-        ("neutral", "wet"): "습도가 습한 쪽이라 습기를 덜어 주는 쪽(환기·건조한 환경)을 신경 쓰는 것이 조후 균형에 맞습니다.",
-        ("neutral", "neutral"): "온도·습도가 모두 중화권이라 한쪽으로 치우친 조후 부담은 크지 않고 평소 리듬을 유지하는 것이 맞습니다.",
+        ("hot", "dry"): "관리 포인트는 몸을 식히고 적셔 주는 쪽 — 수분, 휴식, 서늘한 환경처럼 열기와 건조함(熱·燥)을 덜어 주는 조건을 챙기는 것이 온도·습도 균형(조후)에 맞습니다.",
+        ("hot", "wet"): "관리 포인트는 열과 습기를 함께 덜어 주는 쪽 — 통풍과 서늘한 휴식을 챙기는 것이 온도·습도 균형에 맞습니다.",
+        ("cold", "dry"): "관리 포인트는 몸을 따뜻하게 하면서 마르지 않게 하는 쪽 — 온기와 수분을 함께 챙기는 것이 온도·습도 균형에 맞습니다.",
+        ("cold", "wet"): "관리 포인트는 몸을 따뜻하게 하고 습기를 덜어 주는 쪽 — 온기, 환기, 건조한 환경을 챙기는 것이 온도·습도 균형에 맞습니다.",
+        ("hot", "neutral"): "온도가 더운 쪽이라 몸을 식혀 주는 쪽(수분·휴식·서늘한 환경)을 신경 쓰는 것이 온도·습도 균형에 맞습니다.",
+        ("cold", "neutral"): "온도가 서늘한 쪽이라 몸을 따뜻하게 하는 쪽(온기)을 신경 쓰는 것이 온도·습도 균형에 맞습니다.",
+        ("neutral", "dry"): "습도가 건조한 쪽이라 적셔 주는 쪽(수분·가습)을 신경 쓰는 것이 온도·습도 균형에 맞습니다.",
+        ("neutral", "wet"): "습도가 습한 쪽이라 습기를 덜어 주는 쪽(환기·건조한 환경)을 신경 쓰는 것이 온도·습도 균형에 맞습니다.",
+        ("neutral", "neutral"): "온도·습도가 모두 고른 구간이라 한쪽으로 치우친 부담은 크지 않고 평소 리듬을 유지하는 것이 맞습니다.",
     }
-    h_sents.append(advice.get((side_t, side_h), "조후 균형을 살펴 계절에 맞게 쉬어 가는 것이 좋습니다."))
+    h_sents.append(advice.get((side_t, side_h), "온도·습도 균형을 살펴 계절에 맞게 쉬어 가는 것이 좋습니다."))
     if absent_total:
         absent_txt = ", ".join("%s(%s)" % (e, _ELEMENT_KO.get(e, e)) for e in absent_total)
         h_sents.append(
-            "원국 글자 집계에서 %s 기운이 0개입니다 — 조후 참고용 사실일 뿐 건강 상태를 뜻하지는 않습니다."
+            "타고난 여덟 글자 집계에서 %s 기운이 0개입니다 — 온도·습도 참고용 사실일 뿐 건강 상태를 뜻하지는 않습니다."
             % absent_txt
         )
     else:
-        h_sents.append("다섯 오행이 모두 원국에 글자로 남아 있습니다.")
-    health = " ".join(h_sents[:4]) + " ※ 이 내용은 전통 명리 조후를 옮긴 참고이며 의료 진단이 아닙니다."
+        h_sents.append("다섯 기운(오행)이 모두 타고난 여덟 글자에 글자로 남아 있습니다.")
+    health = " ".join(h_sents[:4]) + " ※ 이 내용은 전통 해석의 온도·습도(조후) 이야기를 옮긴 참고이며, 의료 진단이 아닙니다."
 
     # ================= relationship =================
     r_sents = []
@@ -510,34 +512,34 @@ def build_interpretation(receipt, reference_date=None):
     day_branch_tg = (day_p or {}).get("branch_main_qi_ten_god") or ""
     day_main_qi = (day_p or {}).get("branch_main_qi") or HIDDEN_MAIN.get(day_branch, "")
     r_sents.append(
-        "전통적으로 일지(日支)를 배우자 자리로 보는데, 이 사주의 일지는 %s(%s)이고 본기 십신은 '%s'이라서 %s"
+        "전통적으로 태어난 날의 땅 글자(일지)를 배우자 자리로 보는데, 이 사주의 일지는 %s(%s)이고 그 속 주된 기운(본기)의 관계 이름이 '%s'이라서 %s"
         % (day_branch or "—", (day_p or {}).get("branch_element") or "—", day_branch_tg or "—",
            _TENGOD_DAY_BRANCH_PHRASE.get(day_branch_tg, "관계의 바탕을 일지의 오행으로 읽습니다."))
     )
     if cl["extreme"] and side_t == "hot":
-        r_sents.append("조후가 %s·%s 쪽이라 관계에서도 서로 숨 쉴 여백과 서늘한 휴식을 챙기는 것이 균형에 맞습니다."
-                       % (cl["tlabel"], cl["hlabel"]))
+        r_sents.append("타고난 온도·습도(조후)가 %s·%s 쪽이라 관계에서도 서로 숨 쉴 여백과 서늘한 휴식을 챙기는 것이 균형에 맞습니다."
+                       % (_tko(cl["tlabel"]), _hko(cl["hlabel"])))
     elif cl["extreme"] and side_t == "cold":
-        r_sents.append("조후가 %s·%s 쪽이라 관계에서 따뜻한 말과 온기가 바탕이 될 때 균형이 잡힙니다."
-                       % (cl["tlabel"], cl["hlabel"]))
+        r_sents.append("타고난 온도·습도(조후)가 %s·%s 쪽이라 관계에서 따뜻한 말과 온기가 바탕이 될 때 균형이 잡힙니다."
+                       % (_tko(cl["tlabel"]), _hko(cl["hlabel"])))
     elif cl["extreme"]:
-        r_sents.append("조후가 %s·%s 쪽이라 관계에서도 조후의 기울기를 덜어 주는 조건을 살피는 것이 좋습니다."
-                       % (cl["tlabel"], cl["hlabel"]))
+        r_sents.append("타고난 온도·습도(조후)가 %s·%s 쪽이라 관계에서도 그 기울기를 덜어 주는 조건을 살피는 것이 좋습니다."
+                       % (_tko(cl["tlabel"]), _hko(cl["hlabel"])))
     else:
-        r_sents.append("조후가 극단이 아니어서 관계에서 한쪽으로 크게 치우치지 않는 편으로 읽힙니다.")
-    rel_counts = "관성 %d · 비겁 %d · 인성 %d개" % (totals.get("관성", 0), totals.get("비겁", 0), totals.get("인성", 0))
+        r_sents.append("타고난 온도·습도가 아주 치우친 편은 아니어서 관계에서 한쪽으로 크게 기울지 않는 편으로 읽힙니다.")
+    rel_counts = "책임·자리(관성) %d · 동료·경쟁(비겁) %d · 받아들임(인성) %d개" % (totals.get("관성", 0), totals.get("비겁", 0), totals.get("인성", 0))
     if flags.get("OFFICIAL_EXCESS") or totals.get("관성", 0) >= 4:
-        rel_note = "관성이 많아 상대에게 기준과 책임을 기대하는 쪽이 두드러집니다."
+        rel_note = "책임·자리 기운(관성)이 많아 상대에게 기준과 책임을 기대하는 쪽이 두드러집니다."
     elif flags.get("SEAL_EXCESS"):
-        rel_note = "인성이 많아 상대를 이해하고 받아 주는 쪽이 두드러집니다."
+        rel_note = "받아들이는 기운(인성)이 많아 상대를 이해하고 받아 주는 쪽이 두드러집니다."
     elif flags.get("PEER_EXCESS"):
-        rel_note = "비겁이 많아 대등한 관계와 자기 주관을 중시하는 쪽이 두드러집니다."
+        rel_note = "동료·경쟁 기운(비겁)이 많아 대등한 관계와 자기 주관을 중시하는 쪽이 두드러집니다."
     elif flags.get("OUTPUT_EXCESS") or totals.get("식상", 0) >= 3:
-        rel_note = "식상이 많아 감정 표현이 앞서는 쪽이 두드러집니다."
+        rel_note = "표현하는 기운(식상)이 많아 감정 표현이 앞서는 쪽이 두드러집니다."
     else:
-        rel_note = "다섯 십신이 한쪽으로 쏠리지 않아 관계에서도 균형을 잡는 편입니다."
+        rel_note = "다섯 관계 기운(십신)이 한쪽으로 쏠리지 않아 관계에서도 균형을 잡는 편입니다."
     r_sents.append("관계와 맞닿은 글자 수는 %s로, %s" % (rel_counts, rel_note))
-    r_sents.append("두 사람 사이의 기후 궁합과 교운 시기는 위쪽 '두 사람 궁합' 탭에서 이어서 볼 수 있습니다.")
+    r_sents.append("두 사람 사이의 온도·습도 궁합과 흐름이 바뀌는 시기는 위쪽 '두 사람 궁합' 탭에서 이어서 볼 수 있습니다.")
     relationship = " ".join(r_sents[:4])
 
     # ================= timing =================
@@ -545,7 +547,7 @@ def build_interpretation(receipt, reference_date=None):
     if cur_d is not None:
         d_val = _f(climate_contribution(cur_d.get("ganzhi", ""), LAYER_SCALE["대운"]).get("temp_delta"))
         t_sents.append(
-            "지금은 제%d대운 %s 구간(만 %d~%d세, %s~%s)이고, 이 대운 지지 %s%s '%s' 계절 기운이며 온도 기여는 %s입니다."
+            "지금은 제%d번째 10년 흐름 %s 구간(만 %d~%d세, %s~%s)이고, 이 흐름의 땅 글자 %s%s '%s' 계절 기운이며 온도에 주는 변화는 %s입니다."
             % (int(cur_d.get("index", 0)), cur_d.get("ganzhi") or "—", int(cur_d.get("start_age_man", 0)),
                int(cur_d.get("end_age_man", 0)), cur_d.get("start_date") or "—", cur_d.get("end_date") or "—",
                cur_d.get("branch") or "—", _josa(cur_d.get("branch"), "은", "는"), cur_d.get("climate_tag") or "—", _sg(d_val))
@@ -555,15 +557,15 @@ def build_interpretation(receipt, reference_date=None):
         if pillars:
             p0 = pillars[0]
             t_sents.append(
-                "기준일 %s에는 아직 대운 시작 전(첫 대운 %s, %s 시작, 만 %d세)입니다."
+                "기준일 %s에는 아직 10년 흐름 시작 전(첫 10년 흐름 %s, %s 시작, 만 %d세)입니다."
                 % (ref.isoformat(), p0.get("ganzhi") or "—", p0.get("start_date") or "—",
                    int(p0.get("start_age_man", 0)))
             )
         else:
-            t_sents.append("대운 정보가 없어 대운 흐름은 생략합니다.")
+            t_sents.append("10년 흐름 정보가 없어 이 부분은 생략합니다.")
     if next_d is not None:
         t_sents.append(
-            "다음 대운은 %s(%s 시작, 만 %d세)입니다."
+            "다음 10년 흐름은 %s(%s 시작, 만 %d세)입니다."
             % (next_d.get("ganzhi") or "—", next_d.get("start_date") or "—", int(next_d.get("start_age_man", 0)))
         )
     for s in (seun26, seun27):
@@ -574,7 +576,7 @@ def build_interpretation(receipt, reference_date=None):
         w = s["window"]
         cum = cl["temp"] + s["shift"]
         t_sents.append(
-            "%d년 %s는 절기상 입춘 %s부터 입춘 %s 전까지이고, 일간 기준 천간 %s%s '%s'·지지 %s 본기 %s%s '%s'이며, 온도 변화 %s(누적 %s)로 %s입니다."
+            "%d년 %s는 절기상 입춘 %s부터 입춘 %s 전까지이고, 나를 뜻하는 글자(일간) 기준으로 하늘 글자(천간) %s%s '%s'·땅 글자(지지) %s의 주된 기운(본기) %s%s '%s'이며, 온도 변화 %s(누적 %s)로 %s입니다."
             % (s["year"], gz, w["start"], w["end"], gz[0], _josa(gz[0], "은", "는"), tg_stem,
                gz[1], main_qi or "—", _josa(main_qi, "은", "는"), tg_branch,
                _sg(s["shift"]), _sg(cum), _shift_direction(cl["temp"], cl["tlabel"], s["shift"]))
@@ -593,12 +595,12 @@ def build_interpretation(receipt, reference_date=None):
 
     # ================= summary_bullets =================
     need_bullet = need_txt or ("·".join(lookup.get("need_elements") or []) or "—")
-    b1 = "%s 일간 · 원국 %s·%s — 조후 보완 %s" % (dm_label, cl["tlabel"], cl["hlabel"], need_bullet)
+    b1 = "%s 일간 · 타고난 여덟 글자 %s·%s — 조후 보완 %s" % (dm_label, _tko(cl["tlabel"]), _hko(cl["hlabel"]), need_bullet)
     if provisional:
         b1 += " (시각 미상 3주 기준)"
-    b2 = "억부 %s(지지도 %s%%) · 격국 %s · 통근 %s" % (strength or "—", "%.1f" % support_ratio, structure or "—", root_strength or "—")
+    b2 = "기운 세기(억부) %s(지지도 %s%%) · 짜인 틀(격국) %s · 뿌리(통근) %s" % (strength or "—", "%.1f" % support_ratio, structure or "—", root_strength or "—")
     if cur_d is not None:
-        b3 = "제%d대운 %s / 2026 丙午 %s · 2027 丁未 %s (온도 누적 %s → %s)" % (
+        b3 = "제%d번째 10년 흐름 %s / 2026 丙午 %s · 2027 丁未 %s (온도 누적 %s → %s)" % (
             int(cur_d.get("index", 0)), cur_d.get("ganzhi") or "—",
             _sg(seun26["shift"]), _sg(seun27["shift"]),
             _sg(cl["temp"] + seun26["shift"]), _sg(cl["temp"] + seun27["shift"]))
@@ -610,20 +612,21 @@ def build_interpretation(receipt, reference_date=None):
 
     # ================= evidence (근거 1줄) =================
     evidence = {
-        "personality": "일간 %s · 월지 %s(%s) · 조후 %s %s/%s %s%s · 십신 %s %d개 · 억부 %s %s%% · 통근 %s" % (
-            dm_label, month_branch or "—", month_tag or "—", cl["tlabel"], _sg(cl["temp"]), cl["hlabel"], _sg(cl["hum"]),
-            "·극단" if cl["extreme"] else "", top_g or "—", totals.get(top_g, 0) if top_g else 0,
+        "personality": "일간 %s · 월지 %s(%s) · 조후 온도 %s %s / 습도 %s %s(%s·%s)%s · 십신 %s %d개 · 억부 %s %s%% · 통근 %s" % (
+            dm_label, month_branch or "—", month_tag or "—", _tko(cl["tlabel"]), _sg(cl["temp"]), _hko(cl["hlabel"]), _sg(cl["hum"]),
+            cl["tlabel"], cl["hlabel"], "·아주 치우침" if cl["extreme"] else "", top_g or "—", totals.get(top_g, 0) if top_g else 0,
             strength or "—", "%.1f" % support_ratio, root_strength or "—"),
         "career_wealth": "격국 %s(월지 %s 사령 %s) · 재성 %d개 · 순환 식상→재성 '%s'/재성→관성 '%s' · 조후 필요 %s · 억부 보완 %s" % (
             structure or "—", month_branch or "—", commander or "—", wealth_n,
             flow_output_wealth or "—", flow_wealth_official or "—", need_txt or "—", yong_txt),
-        "health": "조후 온도 %s %s · 습도 %s %s%s · 월지 %s '%s' · 없는 오행 %s" % (
-            cl["tlabel"], _sg(cl["temp"]), cl["hlabel"], _sg(cl["hum"]),
-            "·극단" if cl["extreme"] else "", month_branch or "—", month_tag or "—",
+        "health": "조후 온도 %s %s · 습도 %s %s(%s·%s)%s · 월지 %s '%s' · 없는 오행 %s" % (
+            _tko(cl["tlabel"]), _sg(cl["temp"]), _hko(cl["hlabel"]), _sg(cl["hum"]),
+            cl["tlabel"], cl["hlabel"], "·아주 치우침" if cl["extreme"] else "", month_branch or "—", month_tag or "—",
             ",".join(absent_total) if absent_total else "없음"),
-        "relationship": "일지 %s(본기 %s·%s) · 관성 %d·비겁 %d·인성 %d · 조후 %s·%s" % (
+        "relationship": "일지 %s(본기 %s·%s) · 관성 %d·비겁 %d·인성 %d · 조후 %s·%s(%s·%s)" % (
             day_branch or "—", day_main_qi or "—", day_branch_tg or "—",
-            totals.get("관성", 0), totals.get("비겁", 0), totals.get("인성", 0), cl["tlabel"], cl["hlabel"]),
+            totals.get("관성", 0), totals.get("비겁", 0), totals.get("인성", 0),
+            _tko(cl["tlabel"]), _hko(cl["hlabel"]), cl["tlabel"], cl["hlabel"]),
         "timing": "%s · 2026 丙午 %s~%s shift %s · 2027 丁未 %s~%s shift %s" % (
             ("대운 %s(%s~%s)" % (cur_d.get("ganzhi"), cur_d.get("start_date"), cur_d.get("end_date"))) if cur_d else "대운 전",
             seun26["window"]["start"], seun26["window"]["end"], _sg(seun26["shift"]),
@@ -647,22 +650,27 @@ def build_interpretation(receipt, reference_date=None):
 
 
 def _relation_explain(temp_rel, hum_rel):
-    def one(rel, axis):
-        if "보완" in rel:
+    def part(rel, axis):
+        if "보완" in rel or "채워" in rel:
             if axis == "온도":
-                return "온도는 두 사람의 부호가 반대(한쪽은 더운 쪽, 다른 쪽은 서늘한 쪽)라 서로 채워 주는 관계"
-            return "습도는 두 사람의 부호가 반대(한쪽은 건조한 쪽, 다른 쪽은 습한 쪽)라 서로 채워 주는 관계"
-        if "동조" in rel:
+                return "온도는 한 사람이 더운 쪽이면 다른 사람은 서늘한 쪽이라 서로 빈 곳을 채워 주는 관계"
+            return "습도도 한 사람이 건조한 쪽이면 다른 사람은 습한 쪽이라 서로 빈 곳을 채워 주는 관계"
+        if "동조" in rel or "닮은" in rel:
             if axis == "온도":
-                return "온도는 두 사람이 같은 방향(둘 다 더운 쪽 또는 둘 다 서늘한 쪽)이라 기후가 겹치는 관계"
-            return "습도는 두 사람이 같은 방향(둘 다 건조하거나 둘 다 습한 쪽)이라 기후가 겹치는 관계"
-        return "%s는 한쪽 점수가 중립 구간(|점수| < 0.25)에 들어 어느 방향으로도 단정하지 않는 관계" % axis
+                return "온도는 두 사람이 같은 방향(둘 다 더운 쪽 또는 둘 다 서늘한 쪽)이라 기운이 닮은 관계"
+            return "습도도 두 사람이 같은 방향(둘 다 건조하거나 둘 다 습한 쪽)이라 기운이 닮은 관계"
+        if axis == "온도":
+            return "온도는 한쪽 점수가 가운데 구간(|점수| < 0.25)에 들어 어느 방향으로도 단정하지 않는 관계"
+        return "습도도 한쪽 점수가 가운데 구간(|점수| < 0.25)에 들어 어느 방향으로도 단정하지 않는 관계"
 
-    return one(temp_rel, "온도"), one(hum_rel, "습도")
+    return part(temp_rel, "온도") + "이고, " + part(hum_rel, "습도") + "예요."
 
 
 def build_pair_summary(pair_receipt):
-    """calculate_pair_timing() 영수증 → 2~3문장 쉬운 한글 해석 (실패 시 빈 문자열)."""
+    """calculate_pair_timing() 영수증 → 쉬운 한글 해석 (실패 시 빈 문자열).
+
+    v0.5.5.8-core: 한자 명리 표지(極寒·濕, 보완(부호 반대), 교운일 등)를 쉬운 말로 풀어 쓴다.
+    """
     if not isinstance(pair_receipt, dict) or not pair_receipt.get("ok"):
         return ""
     ps = pair_receipt.get("person_summaries") or {}
@@ -672,28 +680,42 @@ def build_pair_summary(pair_receipt):
     ov = pair_receipt.get("daeun_overlap") or {}
 
     def _who(name, p):
-        label = p.get("climate_label") or "—"
+        tlab = p.get("temp_label") or ""
+        hlab = p.get("hum_label") or ""
+        if tlab and hlab:
+            label = "%s, %s (%s·%s)" % (_tko(tlab), _hko(hlab), tlab, hlab)
+        else:
+            label = p.get("climate_label") or "—"
         mode = p.get("pillar_mode") or ""
         extra = " · 시각 미상 3주 기준" if mode.startswith("3주") else ""
-        return "%s는 %s(온도 %s, 습도 %s)%s" % (name, label, _sg(p.get("temp_score")), _sg(p.get("hum_score")), extra)
+        return "%s는 %s 기운(온도 %s, 습도 %s)%s" % (name, label, _sg(p.get("temp_score")), _sg(p.get("hum_score")), extra)
 
-    temp_rel = cp.get("temp_relation") or "—"
-    hum_rel = cp.get("hum_relation") or "—"
-    t_ex, h_ex = _relation_explain(temp_rel, hum_rel)
-    s1 = "%s, %s이고, 온도는 '%s'·습도는 '%s' 관계로 %s이고 %s입니다." % (
-        _who("A", a), _who("B", b), temp_rel, hum_rel, t_ex, h_ex)
+    def _rel_ko(rel, axis):
+        if "보완" in rel or "채워" in rel:
+            return "서로 채워 줌(반대 기운)"
+        if "동조" in rel or "닮은" in rel:
+            return "같은 방향(닮은 기운)"
+        return "가운데"
+
+    temp_rel_raw = cp.get("temp_relation") or "—"
+    hum_rel_raw = cp.get("hum_relation") or "—"
+    temp_rel = _rel_ko(temp_rel_raw, "온도")
+    hum_rel = _rel_ko(hum_rel_raw, "습도")
+    rel_sentence = _relation_explain(temp_rel_raw, hum_rel_raw)
+    s1 = "%s, %s이고, 온도는 '%s'·습도는 '%s' 관계예요. %s" % (
+        _who("A", a), _who("B", b), temp_rel, hum_rel, rel_sentence)
 
     oa = (ov.get("a") or {}).get("current") or {}
     ob = (ov.get("b") or {}).get("current") or {}
     nearest = ov.get("nearest_pair") or {}
     if nearest:
         within = bool(ov.get("within_18m_switch"))
-        s2 = "지금 A는 %s 대운(%s~%s), B는 %s 대운(%s~%s)이고, 향후 %d년 안에 가장 가까운 교운일은 %s일 차이로 18개월 기준 %s입니다." % (
+        s2 = "지금 A는 %s 10년 흐름(%s~%s), B는 %s 10년 흐름(%s~%s)에 있고, 앞으로 %d년 안에 가장 가까운 '흐름이 바뀌는 날'은 %s일 차이라 18개월 기준 %s이에요." % (
             oa.get("ganzhi") or "—", oa.get("start_date") or "—", oa.get("end_date") or "—",
             ob.get("ganzhi") or "—", ob.get("start_date") or "—", ob.get("end_date") or "—",
             int(ov.get("window_years") or 10), nearest.get("gap_days", "—"), "이내" if within else "밖")
     else:
-        s2 = "지금 A는 %s 대운(%s~%s), B는 %s 대운(%s~%s)이고, 향후 %d년 안에 두 사람의 교운일이 모두 있는 비교 쌍은 없습니다." % (
+        s2 = "지금 A는 %s 10년 흐름(%s~%s), B는 %s 10년 흐름(%s~%s)에 있고, 앞으로 %d년 안에 두 사람의 흐름이 바뀌는 날을 나란히 놓고 비교할 짝은 없어요." % (
             oa.get("ganzhi") or "—", oa.get("start_date") or "—", oa.get("end_date") or "—",
             ob.get("ganzhi") or "—", ob.get("start_date") or "—", ob.get("end_date") or "—",
             int(ov.get("window_years") or 10))
@@ -706,11 +728,11 @@ def build_pair_summary(pair_receipt):
         except Exception:  # noqa: BLE001
             continue
         year_bits.append("%s %s에는 A %s·B %s로 %s" % (
-            year, gz, _sg(ash), _sg(bsh), "같은 방향" if same else "다른 방향"))
+            year, gz, _sg(ash), _sg(bsh), "같은 방향(닮은 기운)" if same else "다른 방향(엇갈린 기운)"))
     if year_bits:
-        s3 = "%s이며, 점수나 길흉을 단정하지 않고 기후 부호·교운 시기·연도별 변화 방향만 나란히 비교한 결과입니다." % ", ".join(year_bits)
+        s3 = "%s이고, 점수나 좋고 나쁨을 단정하지 않고 온도·습도의 방향과 흐름이 바뀌는 시기, 해마다 움직이는 방향만 나란히 비교한 결과예요." % ", ".join(year_bits)
     else:
-        s3 = "점수나 길흉을 단정하지 않고 기후 부호·교운 시기·연도별 변화 방향만 나란히 비교한 결과입니다."
+        s3 = "점수나 좋고 나쁨을 단정하지 않고 온도·습도의 방향과 흐름이 바뀌는 시기, 해마다 움직이는 방향만 나란히 비교한 결과예요."
     return " ".join(x for x in (s1, s2, s3) if x)
 
 
@@ -764,9 +786,9 @@ def build_pair_cards(a_temp, a_hum, b_temp, b_hum, timeline, relations=None):
         give_a, _ko_josa(give_a, "이", "가"), need_b, _ko_josa(need_b, "을", "를"))
     rel = relations or {}
     rt, rh = str(rel.get("temp") or ""), str(rel.get("hum") or "")
-    if "보완" in rt and "보완" in rh:
+    if ("보완" in rt or "채워" in rt) and ("보완" in rh or "채워" in rh):
         h1 = "온도와 습도가 서로 반대라 빈 곳을 잘 메워 줘요."
-    elif "동조" in rt and "동조" in rh:
+    elif ("동조" in rt or "닮은" in rt or "같은 방향" in rt) and ("동조" in rh or "닮은" in rh or "같은 방향" in rh):
         h1 = "온도와 습도 방향이 같아 같은 곳에서 함께 지치기 쉬워요."
     else:
         h1 = "한쪽은 채워 주고 한쪽은 배워 가는 사이에요."

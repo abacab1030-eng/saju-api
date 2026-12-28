@@ -41,14 +41,14 @@ def main():
     cfg = cfg_b.decode("utf-8")
 
     # 1) 버전·패키지 정합성
-    check("sw.js CACHE == saju-weather-v0.5.5.5", 'var CACHE = "saju-weather-v0.5.5.5";' in sw)
+    check("sw.js CACHE == saju-weather-v0.5.5.8", 'var CACHE = "saju-weather-v0.5.5.8";' in sw)
     check("index.html v0.5.5.3 훅(__sajuV0553 version 0.5.5.3)", 'window.__sajuV0553 = { version: "0.5.5.3"' in html)
     check("engine/web/index.html == web/index.html 바이트 동일", (ROOT / "web" / "index.html").read_bytes() == (WEB / "index.html").read_bytes())
     check("config.js 불변(832 B · SITE_URL·API_BASE·FIREBASE 유지)",
           len(cfg_b) == 832 and sha256(cfg_b) == "b7873034abb22d02b9f7b16074b7bd9e80b9c5f4ef48e55fd43867f54efe5d99"
           and 'SITE_URL: "https://saju-web.samsun0104261.workers.dev"' in cfg and "FIREBASE_CONFIG: null" in cfg,
           (len(cfg_b), sha256(cfg_b)))
-    check("reduced-motion 차단 블록 0건 유지(항상 자동 재생)", "@media (prefers-reduced-motion" not in html and "function reduceMotion" not in html)
+    check("reduced-motion 차단 블록 0건 유지(v0.5.5.8: 3D 카드 정적 깊이·광택 블록 1건만 허용)", html.count("@media (prefers-reduced-motion") == 1 and "@media (prefers-reduced-motion: reduce){\n  .c3d{" in html and "function reduceMotion" not in html)
     m = re.search(r"var PRECACHE = (\[.*?\]);", sw, re.S)
     pre = json.loads(m.group(1)) if m else []
     pre_missing = [x for x in pre if x not in ("./", "./index.html") and not (WEB / x[2:]).is_file()]
@@ -184,31 +184,34 @@ def main():
           and "closeZodPop" in html and 'e.key === "Escape"' in html and 'id="zodPopBack"' in html and 'id="zodPopClose"' in html)
     check("팝아웃 3초 루프 영상(blitLoop) + 44px 닫기 버튼 + 내 띠 배지·글로우",
           "zodPopBlit = blitLoop(fig, v, c)" in html and ".zod-pop-close{position:absolute; top:8px; right:8px; width:44px; height:44px; min-height:44px" in html
-          and "zod-chip.is-mine" in html and "zod-mine" in html and "zodPopMine" in html)
-    check("12띠 정원을 상단 허브로 이동 — mGarden 이 mDeepStack(깊이 읽기)보다 위",
-          html.index('id="mGarden"') < html.index('id="mDeepStack"') and "zod-hub" in html and "zod-chip" in html
-          and 'id="gardenFx"' in html and "bindGarden" in html and "zoomGarden" in html)
+          and ".zod-pop-mine{" in html and 'id="zodPopMine"' in html and "zodPopMine" in html)
+    check("결과 화면 12띠 정원 완전 제거 — mGarden·foldGarden·gardenFx·gardenHTML·bindGarden·zoomGarden·zod-hub·zod-chip·zod-orbit-hub 0건",
+          all(x not in html for x in ('id="mGarden"', 'id="foldGarden"', 'id="gardenFx"', "function gardenHTML", "function bindGarden",
+                                      "zoomGarden", "zod-hub", "zod-chip", "zod-orbit-hub", 'class="zod-orbit zod-orbit-hub"'))
+          and html.count('class="zod-orbit ') >= 1 and html.count('id="zodOrbitHome" data-zod-orbit') == 1)
 
     # 6) D항 확장 — 메인 12지 우주 궤도 회전 + 오늘 실제 날씨(Open-Meteo) 배경
     check("메인 첫 화면 12지 우주 궤도 컨테이너(#zodOrbitHome · data-zod-orbit) + 오늘 날씨 뱃지(#todayWxBadge) 마크업",
           'id="zodOrbitHome" data-zod-orbit' in html and 'id="todayWxBadge"' in html and 'class="zod-orbit zod-orbit-hero"' in html)
-    check("우주 궤도 CSS — 은하·별밭·궤도 링·행성 노드(터치 64×78 기준 · 최소 배율 0.80 ≥ 44px) + v0.5.5.4 요술봉/스파크/정면 강조",
+    check("우주 궤도 CSS — 은하·별밭·궤도 링·행성 노드(터치 64×78 기준 · 최소 배율 0.80 ≥ 44px) + v0.5.5.6 빛의 지명·호명(때리기·스파크 0)",
           all(x in html for x in (".zod-orbit{", ".zo-galaxy{", ".zo-stars{", ".zo-ring{", ".zo-core{", ".zo-node{position:absolute; left:0; top:0; width:var(--zo-node-w); height:var(--zo-node-h);",
                                   "zo-galaxy-spin", "zo-twinkle", "var sc = 0.80 + 0.32 * depth;", "translate3d(",
-                                  ".zo-wand{", "zo-wand-tap", ".zo-sparks{", "zo-spark-fly", "zo-bonk", "is-front", "is-bonk",
-                                  "--zo-node-w:64px; --zo-node-h:78px; --zo-face:46px;")))
+                                  ".zo-wand{", "zo-wand-sway", ".zo-beam{", ".zo-pillar{", ".zo-riser{", ".zo-halo{", ".zo-naming{", ".zo-edict{", "is-front", "is-named",
+                                  "--zo-node-w:64px; --zo-node-h:78px; --zo-face:46px;"))
+          and all(x not in html for x in (".zo-sparks{", "zo-spark-fly", "zo-bonk", "is-bonk", "zo-wand-tap")))
     check("궤도 자동 회전 JS(requestAnimationFrame · startOrbits · orbitFrame · reduced-motion 차단 0)",
           "function orbitFrame(ts){" in html and "function startOrbits(){" in html and "requestAnimationFrame(orbitFrame)" in html
-          and "@media (prefers-reduced-motion" not in html and 'matchMedia("(prefers-reduced-motion' not in html
+          and html.count("@media (prefers-reduced-motion") == 1 and html.count('matchMedia("(prefers-reduced-motion') == 1
           and "matchMedia" not in html[html.index("function orbitFrame"):html.index("function orbitFrame")+1400])
     check("궤도 노드 12종 생성(buildOrbit · DD.zodiac 12 · 내 띠 금빛 강조 is-mine · 황제 중심 코어)",
           "function buildOrbit(box){" in html and "var list = (DD && DD.zodiac) || [];" in html and "zo-node" in html and 'is-mine' in html and "zo-core" in html
           and "buildOrbit($(\"zodOrbitHome\"))" in html)
-    check("궤도 노드 탭 → 기존 3D 팝아웃 연결(위임 클릭 .zod-chip[data-zod], .zo-node[data-zod] · 첫 화면에서도 bindZodDoc 선연결)",
-          'ev.target.closest(".zod-chip[data-zod], .zo-node[data-zod]")' in html and "function bindZodDoc(){" in html
+    check("궤도 노드 탭 → 기존 3D 팝아웃 연결(위임 클릭 .zo-node[data-zod] · 첫 화면에서도 bindZodDoc 선연결)",
+          'ev.target.closest(".zo-node[data-zod]")' in html and "function bindZodDoc(){" in html
           and "bindZodDoc(); buildOrbit($(\"zodOrbitHome\")); startOrbits(); initTodayWeather();" in html)
-    check("결과 상단 정원 허브에도 같은 우주 궤도(zod-orbit-hub · bindGarden → buildOrbit)",
-          'class="zod-orbit zod-orbit-hub" data-zod-orbit' in html and 'buildOrbit(root.querySelector(".zod-orbit"))' in html)
+    check("첫 화면 궤도 1개만 렌더(정원 허브 궤도·buildOrbit(root.querySelector) 0) — 결과 화면 12지 궤도 없음",
+          'buildOrbit(root.querySelector(".zod-orbit"))' not in html and 'buildOrbit($("zodOrbitHome"))' in html
+          and html.count('data-zod-orbit') == 2)
     check("오늘 실제 날씨 — Open-Meteo 무료 API(서울 37.5665, 126.9780 · current=temperature_2m,weather_code,is_day · API 키 없음)",
           "var TODAY_PLACE = { name: \"서울\", lat: 37.5665, lon: 126.9780 };" in html
           and '"https://api.open-meteo.com/v1/forecast?latitude=" + TODAY_PLACE.lat + "&longitude=" + TODAY_PLACE.lon + "&current=temperature_2m,weather_code,is_day&timezone=auto"' in html

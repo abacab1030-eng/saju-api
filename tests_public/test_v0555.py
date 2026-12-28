@@ -129,7 +129,7 @@ def main():
     check("부적 카드 아래 구분 안내 문장", SEP_SENTENCE in html and 'id="talSepNote"' in html)
     check("부적 뒷면·힌트 문구 정리(출생 연도 띠 · 앞면=날씨 유형 카드)",
           "출생 연도 띠 · '" in html and "앞면(날씨 유형 카드) ↔ 뒷면(12별자리)" in html)
-    check("12띠 정원 안내: 띠=출생 연도·날씨 유형과 별개 문장", "띠는 태어난 해(입춘 기준)로 정해지고, 날씨 유형(사주 전체의 온도·습도)과는 서로 달라요" in html)
+    check("12띠 안내(정원 카드 제거 · 부적 카드 아래 문장): 띠=출생 연도·날씨 유형과 별개", "띠(출생 연도)와 날씨 유형(사주 전체의 온도·습도)은 서로 달라요" in html)
     check("띠 팝아웃 안내(배경은 띠별 분위기 연출)", 'id="zodPopNote"' in html and "지금 배경은 띠별 분위기 연출이에요" in html)
     check("10년 파노라마 안내(달리는 캐릭터=내 띠 · 날씨 유형과 별개)", "달리는 캐릭터는 출생 연도 띠(내 띠)예요. 띠와 날씨 유형(온도·습도)은 서로 달라요." in html)
     check("공유 카드: 머리 배지 '출생 연도 띠 · OO띠' · kicker '사주 날씨 유형 · 띠와 별개'",
@@ -149,20 +149,21 @@ def main():
     r0 = html.index('id="mChartResult"')
     r1 = html.index('id="panelModernPair"')
     res = html[r0:r1]
-    order_ok = (res.index('id="mSharePrimary"') < res.index('id="mPairCta"') < res.index('id="foldGarden"')
-                < res.index('id="foldDeep"') < res.index('id="foldChat"') < res.index('id="foldShare"') < res.index('id="foldMore"'))
+    order_ok = (res.index('id="mSharePrimary"') < res.index('id="mPairCta"') < res.index('id="foldDeep"')
+                < res.index('id="foldChat"') < res.index('id="foldShare"') < res.index('id="foldMore"'))
     check("결과 화면: 주 버튼 '공유'(#mSharePrimary) + 보조 '궁합 보기'(#mPairCta)가 접기보다 먼저", order_ok)
-    check("접기 5종(<details class=\"fold-card\">) — 정원·여덟 편·대화·공유 카드·더 보기(고전방·입력 다시)",
-          all(f'<details class="fold-card" id="{fid}">' in res for fid in ("foldGarden", "foldDeep", "foldChat", "foldShare", "foldMore")))
+    check("접기 4종(<details class=\"fold-card\">) — 여덟 편·대화·공유 카드·더 보기(고전방·입력 다시) · 결과 화면 12띠 정원(#foldGarden) 제거",
+          all(f'<details class="fold-card" id="{fid}">' in res for fid in ("foldDeep", "foldChat", "foldShare", "foldMore"))
+          and 'id="foldGarden"' not in res and 'id="mGarden"' not in res)
     seg = lambda a, b: res[res.index(a):res.index(b)]
-    check("대화(#mChat)·정원(#mGarden)·공유 카드(#mShareBox)·고전방 버튼(#mClassicBtn)이 각 접기 안에 유지",
+    check("대화(#mChat)·공유 카드(#mShareBox)·고전방 버튼(#mClassicBtn)이 각 접기 안에 유지",
           'id="foldChat"' in res and 'id="mChat"' in seg('id="foldChat"', 'id="foldShare"')
-          and 'id="mGarden"' in seg('id="foldGarden"', 'id="foldDeep"')
           and 'id="mShareBox"' in seg('id="foldShare"', 'id="foldMore"')
           and 'id="mClassicBtn"' in seg('id="foldMore"', 'id="mSafety"'))
-    check("기능 유지: shareCard·selectTab·submitPair·renderModernChart·bindChat·bindGarden",
+    check("기능 유지: shareCard·selectTab·submitPair·renderModernChart·bindChat · 결과 화면 정원 렌더 경로 0(gardenHTML·bindGarden·mGarden)",
           all(k in html for k in ("function shareCard()", "function selectTab(which)", "function submitPair(which)",
-                                  "function renderModernChart(chart)", "function bindChat(deep)", "function bindGarden()")))
+                                  "function renderModernChart(chart)", "function bindChat(deep)"))
+          and all(k not in html for k in ("function gardenHTML", "function bindGarden", "mGarden", "gardenHTML(chart)", "foldGarden")))
     check("접기 CSS(.fold-card/.fold-sum/.fold-sub/.fold-body) + 44px 이상 summary", ".fold-card{" in html and ".fold-sum{" in html and "min-height:58px" in html)
     check("첫 행동 버튼 연결(mSharePrimary→shareCard · mPairCta→궁합 탭)",
           'mSharePrimary.addEventListener("click", shareCard)' in html and 'mPairCta.addEventListener("click"' in html and 'selectTab("pair")' in html)
@@ -170,7 +171,7 @@ def main():
     # ---------------- 5) 푸터 관리자 통계 링크 제거 ----------------
     foot = html[html.index('<footer class="site-footer">'):html.index('</footer>')]
     check("푸터: 관리자 통계 링크(#footerAdminLink·admin.html) 없음", "footerAdminLink" not in html and "admin.html" not in foot)
-    check("푸터: 개인정보 안내 문구 유지", "생년월일시는 계산 후 저장하지 않습니다." in foot)
+    check("푸터: 개인정보 안내 문구 유지(아이 프로필은 기기 저장·삭제 가능)", "생년월일시는 계산에만 쓰며" in foot and "우리 아이 날씨" in foot and "내 기기에 저장" in foot)
     check("관리자 화면(admin.html)은 패키지에 남아 있고 규칙 의존 경고 표시", "isAdmin()" in admin and "주소만 알면 누구나 열 수 있습니다" in admin)
 
     # ---------------- 6) 직접 확인 4건 ----------------
@@ -216,8 +217,8 @@ def main():
     check("③ 대화 8답변 값 == 엔진 계산 결과(강점·조심·지금 10년 구간) · 결정론 템플릿", chat_ok, detail)
 
     # ---------------- 7) 버전 · 패키지 불변 ----------------
-    check("sw.js CACHE == saju-weather-v0.5.5.5 · PRECACHE 실파일 전원 존재",
-          'var CACHE = "saju-weather-v0.5.5.5";' in sw and "사주날씨 v0.5.5.5 서비스 워커" in sw
+    check("sw.js CACHE == saju-weather-v0.5.5.8 · PRECACHE 실파일 전원 존재",
+          'var CACHE = "saju-weather-v0.5.5.8";' in sw and "사주날씨 v0.5.5.8 서비스 워커" in sw
           and all((WEB / x[2:]).is_file() for x in re.findall(r'"([^"]+)"', re.search(r"var PRECACHE = (\[.*?\]);", sw, re.S).group(1)) if x.startswith("./") and x not in ("./", "./index.html")))
     cfg = (WEB / "config.js").read_bytes()
     check("config.js 불변(832 B · 원본 SHA256)",

@@ -120,6 +120,8 @@ def compute_daeun(pillars_block: dict, raw: dict, gender: str, inter_block: dict
         }
     if raw.get("nearest_jie") and raw["nearest_jie"].get("within_1min"):
         count["boundary_note"] = "출생이 절입 ±1분 경계 — 절입 시각 출처 차이로 대운수가 수분~수시간 흔들릴 수 있음(경계 주의)."
+    elif raw.get("nearest_jie") and raw["nearest_jie"].get("within_3min"):
+        count["boundary_note"] = "출생이 절입 ±3분 경계 — 공식표 반올림 여유 안이라 대운수가 조금 흔들릴 수 있음(경계 주의)."
     if not time_known:
         count["boundary_note"] = count.get("boundary_note", "") + " 시간 미상(±약 60일)."
 

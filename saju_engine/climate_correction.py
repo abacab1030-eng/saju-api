@@ -20,29 +20,31 @@ SUMMER_MONTHS = ("巳", "午", "未")
 SOIL_DRY = ("未", "戌")                # 燥土
 SOIL_WET = ("辰", "丑")                # 濕土
 
-POLICY_VERSION = "v0.2-core"
+POLICY_VERSION = "v0.5.5.8-core"
+CLIMATE_CORRECTION_CAP = {"temp": 1.3, "hum": 0.0}   # 보정 합계 상한(v0.5.5.8-core — 온도 축에만 적용, 습도 축은 글자·사계토가 채움)
 
-# 모든 보정 가중치(영수증에 그대로 공개) — v0.2-core 후보값, 블라인드 채점으로 보정 대상
+# 모든 보정 가중치(영수증에 그대로 공개) — v0.5.5.8-core: 월지 기준선 축소에 맞춰 조정 + 합계 상한
+#   습도 보정은 작게(±0.3 상한) 두어 온도 축과 습도 축의 상관을 낮춘다.
 CLIMATE_CORRECTION_WEIGHTS = {
-    "HOT_TRIO_WIMOOSOOL": {"temp": 1.6, "hum": -1.3,
+    "HOT_TRIO_WIMOOSOOL": {"temp": 1.1, "hum": 0.0,
                            "label": "연속 조열 未·午·戌 3지지 군집"},
-    "HOT_CLUSTER_3PLUS": {"temp": 1.0, "hum": -0.8,
+    "HOT_CLUSTER_3PLUS": {"temp": 0.7, "hum": 0.0,
                           "label": "조열 지지(巳·午·未·戌) 3자리 이상"},
-    "HOT_FIRE_STEM": {"temp": 0.5, "hum": -0.4,
+    "HOT_FIRE_STEM": {"temp": 0.35, "hum": 0.0,
                       "label": "火 천간(丙·丁) 투출 + 조열 지지 2개 이상"},
-    "HOT_SEASON_CONFLICT": {"temp": 0.8, "hum": -0.5,
+    "HOT_SEASON_CONFLICT": {"temp": 0.45, "hum": 0.0,
                             "label": "겨울(亥·子·丑)월 + 조열 지지 2개 이상 — 계절 기준선과 군집 충돌"},
-    "SOIL_DRY_EXCESS": {"temp": 0.3, "hum": -0.4,
+    "SOIL_DRY_EXCESS": {"temp": 0.15, "hum": 0.0,
                         "label": "燥土(未·戌) 2개 이상 + 濕土(辰·丑) 0개"},
-    "COLD_TRIO_JAHOECHUK": {"temp": -1.6, "hum": 1.3,
+    "COLD_TRIO_JAHOECHUK": {"temp": -1.1, "hum": 0.0,
                             "label": "연속 한습 子·亥·丑 3지지 군집"},
-    "COLD_CLUSTER_3PLUS": {"temp": -1.0, "hum": 0.8,
+    "COLD_CLUSTER_3PLUS": {"temp": -0.7, "hum": 0.0,
                            "label": "한습 지지(亥·子·丑) 3자리 이상"},
-    "COLD_WATER_STEM": {"temp": -0.5, "hum": 0.4,
+    "COLD_WATER_STEM": {"temp": -0.35, "hum": 0.0,
                         "label": "水 천간(壬·癸) 투출 + 한습 지지 2개 이상"},
-    "COLD_SEASON_CONFLICT": {"temp": -0.8, "hum": 0.5,
+    "COLD_SEASON_CONFLICT": {"temp": -0.45, "hum": 0.0,
                              "label": "여름(巳·午·未)월 + 한습 지지 2개 이상 — 계절 기준선과 군집 충돌"},
-    "SOIL_WET_EXCESS": {"temp": -0.3, "hum": 0.4,
+    "SOIL_WET_EXCESS": {"temp": -0.15, "hum": 0.0,
                         "label": "濕土(辰·丑) 2개 이상 + 燥土(未·戌) 0개"},
 }
 
@@ -142,8 +144,18 @@ def compute_climate_correction(pillars_block: dict, additive: dict) -> dict:
             "temp_delta": w["temp"], "hum_delta": w["hum"],
             "evidence": ev,
         })
-    temp_delta = round(temp_delta, 2)
-    hum_delta = round(hum_delta, 2)
+    temp_delta = round(max(-CLIMATE_CORRECTION_CAP["temp"], min(CLIMATE_CORRECTION_CAP["temp"], temp_delta)), 2)
+    hum_delta = round(max(-CLIMATE_CORRECTION_CAP["hum"], min(CLIMATE_CORRECTION_CAP["hum"], hum_delta)), 2)
+    # 상한에 걸리면 항목별 표시값을 비례 축소해 합계와 맞춘다(영수증 합계 일치)
+    raw_t = round(sum(t["temp_delta"] for t in terms), 2)
+    raw_h = round(sum(t["hum_delta"] for t in terms), 2)
+    scale_t = (temp_delta / raw_t) if raw_t and abs(raw_t) > abs(temp_delta) + 1e-9 else 1.0
+    scale_h = (hum_delta / raw_h) if raw_h and abs(raw_h) > abs(hum_delta) + 1e-9 else 1.0
+    if scale_t != 1.0 or scale_h != 1.0:
+        for t in terms:
+            t["temp_delta"] = round(t["temp_delta"] * scale_t, 3)
+            t["hum_delta"] = round(t["hum_delta"] * scale_h, 3)
+            t["capped"] = True
 
     corrected_temp = round(additive["temp_score"] + temp_delta, 2)
     corrected_hum = round(additive["hum_score"] + hum_delta, 2)

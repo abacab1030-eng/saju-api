@@ -103,8 +103,8 @@ def main():
     # 2) 왜 '사주날씨'인가? 3줄 비교 카드
     m = re.search(r'<details class="why-card" id="whyCard">(.*?)</details>', html, re.S)
     why = m.group(1) if m else ""
-    check("왜 '사주날씨'인가? 비교 카드 존재(입력 화면 details 접힘·요약 줄)",
-          bool(m) and "왜 '사주날씨'인가?" in why and "why-sum" in why and "눌러서 펼치기" in why)
+    check("왜 '사주날씨'인가? 창세 설화 카드 존재(입력 화면 details 접힘·요약 줄)",
+          bool(m) and "왜 '사주날씨'인가?" in why and "why-sum" in why and "옥황상제와 열두 띠의 창세 설화" in why)
     check("결과 예시 1장 구성(비교표·비하 문구 0) — why-example + 날씨 유형·온도/습도 축·강점/조심",
           why.count('class="why-example"') == 1 and "결과 예시" in why and "한낮 햇살형" in why
           and "we-axis" in why and "we-chip ok" in why and "we-chip warn" in why
@@ -119,6 +119,8 @@ def main():
         if not p.is_file() or p.suffix.lower() not in text_ext:
             continue
         t = p.read_text(encoding="utf-8", errors="ignore")
+        # v0.5.5.6 — 입문 '사주 기초 — 무협 우화'(옥황상제 설화 JSON)만 지장간 등 입문 용어를 의도적으로 소개한다
+        t = re.sub(r'<script type="application/json" id="saju-why-tales">.*?</script>', "", t, flags=re.S)
         scanned += 1
         for w in BANNED:
             if w in t:
@@ -151,7 +153,7 @@ def main():
           bool(re.search(r'id="talCard"[^>]*role="button"[^>]*tabindex="0"', html)) and "width:min(300px, 84vw)" in html)
     check("별빛 연결 모션 CSS(tal-draw·tal-twinkle·tal-glyph-float) · v0.5.5.2 reduced-motion 차단 블록 없음",
           "tal-draw" in html and "tal-twinkle" in html and "tal-glyph-float" in html
-          and "@media (prefers-reduced-motion" not in html)
+          and html.count("@media (prefers-reduced-motion") == 1 and "@media (prefers-reduced-motion: reduce){\n  .c3d{" in html)
     check("부적 카드 아래 요약 패널(무기·조심·지금·원소·수호 번호)",
           'class="tal-meta"' in html and "'<dt>무기</dt><dd>'" in html and "'<dt>조심</dt><dd>'" in html and "'<dt>지금</dt><dd>'" in html and 'class="tal-seal"' in html)
 
@@ -174,8 +176,8 @@ def main():
 
     # 8) SW · manifest
     sw = (WEB / "sw.js").read_text(encoding="utf-8")
-    check("sw.js 캐시 saju-weather-v0.5.5.5 · 루프 영상 12종 PRECACHE 포함",
-          'var CACHE = "saju-weather-v0.5.5.5";' in sw and all(f'./assets/zodiac/loop/{k}.mp4' in sw for k in ZODIAC_KEYS))
+    check("sw.js 캐시 saju-weather-v0.5.5.8 · 루프 영상 12종 PRECACHE 포함",
+          'var CACHE = "saju-weather-v0.5.5.8";' in sw and all(f'./assets/zodiac/loop/{k}.mp4' in sw for k in ZODIAC_KEYS))
     check("sw.js: 옛 캐시(v0.5.4.1) 미사용", "v0.5.4.1" not in sw)
 
     # 9) 버전 표기

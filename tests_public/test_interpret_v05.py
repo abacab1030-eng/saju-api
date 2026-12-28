@@ -84,8 +84,8 @@ def main():
         check(name + ": 건강 2~4문장 + 주석", 3 <= counts["health"] <= 5 and "의료 진단이 아닙니다" in it.get("health", ""), counts)
         check(name + ": 관계 2~4문장 + 궁합 탭 연결", 3 <= counts["relationship"] <= 4 and "두 사람 궁합" in it.get("relationship", ""), counts)
         check(name + ": 대운·2026/2027 3~5문장", 3 <= counts["timing"] <= 5, counts)
-        check(name + ": 절기 날짜 표기(입춘 2026-02-03 · 2027-02-04)",
-              "2026-02-03" in it.get("timing", "") and "2027-02-04" in it.get("timing", "")
+        check(name + ": 절기 날짜 표기(입춘 2026-02-04 · 2027-02-04 KST)",
+              "2026-02-04" in it.get("timing", "") and "2027-02-04" in it.get("timing", "")
               and "丙午" in it.get("timing", "") and "丁未" in it.get("timing", ""), it.get("timing"))
         ev = it.get("evidence") or {}
         check(name + ": 카드 근거 1줄 5개", all(isinstance(ev.get(k), str) and len(ev.get(k, "")) > 5 for k in CARD_KEYS), list(ev.keys()))
@@ -106,9 +106,9 @@ def main():
     check("3명식 summary_bullets 서로 다름", len({tuple(results[n]["summary_bullets"]) for n in CHARTS}) == 3)
 
     # 조후 라벨·수치가 각 풀이에 실제로 박혀 있는지(근거 일치)
-    check("조열: 燥熱·過燥 수치 일치", "+7.06" in results["조열"]["health"] and "燥熱" in results["조열"]["headline"], results["조열"]["headline"])
-    check("한습: 極寒·過濕 수치 일치", "-7.23" in results["한습"]["health"] and "極寒" in results["한습"]["headline"], results["한습"]["headline"])
-    check("균형: 中和·偏濕 수치 일치", "-0.74" in results["균형"]["health"] and "中和" in results["균형"]["headline"], results["균형"]["headline"])
+    check("조열: 초여름처럼 따뜻함·고름 수치 일치", "+3.02" in results["조열"]["health"] and "초여름처럼 따뜻함" in results["조열"]["headline"], results["조열"]["headline"])
+    check("한습: 한겨울처럼 아주 차가움·고름 수치 일치", "-4.25" in results["한습"]["health"] and "한겨울처럼 아주 차가움" in results["한습"]["headline"], results["한습"]["headline"])
+    check("균형: 고름·살짝 촉촉함 수치 일치", "+1.08" in results["균형"]["health"] and "고름·살짝 촉촉함" in results["균형"]["headline"], results["균형"]["headline"])
 
     # 시각 미상(unknown_time) · 음력 · 윤달 · 해외 출생지
     edge_cases = {
@@ -140,8 +140,8 @@ def main():
         "start_year": 2026, "years": 5,
     })
     ps = pair.get("pair_summary", "")
-    check("pair_summary: 2~3문장", 2 <= _sent(ps) <= 3, _sent(ps))
-    check("pair_summary: 기후 관계·교운·연도 포함", "보완" in ps and "대운" in ps and "2026 丙午" in ps and "2027 丁未" in ps, ps[:120])
+    check("pair_summary: 4~5문장", 4 <= _sent(ps) <= 5, _sent(ps))
+    check("pair_summary: 온도·습도 관계·흐름·연도 포함", ("서로 채워 줌" in ps or "같은 방향" in ps or "가운데" in ps) and "10년 흐름" in ps and "2026 丙午" in ps and "2027 丁未" in ps, ps[:120])
     check("pair_summary: None 없음", not _none_strings(ps), "")
     pair_unk = build_pair_payload({
         "person_a": {"birth_date": "1985-03-15", "birth_time": "unknown", "gender": "F", "location": "Seoul"},

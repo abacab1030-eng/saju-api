@@ -150,7 +150,7 @@ def calculate(data: dict) -> dict:
     inter = branch_interactions([(p, pillars[p]["branch"]) for p in names])
     inter["천간_합_참고"] = stem_interactions([pillars[p]["stem"] for p in names])
     jl = lookup_johu(pillars)
-    climate = natal_climate(pillars)
+    climate = natal_climate(pillars, jl)
     conditions = structure_conditions(pillars, hidden, inter, jl)
     eokbu = compute_eokbu(pillars, hidden, jl)
     gyeok = compute_gyeokguk(pillars, hidden)

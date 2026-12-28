@@ -40,22 +40,23 @@ def main():
     cfg_b = (WEB / "config.js").read_bytes()
 
     # 1) 버전·패키지 정합성
-    check("sw.js CACHE == saju-weather-v0.5.5.5", 'var CACHE = "saju-weather-v0.5.5.5";' in sw)
-    check("sw.js 머리말 v0.5.5.5 · PRECACHE 전원 실파일 · 206 Range 처리 유지",
-          "사주날씨 v0.5.5.5 서비스 워커" in sw and "partialFromHit" in sw and "206" in sw
+    check("sw.js CACHE == saju-weather-v0.5.5.8", 'var CACHE = "saju-weather-v0.5.5.8";' in sw)
+    check("sw.js 머리말 v0.5.5.7 · PRECACHE 전원 실파일 · 206 Range 처리 유지",
+          "사주날씨 v0.5.5.8 서비스 워커" in sw and "partialFromHit" in sw and "206" in sw
           and all(x not in sw.split("var PRECACHE")[0] for x in ("v0.5.5.3",)))
     m = re.search(r"var PRECACHE = (\[.*?\]);", sw, re.S)
     pre = json.loads(m.group(1)) if m else []
     pre_missing = [x for x in pre if x not in ("./", "./index.html") and not (WEB / x[2:]).is_file()]
     check("sw.js PRECACHE 75항목 전원 실파일 존재(누락 0)", not pre_missing and len(pre) == 75, (len(pre), pre_missing[:4]))
-    check("index.html 헤더 주석 v0.5.5.5 · 훅(__sajuV0554 version 0.5.5.4 · __sajuV0555)",
-          "<!-- 사주날씨 web v0.5.5.5" in html and 'window.__sajuV0555 = { version: "0.5.5.5"' in html and 'window.__sajuV0554 = { version: "0.5.5.4"' in html
-          and 'window.__sajuV0553 = { version: "0.5.5.3"' in html)
+    check("index.html 헤더 주석 v0.5.5.7 · 훅(__sajuV0554 version 0.5.5.4 · __sajuV0555 · __sajuV0556 · __sajuV0557)",
+          "<!-- 사주날씨 web v0.5.5.8" in html and 'window.__sajuV0557 = { version: "0.5.5.7"' in html and 'window.__sajuV0555 = { version: "0.5.5.5"' in html and 'window.__sajuV0554 = { version: "0.5.5.4"' in html
+          and 'window.__sajuV0553 = { version: "0.5.5.3"' in html and 'window.__sajuV0556 = { version: "0.5.5.6"' in html)
     check("config.js 불변(832 B · 원본 SHA256 유지)", len(cfg_b) == 832 and sha256(cfg_b) == "b7873034abb22d02b9f7b16074b7bd9e80b9c5f4ef48e55fd43867f54efe5d99", (len(cfg_b), sha256(cfg_b)))
     check("engine/web == web 바이트 100% 동일(전 파일)", all((ROOT / "web" / p.relative_to(WEB)).read_bytes() == p.read_bytes() for p in WEB.rglob("*") if p.is_file())
           and len([p for p in WEB.rglob("*") if p.is_file()]) == len([p for p in (ROOT / "web").rglob("*") if p.is_file()]))
     check("reduced-motion 차단 블록 0건 유지(궤도·궁합 무대 포함 항상 자동 재생)",
-          "@media (prefers-reduced-motion" not in html and 'matchMedia("(prefers-reduced-motion' not in html
+          html.count("@media (prefers-reduced-motion") == 1 and html.count('matchMedia("(prefers-reduced-motion') == 1
+          and "@media (prefers-reduced-motion: reduce){\n  .c3d{" in html
           and "reducedMotion" not in html and "prefers-reduced-motion" not in html[html.index("function pairLiveApply("):html.index("function pairLiveApply(") + 2400])
 
     # 2) 궤도 타이밍 — 잠깐 멈춤 + 감속
@@ -75,35 +76,44 @@ def main():
           "function orbitClockAt(ts){" in html and "var holding = local < T.holdMs, p;" in html and "if (holding) p = c;" in html
           and "p = c + (u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2);" in html
           and "active: holding ? (((c % n) + n) % n) : -1" in html)
-    check("궤도 프레임 — 정면(π/2, 하단 중앙) 기준 순서 각도 · 도착 띠 확대(×1.05) · 깊이 z-index(코어 30 위/아래)",
-          "var a = Math.PI / 2 + (clk.p - i) * Math.PI * 2 / n;" in html and "if (i === clk.active) sc *= 1.05;" in html
-          and "nd.style.zIndex = String(10 + Math.round(depth * 40));" in html and "z-index:30;}" in html)
-    check("궤도 프레임 — 띠가 바뀔 때 triggerOrbitBonk(정면 강조 is-front · 요술봉 is-tap · 스파크 is-on · 띠 is-bonk) 재생",
-          "if (box._zoActive !== clk.active){" in html and "triggerOrbitBonk(box, clk.active)" in html
-          and 'sparks.classList.remove("is-on"); void sparks.offsetWidth; sparks.classList.add("is-on");' in html
-          and 'wand.classList.remove("is-tap"); void wand.offsetWidth; wand.classList.add("is-tap");' in html
-          and 'nd.classList.remove("is-bonk"); void nd.offsetWidth; nd.classList.add("is-bonk");' in html
-          and "setTimeout(function(){ if (nd) nd.classList.remove(\"is-bonk\"); }, ORBIT_TIMING.tapMs + 60)" in html)
+    check("궤도 프레임 — 정면(π/2, 하단 중앙) 기준 순서 각도 · 도착 띠 확대(×1.08)+떠오름 · 깊이 z-index(코어 30 위/아래)",
+          "var a = Math.PI / 2 + (clk.p - i) * Math.PI * 2 / n;" in html and "if (i === clk.active){ sc *= 1.08; lift = m.fw * 0.12; }" in html
+          and "nd.style.zIndex = String(10 + Math.round(depth * 40) + (i === clk.active ? 6 : 0));" in html and "z-index:30;}" in html)
+    check("궤도 프레임 — 띠가 바뀔 때 triggerOrbitNaming(정면 강조 is-front · 호명 is-named · 빛기둥/별가루/빔 is-on · 여의 is-point) 재생 · 때리기 0",
+          "if (box._zoActive !== clk.active){" in html and "triggerOrbitNaming(box, clk.active)" in html
+          and 'nodes[i].classList.toggle("is-named", i === idx);' in html
+          and 'relight(".zo-pillar"); relight(".zo-riser"); relight(".zo-beam");' in html
+          and 'naming.classList.add("is-on");' in html
+          and all(x not in html for x in ("triggerOrbitBonk", "zo-bonk", "is-bonk", "zo-sparks", "zo-spark-fly", "zo-name-bob", "zo-wand-tap")))
 
-    # 4) 요술봉 · 스파크 · 바운스
-    check("요술봉 SVG(황금 여의 별봉 — 손잡이 구슬·황금 자루·4각 별 머리·광채) — zoWandSVG + .zo-wand/.zo-wand-arm",
+    # 4) v0.5.5.6 — 여의 빛 지팡이 · 빛기둥 · 별가루 · 호명 · 옥황상제 터치 계시
+    check("여의 빛 지팡이 SVG(손잡이 구슬·황금 자루·4각 별 머리·광채) — zoWandSVG + .zo-wand/.zo-wand-arm",
           "function zoWandSVG(uid){" in html and "zoWgA" in html and "zoWgB" in html and "M24 154 C25.5 165.5 28 170.5 36.5 174" in html
           and '<span class="zo-wand" aria-hidden="true"><span class="zo-wand-arm">' in html)
-    wand_css = html[html.index(".zo-wand{position:absolute"):html.index("/* 톡톡 스파크(금빛 별빛) + 파문 링 */")]
-    check("요술봉 톡톡 키프레임 — 두 번 내려침(rotate(var(--w-hit)) 2회) + 휘두름(rest→up→hit) · .95s · is-tap",
-          "animation:zo-wand-tap .95s" in wand_css and wand_css.count("rotate(var(--w-hit))") >= 2 and wand_css.count("rotate(var(--w-up))") == 2
-          and wand_css.count("rotate(var(--w-rest))") >= 4)
-    check("요술봉 기하 — 옥황상제 손(코어 안쪽) → 정면 띠 머리 위 타깃, 각도·길이를 상자 크기에 맞춰 계산",
-          "var px = m.ccx + m.cw * 0.16, py = m.ccy + m.cw * 0.06;" in html and "function orbitFrontHead(m, frac){" in html
-          and "var hit = Math.atan2(-dx, dy) * 180 / Math.PI;" in html and 'wand.style.setProperty("--w-hit"' in html
-          and 'wand.style.setProperty("--w-rest", (hit - 104).toFixed(1) + "deg");' in html)
-    check("톡톡 스파크 12개 + 금빛 파문 링 2개(각 박자 0.16s·0.59s) + 띠 bonk 바운스(zo-bonk·zo-name-bob·zo-front-pulse)",
-          "var hy = orbitFrontHead(m, 0.22).y, r = m.fw * 1.12, N = 12;" in html and 'class="zo-ripple"' in html
-          and "zo-spark-fly .62s" in html and "zo-ripple-pop .62s" in html and "@keyframes zo-bonk{" in html
-          and "@keyframes zo-name-bob{" in html and "@keyframes zo-front-pulse{" in html and ".zo-node.is-front .zo-face{" in html)
+    wand_css = html[html.index(".zo-wand{position:absolute"):html.index(".zo-beam{position:absolute")]
+    check("여의는 때리지 않고 부드럽게 가리킨다 — zo-wand-sway(정면 띠 쪽 ±2.5deg) · is-point · 내려침 없음",
+          "animation:zo-wand-sway 1.8s ease-in-out infinite alternate" in wand_css and "rotate(var(--w-up))" in wand_css
+          and ".zo-wand.is-point .zo-wand-arm{" in wand_css and "zo-wand-tap" not in wand_css and "w-hit" in wand_css)
+    check("여의·빔 기하 — 코어 중심에서 정면 띠 머리 쪽으로 방향·길이를 상자 크기에 맞춰 계산",
+          "function orbitFrontHead(m, frac){" in html and "var hit = Math.atan2(-wdx, wdy) * 180 / Math.PI;" in html
+          and 'wand.style.setProperty("--w-hit"' in html and 'beam.style.width = blen.toFixed(1) + "px";' in html
+          and 'beam.style.transform = "translate3d(" + m.ccx.toFixed(1)' in html)
+    check("빛의 지명·호명 — 빛기둥(.zo-pillar) · 떠오르는 구름·별가루(.zo-riser) · 호명판(.zo-naming is-on, 호명 + 띠 이름 + 날씨 한 줄)",
+          ".zo-pillar{position:absolute" in html and ".zo-pillar.is-on{" in html and ".zo-riser.is-on{" in html
+          and "zo-riser-up" in html and ".zo-naming.is-on{display:flex;}" in html
+          and '<em>옥황의 호명</em><b>' in html and "ZOD_WEATHER_LINE[key]" in html)
+    check("옥황상제 터치 반응 — button.zo-core(aria-label) · 계시 한 줄(.zo-edict role=status aria-live) · 후광 burst · 구름 파동 · 눈빛 · 한 칸 진행",
+          '<button type="button" class="zo-core" data-zo-core aria-label="옥황상제' in html
+          and '<p class="zo-edict" role="status" aria-live="polite"></p>' in html
+          and "function orbitEdict(box){" in html and "ORBIT_EDICTS" in html and "orbitAdvanceNext(box);" in html
+          and ".zo-halo.is-burst{" in html and ".zo-cloudwave.is-on{" in html and ".zo-core .zo-eyes{" in html
+          and 'coreBtn.addEventListener("click", function(){ orbitEdict(box); });' in html)
+    check("상시 천계 분위기(터치 전에도) — 오로라·숨쉬는 후광·구름·별가루 CSS + @keyframes zo-breathe·zo-aurora-turn·zo-cloud-drift·zo-dust-float · zo-front-pulse",
+          all(x in html for x in (".zo-aurora{", ".zo-halo{", ".zo-clouds{", ".zo-dust{", "@keyframes zo-breathe{", "@keyframes zo-aurora-turn{",
+                                  "@keyframes zo-cloud-drift{", "@keyframes zo-dust-float{", "@keyframes zo-front-pulse{", "@keyframes zo-named-glow{", ".zo-node.is-front .zo-face{")))
 
     # 5) PC 확대 · 모바일 유지 · 코어 확대
-    base = html[html.index(".zod-orbit{position:relative; width:100%; max-width:520px; height:214px;"):html.index(".zod-orbit-hub{z-index:2;")]
+    base = html[html.index(".zod-orbit{position:relative; width:100%; max-width:520px; height:214px;"):html.index(".zo-stars{")]
     check("모바일 궤도 컨테이너 유지 — max-width 520 · height 214 · 노드 64×78 · 얼굴 46 (v0.5.5.3 그대로)",
           "max-width:520px; height:214px;" in base and "--zo-node-w:64px; --zo-node-h:78px; --zo-face:46px; --zo-name:12px;" in base)
     check("옥황상제 코어 확대 — 모바일 96px(기존 52px의 1.85배) · PC 168px(3.23배) · 관모·얼굴·복장이 보이게 118% 확대·원형 메달리온(z 30)",
@@ -111,8 +121,8 @@ def main():
           and ".zo-core img{position:absolute; left:-9%; top:-9%; width:118%; height:118%;" in html)
     pc = html[html.index("@media (min-width:1024px){\n  .hero-wrap > .zod-orbit{grid-area:orbit; align-self:stretch;"):]
     pc = pc[:pc.index("/* v0.5.5.4 — PC 히어로 입력 폼을 2단으로")]
-    check("PC(≥1024px) 궤도 허브 확대 — 히어로 1064×420(기존 520×214의 가로 2.05배·세로 1.96배) · 허브 980×420 · 코어 168 · 노드 128×156 · 얼굴 92",
-          "max-width:1064px; height:420px;" in pc and ".zod-orbit-hub{height:420px; max-width:980px;" in pc
+    check("PC(≥1024px) 궤도 허브 확대 — 히어로 1064×420(기존 520×214의 가로 2.05배·세로 1.96배) · 코어 168 · 노드 128×156 · 얼굴 92",
+          "max-width:1064px; height:420px;" in pc
           and "--zo-core:168px; --zo-node-w:128px; --zo-node-h:156px; --zo-face:92px; --zo-name:17px;" in pc)
     check("PC 첫 화면 배치 — 히어로 그리드 '제목·입력 / 궤도 전체 너비 / 날씨 뱃지' · PC 입력 폼 2단 압축(궤도가 첫 화면 안에)",
           'grid-template-areas:"copy form" "orbit orbit" "badge badge"' in html and "#mChartForm{display:grid; grid-template-columns:1fr 1.12fr;" in html

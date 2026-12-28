@@ -137,7 +137,7 @@ def main():
         check("60갑자 증감표가 엔진 climate_contribution 과 60/60 완전 일치", gz == eng)
 
     # API 응답: 생활말 카드·갈림 안내·반대 계절·공유 카드 재료
-    p1 = build_chart_payload({"birth_date": "1989-09-09", "birth_time": "12:00", "gender": "M", "location": "Seoul"})
+    p1 = build_chart_payload({"birth_date": "1983-11-20", "birth_time": "08:30", "gender": "M", "location": "Seoul"})
     mod1 = p1["view"]["modern"]
     check("modern: 생활말 카드 4개(절대·금지어 0)", len(mod1["life_cards"]) == 4 and [c["id"] for c in mod1["life_cards"]] == list(LIFE_CARD_ORDER))
     check("modern: 강점 2·조심 1·핵심 3줄·반대 계절 1개",

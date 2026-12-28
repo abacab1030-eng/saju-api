@@ -23,6 +23,7 @@ from datetime import date
 
 from . import calendar_kr as ck
 from .constants import LAYER_SCALE
+from .johu import temp_ko as _temp_ko, hum_ko as _hum_ko
 from .cumulative import climate_contribution
 from .daeun import daeun_at
 from .engine import ENGINE_BASE_VERSION, ENGINE_VERSION, calculate, canonical_json
@@ -44,12 +45,12 @@ PERSON_KEYS = ("person_a", "person_b")
 # ---- 판정 상수(전부 영수증·문서에 공개) ---------------------------------------
 # 기후 부호 관계: |score| < 0.25 이면 그 축을 '중립'으로 본다(어느 한쪽이라도 해당되면 관계='중립').
 NEUTRAL_THRESHOLD = 0.25
-RELATION_COMPLEMENT = "보완(부호 반대)"
-RELATION_SAME = "동조(같은 방향)"
-RELATION_NEUTRAL = "중립"
+RELATION_COMPLEMENT = "서로 채워 줌(반대 기운)"
+RELATION_SAME = "같은 방향(닮은 기운)"
+RELATION_NEUTRAL = "가운데"
 NEUTRAL_THRESHOLD_RULE = (
-    "|score| < 0.25 인 쪽이 하나라도 있으면 '중립'. 두 점수 모두 |score| >= 0.25 이고 부호가 서로 반대"
-    "(한쪽 +, 다른 쪽 −)이면 '보완(부호 반대)', 같은 부호면 '동조(같은 방향)'."
+    "|score| < 0.25 인 쪽이 하나라도 있으면 '가운데'. 두 점수 모두 |score| >= 0.25 이고 부호가 서로 반대"
+    "(한쪽 +, 다른 쪽 −)이면 '서로 채워 줌(반대 기운)', 같은 부호면 '같은 방향(닮은 기운)'."
 )
 
 # 연도별 temp_shift 방향 판정: |shift| <= 0.25 는 0(중립)으로 본다.
@@ -73,7 +74,7 @@ TEMP_SHIFT_FORMULA = (
     " LAYER_SCALE = {'대운': 1.0, '세운': 0.7} — cumulative.py의 원국→대운→세운 누적과 같은 함수·계수."
 )
 
-CAUTION_NOTE = "점수·길흉 단정 불가. 본 결과는 두 원국의 기후 부호·교운 시기·연도별 변화 방향만 나란히 비교한 계산값입니다."
+CAUTION_NOTE = "점수나 좋고 나쁨을 단정하지 않아요. 이 결과는 두 사람 타고난 여덟 글자의 온도·습도 방향, 흐름이 바뀌는 시기, 해마다 움직이는 방향만 나란히 비교한 참고값이에요."
 
 # 겉 천간(일간 제외 연·월·시) 십신 그룹 결핍 플래그 — element_flags.flags 와 동일 키, 고정 순서
 SURFACE_GAP_FLAGS = (
@@ -349,7 +350,7 @@ def _person_summary(r: dict) -> dict:
     return {
         "pillars": [p[k]["ganzhi"] if p.get(k) else None for k in ("year", "month", "day", "hour")],
         "pillar_mode": p.get("mode"),
-        "climate_label": f"{c['temp_label']}·{c['hum_label']}",
+        "climate_label": f"{_temp_ko(c['temp_label'])}·{_hum_ko(c['hum_label'])}",
         "temp_score": c["temp_score"], "hum_score": c["hum_score"],
         "temp_label": c["temp_label"], "hum_label": c["hum_label"],
         "daeun_direction": r["daeun"]["direction"],

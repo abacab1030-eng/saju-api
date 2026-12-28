@@ -539,6 +539,44 @@ def term_at(year: int, term_no: int) -> datetime:
     return datetime.strptime(f"{year:04d}{s}", "%Y%m%d%H%M")
 
 
+# ---------------------------------------------------------------------------
+# v0.5.5.8-core(P0 · F-01) — 절기·월운 시각을 한국 표준시(KST)로 바꾸는 단일 헬퍼.
+#   내장 절기표(TERM_UTC)는 UTC(절대순간)다. 화면에 보여 주는 문장·표는 반드시
+#   아래 헬퍼를 거쳐 KST(UTC+9)로 바꿔 쓴다. 영수증의 *_utc 필드는 감사 추적용으로 그대로 둔다.
+KST_OFFSET = timedelta(hours=9)
+
+
+def term_kst(year: int, term_no: int) -> datetime:
+    """절기 시각 — 한국 표준시(KST) naive datetime(표시 전용)."""
+    return term_at(year, term_no) + KST_OFFSET
+
+
+def jie_window_kst(w: dict):
+    """절기 월 구간(jieqi_month_window)의 시작·종료 — KST naive datetime 튜플(표시 전용)."""
+    return w["start_utc"] + KST_OFFSET, w["end_utc"] + KST_OFFSET
+
+
+def utc_str_to_kst(s):
+    """'YYYY-MM-DD HH:MM[:SS]' UTC 문자열 → KST naive datetime(표시 전용, 파싱 실패 시 None)."""
+    if isinstance(s, datetime):
+        return s + KST_OFFSET
+    t = str(s or "").strip()
+    if len(t) < 16:
+        return None
+    for fmt in ("%Y-%m-%d %H:%M:%S", "%Y-%m-%d %H:%M"):
+        try:
+            return datetime.strptime(t[:19] if len(t) >= 19 else t[:16], fmt) + KST_OFFSET
+        except ValueError:
+            continue
+    return None
+
+
+def utc_str_to_kst_label(s, fmt="%Y-%m-%d %H:%M"):
+    """UTC 시각 문자열 → KST 표시 문자열(파싱 실패 시 빈 문자열)."""
+    d = utc_str_to_kst(s)
+    return d.strftime(fmt) if d else ""
+
+
 def prev_next_terms(u: datetime):
     """u를 기준으로 직전 절기(24절기, 中氣 포함)와 다음 절기."""
     i = bisect.bisect_right(_TERM_UTCS, u)

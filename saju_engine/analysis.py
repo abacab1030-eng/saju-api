@@ -62,10 +62,11 @@ def _describe_locations(letter: str, locs: list) -> str:
 def compute_exit_structure(pillars_block: dict, hidden_block: dict, johu_lookup: dict,
                            conditions: dict, eokbu_res: dict, gyeok_res: dict) -> dict:
     presence = _presence_index(pillars_block)
-    override = conditions.get("johu_target_override") or {}
+    johu_flag = conditions.get("johu_flag") or {}
     need_letters = list(johu_lookup["need_letters"])
     need_elements = [STEM_ELEMENT[l] for l in need_letters]
-    target_override_els = list(override.get("target_elements") or [])
+    # v0.5.5.8-core: 조후 목표 전환(override) 폐지 — 120표 원문 필요 글자만 출구로 본다.
+    target_override_els = []
 
     paths = []
     used_letters = set()
@@ -95,7 +96,7 @@ def compute_exit_structure(pillars_block: dict, hidden_block: dict, johu_lookup:
         if E not in used_elements:
             rep = _representative_letter(presence, E)
             if rep:
-                add_path(rep, f"조후 목표 전환({override.get('code')})")
+                add_path(rep, "조후 목표 전환(참고)")
     for E in eokbu_res["yong_elements"]:
         if E not in used_elements:
             rep = _representative_letter(presence, E)
@@ -189,7 +190,7 @@ def compute_counterweight(pillars_block: dict, johu_lookup: dict, climate: dict,
     t, h = climate["temp_score"], climate["hum_score"]
     ti, hi = abs(t) / 4.2, abs(h) / 3.4
     if ti >= hi:
-        direction = "寒" if t < 0 else "暖·燥熱"
+        direction = "寒" if t < 0 else ("暖" if t > 0 else "가운데")
         main_label = climate["temp_label"]
     else:
         direction = "濕" if h > 0 else "燥"
@@ -200,7 +201,7 @@ def compute_counterweight(pillars_block: dict, johu_lookup: dict, climate: dict,
     if direction == "寒":
         opposite_letters = ["丙", "丁"]
         opposite_branches = ["未", "戌"]
-    elif direction == "暖·燥熱":
+    elif direction == "暖":
         opposite_letters = ["壬", "癸"]
         opposite_branches = ["辰", "丑"]
     elif direction == "濕":

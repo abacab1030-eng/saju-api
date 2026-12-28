@@ -96,7 +96,14 @@ def compute_eokbu(pillars_block: dict, hidden_block: dict, johu_lookup: dict) ->
     if len(same_el_other_stems) >= 1 or heavy_roots:
         pass
 
+    # v0.5.5.8-core(F-14): 신강 3오행 나열의 변별력 보강 — 원국에 실제로 있는 오행을 앞세워 대표 용신 1개를 함께 낸다.
+    _present_els = {STEM_ELEMENT[pillars_block[p]["stem"]] for p in names}
+    for p in names:
+        for _s_, _role, _d_ in HIDDEN_STEMS[pillars_block[p]["branch"]]:
+            _present_els.add(STEM_ELEMENT[_s_])
+    primary_yong = next((e for e in yong_els if e in _present_els), yong_els[0] if yong_els else None)
     return {
+        "primary_yong_element": primary_yong,
         "day_master": dm,
         "day_master_element": dm_el,
         "support_weight": round(support, 2),
