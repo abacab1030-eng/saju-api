@@ -36,6 +36,7 @@ from saju_engine.cumulative import climate_contribution  # noqa: E402
 from saju_engine.daeun import daeun_at  # noqa: E402
 from saju_engine.pair_timing import temp_shift_for_year  # noqa: E402
 from saju_engine.johu import temp_ko as _tko, hum_ko as _hko  # noqa: E402
+from saju_engine import josa as _saju_josa  # noqa: E402  v0.5.5.10 조사 자동 보정
 
 ELEMENT_ORDER = ("木", "火", "土", "金", "水")
 GROUP_ORDER = ("인성", "비겁", "식상", "재성", "관성")
@@ -247,7 +248,7 @@ def build_chart_payload(input_dict: dict, start_year: int = VIEW_START_YEAR, yea
     std_receipt = calculate(std_input)
     view = build_chart_view(receipt, std_receipt, start_year=start_year, years=years)
     flow = build_flow_narratives(receipt)
-    return {
+    return _saju_josa.fix_obj({
         "ok": True, "engine_version": receipt.get("engine_version", ENGINE_VERSION),
         "engine_base_version": ENGINE_BASE_VERSION,
         "view": view,
@@ -261,7 +262,7 @@ def build_chart_payload(input_dict: dict, start_year: int = VIEW_START_YEAR, yea
         "child_weather": build_child_weather(receipt),
         "newyear_2027": build_newyear_2027(receipt, flow),
         "receipt": receipt,
-    }
+    })
 
 
 def _pair_person_view(ps: dict, ov_side: dict, gaps: list) -> dict:
@@ -348,7 +349,7 @@ def build_pair_payload(input_dict: dict) -> dict:
             "receipt": receipt,
         }
     view = build_pair_view(receipt, input_dict)
-    return {
+    return _saju_josa.fix_obj({
         "ok": True, "engine_version": receipt.get("engine_version", ENGINE_VERSION),
         "engine_base_version": receipt.get("engine_base_version", ENGINE_BASE_VERSION),
         "view": view,
@@ -357,7 +358,7 @@ def build_pair_payload(input_dict: dict) -> dict:
         "pair_chemistry": build_pair_chemistry(receipt),
         "flow_narrative": build_pair_flow_narratives(receipt),
         "receipt": receipt,
-    }
+    })
 
 
 def build_child_payload(input_dict: dict) -> dict:
@@ -387,7 +388,7 @@ def build_child_payload(input_dict: dict) -> dict:
         if not parent_payload.get("ok"):
             return parent_payload
         parent_chem = build_parent_child_chemistry(child_payload["receipt"], parent_payload["receipt"])
-    return {
+    return _saju_josa.fix_obj({
         "ok": True, "engine_version": child_payload.get("engine_version", ENGINE_VERSION),
         "engine_base_version": ENGINE_BASE_VERSION,
         "child": child_payload,
@@ -403,4 +404,4 @@ def build_child_payload(input_dict: dict) -> dict:
             "note": "입력한 정보는 내 기기에만 저장되며(삭제 가능), 주민등록번호·연락처는 받지 않아요.",
             "allowed_fields": ["nickname/name(선택)", "birth_date", "calendar", "is_leap_month", "birth_time", "gender"],
         },
-    }
+    })
