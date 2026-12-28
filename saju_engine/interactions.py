@@ -45,7 +45,7 @@ def branch_interactions(branch_positions: list) -> dict:
         key = a + b if a + b in SIX_HE else (b + a if b + a in SIX_HE else None)
         if key:
             liuhe.append({"pair": key, "element": SIX_HE[key], "positions": {a: pos_of[a], b: pos_of[b]},
-                          "note": "六合 — 구조 참고 플래그(점수 미반영), 合化는 월령 득기 여부 별도"})
+                          "note": "육합(두 글자가 짝을 이룸) — 구조 참고 표지(점수 미반영), 합화는 태어난 달의 기운을 받았는지 따로 본다"})
 
     chong = []
     goji_chong = []
@@ -108,8 +108,8 @@ def layer_interactions(ganzhi: str, natal_branches: list, natal_stems: list) -> 
     # 운지가 원국 2글자와 三合/三會 完成
     for tri, elem in SANHE.items():
         if g_branch in tri and all(ch in (nb | {g_branch}) for ch in tri) and not all(ch in nb for ch in tri):
-            events.append({"type": "會局(三合 三字 全備)", "ganzhi": ganzhi, "letters": tri, "element": elem,
-                           "note": "운지가 원국과 三合을 완성 — 藏干 浮上 후보(운지 회국, 자평진전 26·28)"})
+            events.append({"type": "삼합 완성(세 글자가 다 모임)", "ganzhi": ganzhi, "letters": tri, "element": elem,
+                           "note": "한 해·흐름의 땅 글자가 타고난 여덟 글자와 삼합을 완성 — 땅 속 글자가 겉으로 드러날 후보"})
     for tri, elem in SANHUI.items():
         if g_branch in tri and all(ch in (nb | {g_branch}) for ch in tri) and not all(ch in nb for ch in tri):
             events.append({"type": "會局(三會 全備)", "ganzhi": ganzhi, "letters": tri, "element": elem,
@@ -118,10 +118,10 @@ def layer_interactions(ganzhi: str, natal_branches: list, natal_stems: list) -> 
         key = None
         if g_branch + ch in SIX_HE or ch + g_branch in SIX_HE:
             key = g_branch + ch if g_branch + ch in SIX_HE else ch + g_branch
-            events.append({"type": "六合", "ganzhi": ganzhi, "pair": key, "element": SIX_HE[key], "note": "구조 참고"})
+            events.append({"type": "六合", "ganzhi": ganzhi, "pair": key, "element": SIX_HE[key], "note": "구조 참고 표지"})
         if g_branch + ch in CHONG or ch + g_branch in CHONG:
             key = g_branch + ch if g_branch + ch in CHONG else ch + g_branch
-            ev = {"type": "沖", "ganzhi": ganzhi, "pair": key, "chong_type": CHONG_TYPE.get(key, "沖"), "note": "구조 참고"}
+            ev = {"type": "沖", "ganzhi": ganzhi, "pair": key, "chong_type": CHONG_TYPE.get(key, "沖"), "note": "구조 참고 표지"}
             if key in ("辰戌", "丑未"):
                 ev["note"] = "四庫 沖 — 신중론: 身旺·조건 충족 시에만 잠재 발현 참고(발복 단정 금지)"
                 ev["goji_chung"] = True
@@ -139,7 +139,7 @@ def layer_interactions(ganzhi: str, natal_branches: list, natal_stems: list) -> 
         for tri, elem in SANHE.items():
             if g_branch in tri and ch in tri and not all(x in (nb | {g_branch}) for x in tri):
                 key = "".join(x for x in tri if x in (g_branch, ch))
-                banhap.append({"pair": key, "element": elem, "accepted_as_局": False, "note": "반합 불인정(참고 플래그만)"})
+                banhap.append({"pair": key, "element": elem, "accepted_as_局": False, "note": "반합은 한 판으로 인정하지 않음(참고 표지로만)"})
     return {"events": events, "반합_참고": banhap}
 
 

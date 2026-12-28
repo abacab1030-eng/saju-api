@@ -1,0 +1,51 @@
+{
+ "audit_total": 205,
+ "audit_star_total": 47,
+ "applied": 177,
+ "kept_as_is": 22,
+ "partial": 3,
+ "deferred": 3,
+ "resolved_rate_pct": 98.5,
+ "full_applied_rate_pct": 86.3,
+ "star_status": {
+  "반영": 43,
+  "부분": 2,
+  "유지": 2
+ },
+ "deferred_rows": [
+  {
+   "no": 44,
+   "area": "개인 사주(해석)",
+   "reason": "근거 1줄(evidence)은 계산 투명성용 수치 요약이라 명리 용어·한자를 의도적으로 유지 — 본문 카드는 쉬운 말로 마감"
+  },
+  {
+   "no": 47,
+   "area": "개인 사주(해석)",
+   "reason": "'식신격(표현 재주가 바탕인 틀)' 첫 등장 괄호는 미적용 — 격국 이름은 그대로 두고 설명 문장으로 풀이"
+  },
+  {
+   "no": 181,
+   "area": "설화·무협 우화",
+   "reason": "설화의 십신 열 가지 나열은 이미 앞 문장에 설명이 있어 그대로 유지"
+  }
+ ],
+ "partial_rows": [
+  {
+   "no": 106,
+   "area": "개인 사주(조후)",
+   "reason": "천간합 참고 문구는 쉬운 말로 바꿨으나 내부 kind '천간 合'은 테스트 호환으로 유지(화면 비노출)"
+  },
+  {
+   "no": 143,
+   "area": "우리 아이 날씨",
+   "reason": "화면 표시 라벨(state_label·temp_ko)은 쉬운 말로 전환 완료, 내부 코드 필드(state_label_code·base_climate.state_label)는 한자 병기 유지"
+  },
+  {
+   "no": 169,
+   "area": "2027년 신년운세",
+   "reason": "12띠 본문에 쉬운 말 괄호 병기(육합·충·삼합 등)는 들어갔으나 한자 용어가 앞에 오는 어순은 절충"
+  }
+ ],
+ "source": "research/saju-text-plain-audit-2026-12-28.md (205행 감사표) 전수 대조 결과",
+ "audit_file_sha256": "8336bef5ea7814373f6fd801284992e8d3d9cdfb03dc149c6b5aed91767eadfd"
+}

@@ -35,36 +35,8 @@ _HANJA_READ = {
 }
 
 
-def _has_batchim(word):
-    w = str(word or "")
-    if not w:
-        return False
-    ch = w[-1]
-    if ch in _HANJA_READ:
-        ch = _HANJA_READ[ch]
-    if "가" <= ch <= "힣":
-        return (ord(ch) - 0xAC00) % 28 != 0
-    return False
-
-
-def _eun(word):
-    return "은" if _has_batchim(word) else "는"
-
-
-def _eul(word):
-    return "을" if _has_batchim(word) else "를"
-
-
-def _i_ga(word):
-    return "이" if _has_batchim(word) else "가"
-
-
-def _gwa(word):
-    return "과" if _has_batchim(word) else "와"
-
-
-def _ro(word):
-    return "으로" if _has_batchim(word) else "로"
+from . import josa as _josa
+from .josa import has_batchim as _has_batchim, eun as _eun, eul as _eul, i as _i_ga, gwa as _gwa, ro as _ro  # v0.5.5.10
 
 
 def _f(v, d=0.0):
@@ -119,6 +91,37 @@ def _pos_list(positions):
     return out
 
 
+_CORR_RULE_KO = {
+    "HOT_TRIO_WIMOOSOOL": "연속으로 뜨거운 흙·불 기운이 몰림",
+    "HOT_CLUSTER_3PLUS": "뜨거운 땅 글자 세 자리 이상",
+    "HOT_FIRE_STEM": "뜨거운 하늘 글자(丙·丁)가 겉으로 드러남",
+    "HOT_SEASON_CONFLICT": "계절과 한쪽으로 몰린 기운이 충돌",
+    "SOIL_DRY_EXCESS": "마른 흙만 둘 이상",
+    "COLD_TRIO_JAHOECHUK": "연속으로 차가운 물·흙 기운이 몰림",
+    "COLD_CLUSTER_3PLUS": "차가운 땅 글자 세 자리 이상",
+    "COLD_WATER_STEM": "차가운 하늘 글자(壬·癸)가 겉으로 드러남",
+    "COLD_SEASON_CONFLICT": "계절과 한쪽으로 몰린 기운이 충돌",
+    "SOIL_WET_EXCESS": "젖은 흙만 둘 이상",
+}
+
+
+def _corr_rule_ko(code):
+    return _CORR_RULE_KO.get(str(code or ""), "계절·군집 보정")
+
+
+def _sensitive_sentence(detail):
+    """판본에 따라 표기가 갈리는 칸 — 딕셔너리 모양을 그대로 노출하지 않고 문장으로 푼다."""
+    if isinstance(detail, dict):
+        orig = detail.get("adopted_original") or "원문 표기"
+        other = detail.get("other_editions") or "다른 판본 기록 없음"
+        rec = detail.get("engine_default_recommendation") or ""
+        txt = "이 칸은 옛 책마다 글자가 갈리는 곳이다. 여기서는 원문 「%s」을 따랐고, 다른 판본은 이렇게 적는다 — %s." % (orig, other)
+        if rec:
+            txt += " 참고: " + rec
+        return txt
+    return str(detail or "원문 표기를 기본으로 따름")
+
+
 def _johu_section(receipt):
     jl = receipt["johu"]["lookup"]
     nc = receipt["johu"]["natal_climate"]
@@ -127,15 +130,15 @@ def _johu_section(receipt):
     month = pil["month"]
     dm_label = pil["day_master"]["label"]
     facts = [
-        {"k": "일간 · 월지", "v": "%s · %s월(%s)" % (dm_label, month["branch"], month.get("branch_climate_tag") or month["branch"])},
-        {"k": "조후 칸", "v": "%s (궁통보감 120조후)" % jl.get("cell_key")},
-        {"k": "용신", "v": jl.get("need_raw") or "—"},
-        {"k": "보조 · 제어", "v": jl.get("support_raw") or "—"},
-        {"k": "원국 조후", "v": "온도 %s %s · 습도 %s %s%s" % (temp_ko(nc["temp_label"]), _sg(nc["temp_score"]), hum_ko(nc["hum_label"]), _sg(nc["hum_score"]), " · 아주 치우친 온도·습도(극단 한난조습)" if nc.get("extreme") else "")},
+        {"k": "나를 뜻하는 글자(일간) · 태어난 달의 땅 글자(월지)", "v": "%s · %s월(%s)" % (dm_label, month["branch"], month.get("branch_climate_tag") or month["branch"])},
+        {"k": "온도·습도 균형 칸", "v": "%s (궁통보감 120조후)" % jl.get("cell_key")},
+        {"k": "필요한 기운(용신)", "v": jl.get("need_raw") or "—"},
+        {"k": "돕는 기운 · 다스리는 기운", "v": jl.get("support_raw") or "—"},
+        {"k": "타고난 여덟 글자의 온도·습도 균형", "v": "온도 %s %s · 습도 %s %s%s" % (temp_ko(nc["temp_label"]), _sg(nc["temp_score"]), hum_ko(nc["hum_label"]), _sg(nc["hum_score"]), " · 아주 치우친 온도·습도(극단 한난조습)" if nc.get("extreme") else "")},
     ]
     paras = []
     paras.append(
-        "일간 %s인 사람이 월지 %s(%s)에 태어났다. 궁통보감 120조후 표의 「%s」 칸에서 용신은 「%s」이고, 보조·제어는 「%s」이다. (%s)"
+        "일간(나를 뜻하는 글자) %s인 사람이 월지(태어난 달의 땅 글자) %s(%s)에 태어났다. 궁통보감 120조후 표의 「%s」 칸에서 필요한 기운(용신)은 「%s」이고, 돕는 기운·다스리는 기운은 「%s」이다. (%s)"
         % (dm_label, month["branch"], month.get("branch_climate_tag") or "—", jl.get("cell_key"), jl.get("need_raw"), jl.get("support_raw"), jl.get("basis") or ""))
     pres = jl.get("presence") or {}
     pbits = []
@@ -144,20 +147,20 @@ def _johu_section(receipt):
         vis = _pos_list(p.get("visible_positions"))
         hid = _pos_list(p.get("hidden_positions"))
         if vis and hid:
-            pbits.append("%s%s %s에 투출하고 %s에도 숨어 있어 겉과 속 모두에서 쓰임이 살아 있다" % (letter, _eun(letter), "·".join(vis), "·".join(hid)))
+            pbits.append("%s%s %s에 드러나고(투출) %s에도 숨어 있어 겉과 속 모두에서 쓰임이 살아 있다" % (letter, _eun(letter), "·".join(vis), "·".join(hid)))
         elif vis:
-            pbits.append("%s%s %s에 투출해 겉으로 드러나 있다" % (letter, _eun(letter), "·".join(vis)))
+            pbits.append("%s%s %s에 드러나 겉으로 보인다(투출)" % (letter, _eun(letter), "·".join(vis)))
         elif hid:
-            pbits.append("%s%s 겉 천간에는 없고 %s에만 숨어 있어, 운에서 드러날 때 힘을 쓴다" % (letter, _eun(letter), "·".join(hid)))
+            pbits.append("%s%s 겉으로 드러난 하늘 글자(천간)에는 없고 %s에만 숨어 있어, 흐름에서 드러날 때 힘을 쓴다" % (letter, _eun(letter), "·".join(hid)))
         else:
-            pbits.append("%s%s 원국에 보이지 않아 운에서 들어와야 한다" % (letter, _eun(letter)))
+            pbits.append("%s%s 타고난 여덟 글자에 보이지 않아 흐름에서 들어와야 한다" % (letter, _eun(letter)))
     if pbits:
-        paras.append("용신의 원국 존재: " + ". ".join(pbits) + ".")
+        paras.append("필요한 기운(용신)의 타고난 여덟 글자 존재: " + ". ".join(pbits) + ".")
     corr = nc.get("correction") or {}
     corr_txt = ""
     if corr.get("applied"):
         terms = corr.get("terms") or []
-        corr_txt = " 보정으로 " + ", ".join("%s(%s, 온도 %s/습도 %s)" % (t.get("code"), t.get("label"), _sg(t.get("temp_delta")), _sg(t.get("hum_delta"))) for t in terms) + "이 적용됐다."
+        corr_txt = " 보정으로 " + ", ".join("‘%s’ 규칙(%s, 온도 %s·습도 %s)" % (_corr_rule_ko(t.get("code")), t.get("label") or "계절·군집 보정", _sg(t.get("temp_delta")), _sg(t.get("hum_delta"))) for t in terms) + "이 적용됐다."
     bd0 = (nc.get("breakdown") or [{}])[0]
     paras.append(
         "타고난 여덟 글자의 온도·습도 균형(조후)은 온도 %s %s · 습도 %s %s이고 판정은 '%s'이다. 태어난 달의 땅 글자(월지) 기준 %s/%s에 하늘 글자(천간)·땅 글자 속에 숨은 글자(지장간)와 보정이 더해진 값이다.%s"
@@ -168,17 +171,17 @@ def _johu_section(receipt):
     if note_raw:
         paras.append("원문에는 %s라고 적혀 있다." % note_raw)
     if nc.get("extreme"):
-        paras.append("온도·습도가 한쪽으로 아주 치우친 구간(극단 한난조습)에 들어 조후(온도·습도 균형)를 첫 번째 기준으로 먼저 본다. 조후·억부·격국 세 가지 기준은 합치지 않고 나란히 적는다.")
+        paras.append("춥고 덥고 마르고 습한 정도(한난조습)가 아주 치우친 구간이라, 온도·습도 균형(조후)을 첫 번째 기준으로 먼저 본다. 조후·기운의 세기(억부)·짜인 틀(격국) 세 기준은 하나로 합치지 않고 나란히 적는다.")
     else:
-        paras.append("한난조습이 극단 구간은 아니어서 조후·억부·격국 세 축을 병기해 읽는다.")
+        paras.append("춥고 덥고 마르고 습한 정도(한난조습)가 아주 치우친 구간은 아니어서 온도·습도 균형(조후)·기운의 세기(억부)·짜인 틀(격국) 세 기준을 나란히 적어 읽는다.")
     if jl.get("sensitive_cell"):
-        paras.append("이 칸은 옛 판본마다 표기가 갈리는 자리라 두 가지 표기를 함께 적는다 — %s" % (jl.get("sensitive_detail") or "원문 표기를 기본으로 따름"))
+        paras.append(_sensitive_sentence(jl.get("sensitive_detail")))
     sc = receipt["johu"].get("structure_conditions") or {}
     matched = sc.get("matched") or []
     if matched:
         facts.append({"k": "구조 조건", "v": " / ".join("%s %s" % (m.get("id"), m.get("title")) for m in matched)})
         paras.append("구조 조건으로 " + ", ".join("%s(%s)" % (m.get("title"), m.get("status")) for m in matched) + "가 성립한다.")
-    return {"id": "johu", "no": "一", "title": "조후용신(調候用神)", "subtitle": "궁통보감 120조후 · 한난조습 균형",
+    return {"id": "johu", "no": "一", "title": "온도·습도 균형에 필요한 기운(조후용신)", "subtitle": "궁통보감 120조후 · 춥고 덥고 마르고 습한 균형(한난조습)",
             "paragraphs": paras, "facts": facts}
 
 
@@ -188,14 +191,14 @@ def _jijanggan_section(receipt):
     pil = receipt["pillars"]
     by_p = hs.get("by_pillar") or {}
     facts = [
-        {"k": "월령 사령", "v": "%s (%s) · 절입 후 경과일 %s일" % (sar.get("commander"), sar.get("commander_role"), sar.get("elapsed_days_since_jie"))},
+        {"k": "태어난 달을 다스리는 기운(월령 사령)", "v": "%s (%s) · 절입 후 경과일 %s일" % (sar.get("commander"), sar.get("commander_role"), sar.get("elapsed_days_since_jie"))},
         {"k": "표", "v": hs.get("table") or "—"},
     ]
     paras = []
     segs = sar.get("segments") or []
     if segs:
         paras.append(
-            "사령(司令): 태어난 달의 땅 글자(월지) %s는 절입 시각으로부터 %.2f일이 지나 그 달을 다스리는 기운(사령)이 %s(%s)에 있다. 30일 배분은 %s이다. %s"
+            "그 달을 다스리는 기운(사령): 태어난 달의 땅 글자(월지) %s는 절입 시각으로부터 %.2f일이 지나 그 달을 다스리는 기운(사령)이 %s(%s)에 있다. 30일 배분은 %s이다. %s"
             % (sar.get("month_branch"), _f(sar.get("elapsed_days_since_jie")), sar.get("commander"), sar.get("commander_role"),
                " · ".join("%s %s~%s일" % (s.get("stem"), s.get("from_day"), s.get("to_day")) for s in segs), sar.get("note") or ""))
     pillar_bits = []
@@ -206,13 +209,13 @@ def _jijanggan_section(receipt):
         h = bp.get("hidden") or []
         pillar_bits.append("%s %s — %s" % (_POS_ZHI_KO[p], bp.get("branch"), " · ".join("%s(%s·%s)" % (x.get("stem"), x.get("ten_god"), x.get("role")) for x in h)))
     if pillar_bits:
-        paras.append("지장간(地藏干): " + " / ".join(pillar_bits) + ".")
+        paras.append("땅 속에 숨은 글자(지장간): " + " / ".join(pillar_bits) + ".")
     tg = hs.get("touchgan") or []
     if tg:
-        paras.append("투간(透干) %d건: %s. 투간한 지장간은 겉 천간으로 드러나 십성으로 작용한다." % (
+        paras.append("겉으로 드러남(투간) %d건: %s. 겉으로 드러난 땅 속 글자(지장간)는 하늘 글자(천간)로 나와 열 가지 관계 기운(십신)으로 작용한다." % (
             len(tg), ", ".join("%s(%s %s %s → %s)" % (x.get("stem"), _POS_ZHI_KO.get(x.get("pillar"), x.get("pillar")), x.get("branch"), x.get("role"), "·".join(_POS_GAN_KO.get(q, q) for q in (x.get("transparent_in") or []))) for x in tg)))
     else:
-        paras.append("투간(透干)된 지장간은 없다 — 지장간이 모두 암장(伏)으로만 머문다.")
+        paras.append("겉으로 드러난(투간) 땅 속 글자(지장간)는 없다 — 땅 속 글자(지장간)가 모두 속에만 숨어(암장) 머문다.")
     tgen = hs.get("tonggen") or {}
     root_bits = []
     for p in ("year", "month", "day", "hour"):
@@ -221,28 +224,28 @@ def _jijanggan_section(receipt):
             continue
         rts = t.get("roots") or []
         if rts:
-            root_bits.append("%s %s(%s·%s)은 %s" % (_POS_GAN_KO.get(p, p), t.get("stem"), t.get("ten_god"), t.get("element"),
-                                                    ", ".join("%s %s %s(%s)" % (_POS_ZHI_KO.get(r.get("pillar"), r.get("pillar")), r.get("branch"), r.get("hidden_stem"), r.get("strength")) for r in rts[:3]) + "에 통근"))
+            root_bits.append("%s %s(%s·%s)은 %s에 뿌리를 내렸다(통근)" % (_POS_GAN_KO.get(p, p), t.get("stem"), t.get("ten_god"), t.get("element"),
+                                                    ", ".join("%s %s %s(%s)" % (_POS_ZHI_KO.get(r.get("pillar"), r.get("pillar")), r.get("branch"), r.get("hidden_stem"), r.get("strength")) for r in rts[:3])))
         else:
-            root_bits.append("%s %s(%s)은 통근하지 못한다" % (_POS_GAN_KO.get(p, p), t.get("stem"), t.get("ten_god")))
+            root_bits.append("%s %s(%s)은 뿌리를 내리지 못한다(통근 없음)" % (_POS_GAN_KO.get(p, p), t.get("stem"), t.get("ten_god")))
     if root_bits:
-        paras.append("통근(通根): " + "; ".join(root_bits) + ".")
+        paras.append("뿌리내림(통근): " + "; ".join(root_bits) + ".")
     pc = hs.get("potential_count")
     if pc is not None:
         facts.append({"k": "잠재 인자", "v": "총 %s개 · 투간(顯) %s · 암장(伏) %s" % (pc, hs.get("hidden_awake_count"), hs.get("hidden_waiting_count"))})
-        paras.append("잠재 인자는 총 %s개이며, 투간으로 깨어 있는 것 %s개·암장(伏)으로 잠든 것 %s개이다." % (pc, hs.get("hidden_awake_count"), hs.get("hidden_waiting_count")))
+        paras.append("잠재된 기운(잠재 인자)은 총 %s개이며, 겉으로 드러나 깨어 있는 것 %s개·땅 속에 숨어(암장) 잠든 것 %s개이다." % (pc, hs.get("hidden_awake_count"), hs.get("hidden_waiting_count")))
     sens = hs.get("sensitive_branches") or []
     if sens:
-        paras.append("표 민감 지지: " + "; ".join("%s %s(%s)" % (_POS_ZHI_KO.get(s.get("pillar"), s.get("pillar")) if isinstance(s, dict) else "", s.get("branch", s) if isinstance(s, dict) else s, s.get("issue", "") if isinstance(s, dict) else "") for s in sens) + " — 어느 표를 쓰는지에 따라 잠재 인자가 달라진다.")
-    return {"id": "jijanggan", "no": "二", "title": "지장간(地藏干) · 사령(司令)", "subtitle": "30일 배분 · 투간 · 통근 · 잠재 인자",
+        paras.append("표에 따라 갈리는 땅 글자: " + "; ".join("%s %s(%s)" % (_POS_ZHI_KO.get(s.get("pillar"), s.get("pillar")) if isinstance(s, dict) else "", s.get("branch", s) if isinstance(s, dict) else s, s.get("issue", "") if isinstance(s, dict) else "") for s in sens) + " — 어느 표를 쓰는지에 따라 잠재 인자가 달라진다.")
+    return {"id": "jijanggan", "no": "二", "title": "땅 속에 숨은 글자(지장간) · 그 달을 다스리는 기운(사령)", "subtitle": "30일 배분 · 겉으로 드러남(투간) · 뿌리내림(통근) · 잠재된 기운(잠재 인자)",
             "paragraphs": paras, "facts": facts}
 
 
 def _eokbu_section(receipt, ta):
     eb = ta.get("eokbu") or {}
     facts = [
-        {"k": "강약", "v": "%s (지지도 %.1f%%)" % (eb.get("strength"), _f(eb.get("support_ratio")) * 100)},
-        {"k": "보완 오행", "v": " · ".join(dict.fromkeys(eb.get("yong_elements") or [])) or "—"},
+        {"k": "기운의 세기", "v": "%s (지지도 %.1f%%)" % (eb.get("strength"), _f(eb.get("support_ratio")) * 100)},
+        {"k": "채워 줄 오행", "v": " · ".join(dict.fromkeys(eb.get("yong_elements") or [])) or "—"},
         {"k": "근거", "v": eb.get("reason") or "—"},
     ]
     paras = ["%s" % (eb.get("reason") or "")]
@@ -259,7 +262,7 @@ def _eokbu_section(receipt, ta):
     paras.append("나를 뜻하는 글자(일간)의 뿌리내림(통근)은 %s이며 연결된 땅 글자(지지)는 %s이다(뿌리 %d개). %s" % (
         rm.get("root_strength"), ", ".join(_POS_ZHI_KO.get(b, b) for b in (rm.get("connected_branches") or [])) or "없음",
         len(rm.get("root_coordinates") or []), eb.get("source") or ""))
-    return {"id": "eokbu", "no": "三", "title": "억부(抑扶)", "subtitle": "적천수 — 일간 강약과 보완 오행", "paragraphs": paras, "facts": facts}
+    return {"id": "eokbu", "no": "三", "title": "기운의 세기를 맞추기(억부)", "subtitle": "적천수 — 나를 뜻하는 글자(일간)의 강함·약함과 채워 줄 오행", "paragraphs": paras, "facts": facts}
 
 
 def _gyeokguk_section(receipt, ta):
@@ -270,20 +273,20 @@ def _gyeokguk_section(receipt, ta):
         {"k": "기신", "v": "원국에 %s" % ("있음" if gk.get("gisin_present") else "없음")},
         {"k": "근거", "v": gk.get("reason") or "—"},
     ]
-    paras = ["월령 기준 격국은 「%s」이다. %s" % (gk.get("structure"), gk.get("reason") or "")]
+    paras = ["태어난 달 기준으로 짜인 틀(격국)은 「%s」이다. %s" % (gk.get("structure"), gk.get("reason") or "")]
     if gk.get("gisin_present"):
-        paras.append("희신은 %s(%s)이고 기신이 원국에 있어, 격의 순도가 흐려지기 쉬우므로 운에서 기신을 제어해 주는 것이 중요하다. %s" % (
+        paras.append("도와주는 기운(희신)은 %s(%s)이고, 방해하는 기운(기신)이 타고난 여덟 글자에 있어 짜인 틀의 순도가 흐려지기 쉬우므로 흐름에서 방해하는 기운을 다스려 주는 것이 중요하다. %s" % (
             " · ".join(gk.get("heeshin_groups") or []), " · ".join(gk.get("heeshin_elements") or []), gk.get("source") or ""))
     else:
-        paras.append("희신은 %s(%s)이고 기신이 원국에 드러나지 않아, 격이 비교적 맑게 유지된다. %s" % (
+        paras.append("도와주는 기운(희신)은 %s(%s)이고 방해하는 기운(기신)이 타고난 여덟 글자에 드러나지 않아, 짜인 틀이 비교적 맑게 유지된다. %s" % (
             " · ".join(gk.get("heeshin_groups") or []), " · ".join(gk.get("heeshin_elements") or []), gk.get("source") or ""))
     ag = ta.get("agreement") or {}
-    paras.append("3축 겹침은 조후∩억부 %s · 조후∩격국 %s · 억부∩격국 %s이고, 충돌 수준은 「%s」이다. %s" % (
+    paras.append("세 기준이 겹치는 곳은 온도·습도 균형(조후)과 기운 세기(억부) %s · 온도·습도 균형과 짜인 틀(격국) %s · 기운 세기와 짜인 틀 %s이고, 기준끼리 부딪히는 정도는 「%s」이다. %s" % (
         "·".join(dict.fromkeys(ag.get("johu∩eokbu") or [])) or "없음", "·".join(dict.fromkeys(ag.get("johu∩gyeokguk") or [])) or "없음",
         "·".join(dict.fromkeys(ag.get("eokbu∩gyeokguk") or [])) or "없음", ta.get("conflict_level") or "—", ta.get("resolution_rule") or ""))
     if ta.get("priority_ladder_status"):
-        paras.append("우선순위 사다리 상태: %s" % ta.get("priority_ladder_status"))
-    return {"id": "gyeokguk", "no": "四", "title": "격국(格局)", "subtitle": "자평진전 — 월령 용신과 희신·기신", "paragraphs": paras, "facts": facts}
+        paras.append("기준을 세우는 순서: %s" % ta.get("priority_ladder_status"))
+    return {"id": "gyeokguk", "no": "四", "title": "타고난 틀(격국)", "subtitle": "자평진전 — 태어난 달의 기운(월령), 필요한 기운(용신)과 도와주는 기운(희신)·방해하는 기운(기신)", "paragraphs": paras, "facts": facts}
 
 
 def _sipsin_section(receipt):
@@ -295,37 +298,39 @@ def _sipsin_section(receipt):
     counts = {g: int((gc.get(g) or {}).get("total") or 0) for g in _GROUP_ORDER}
     top = max(counts.items(), key=lambda kv: (kv[1], -_GROUP_ORDER.index(kv[0])))
     low = min(counts.items(), key=lambda kv: (kv[1], _GROUP_ORDER.index(kv[0])))
-    facts.append({"k": "십성 글자 수(겉+속)", "v": " · ".join("%s %d" % (g, counts[g]) for g in _GROUP_ORDER)})
-    facts.append({"k": "오행 글자 수(겉+속)", "v": " · ".join("%s %d" % (el, int((five.get(el) or {}).get("total") or 0)) for el in ("木", "火", "土", "金", "水"))})
+    facts.append({"k": "열 가지 관계 기운(십성) 글자 수(겉+속)", "v": " · ".join("%s %d" % (g, counts[g]) for g in _GROUP_ORDER)})
+    facts.append({"k": "다섯 기운(오행) 글자 수(겉+속)", "v": " · ".join("%s %d" % (el, int((five.get(el) or {}).get("total") or 0)) for el in ("木", "火", "土", "金", "水"))})
     paras = []
-    paras.append("겉 천간과 지장간을 합친 십성 글자 수는 %s이고, 가장 많은 것은 %s(%d개), 가장 적은 것은 %s(%d개)이다." % (
+    paras.append("겉으로 드러난 하늘 글자와 땅 속 숨은 글자를 합친 관계 기운(십성) 글자 수는 %s이고, 가장 많은 것은 %s(%d개), 가장 적은 것은 %s(%d개)이다." % (
         " · ".join("%s %d" % (g, counts[g]) for g in _GROUP_ORDER), top[0], top[1], low[0], low[1]))
     surf = []
     for g in _GROUP_ORDER:
         sc = (gc.get(g) or {}).get("surface_chars") or []
         for x in sc:
             surf.append("%s %s" % (x.get("ten_god"), x.get("char")))
-    paras.append("겉 천간(표면) 십성은 %s이다." % (" · ".join(surf) if surf else "없음"))
+    paras.append("겉으로 드러난 하늘 글자의 관계 기운(십성)은 %s이다." % (" · ".join(surf) if surf else "없음"))
     hidden_only = [g for g in _GROUP_ORDER if int((gc.get(g) or {}).get("surface_count") or 0) == 0 and int((gc.get(g) or {}).get("total") or 0) > 0]
     absent = [g for g in _GROUP_ORDER if int((gc.get(g) or {}).get("total") or 0) == 0]
-    paras.append("겉 천간에는 없고 지장간에만 있는 십성은 %s이고, 원국에 전혀 없는 십성은 %s이다." % (
+    paras.append("겉으로 드러난 하늘 글자에는 없고 땅 속 숨은 글자(지장간)에만 있는 관계 기운(십성)은 %s이고, 타고난 여덟 글자에 전혀 없는 관계 기운은 %s이다." % (
         " · ".join(hidden_only) or "없음", " · ".join(absent) or "없음"))
     links = cb.get("links") or []
     if links:
         conn = [l for l in links if l.get("status") == "연결"]
         weak = [l for l in links if l.get("status") != "연결"]
-        paras.append("십신 순환(인성→일간→식상→재성→관성→인성)은 %d개 고리 가운데 %d개가 '연결'이고, %s이다. %s" % (
+        paras.append("열 가지 관계 기운이 도는 길(십신 순환: 받아들임→나→표현→재물→책임→받아들임)은 %d개 고리 가운데 %d개가 '연결'이고, %s이다. %s" % (
             len(links), len(conn),
             "; ".join("%s→%s '%s'" % (l.get("from"), l.get("to"), l.get("status")) for l in weak) or "끊긴 고리 없음",
             cb.get("note") or ""))
     ex = cb.get("excess_stations") or []
     ab = cb.get("absent_stations") or []
-    paras.append("과다 십성은 %s, 결핍 십성은 %s이다. %s" % (" · ".join(ex) or "없음", " · ".join(ab) or "없음", cb.get("note") or ""))
+    paras.append("많은 관계 기운(십성)은 %s, 모자란 관계 기운(십성)은 %s이다. %s" % (" · ".join(ex) or "없음", " · ".join(ab) or "없음", cb.get("note") or ""))
     ac = ef.get("active_codes") or []
     if ac:
-        facts.append({"k": "켜진 조건 표지", "v": " · ".join(str(c) for c in ac)})
-        paras.append("원국에서 켜진 조건 표지: %s." % " · ".join(str(c) for c in ac))
-    return {"id": "sipsin", "no": "五", "title": "십성(十星) · 통근 · 순환", "subtitle": "겉 천간과 지장간의 분포, 오행 글자 수, 순환 연결",
+        defs = ef.get("definitions") or {}
+        ac_ko = [str(defs.get(c) or c) for c in ac]
+        facts.append({"k": "켜진 조건 표지", "v": " · ".join(ac_ko)})
+        paras.append("타고난 여덟 글자에서 켜진 표지: %s." % " · ".join(ac_ko))
+    return {"id": "sipsin", "no": "五", "title": "열 가지 관계 기운(십성) · 뿌리내림(통근) · 기운이 도는 길(순환)", "subtitle": "겉으로 드러난 하늘 글자와 땅 속에 숨은 글자(지장간)의 분포, 다섯 기운(오행) 글자 수, 기운이 도는 길의 연결",
             "paragraphs": paras, "facts": facts}
 
 
@@ -339,8 +344,8 @@ def _daeun_section(receipt, ta, ref_date=date(2026, 12, 26)):
     pil = receipt["pillars"]
     facts = [
         {"k": "순역", "v": "%s (%s)" % (dz.get("direction"), dz.get("direction_basis"))},
-        {"k": "대운수", "v": "%s · 만 %s세 시작(%s)" % ((dz.get("count") or {}).get("summary"), (dz.get("count") or {}).get("start_age_man"), (dz.get("count") or {}).get("start_date"))},
-        {"k": "월주 기준", "v": dz.get("month_pillar_base") or "—"},
+        {"k": "첫 흐름 나이(대운수)", "v": "%s · 만 %s세 시작(%s)" % ((dz.get("count") or {}).get("summary"), (dz.get("count") or {}).get("start_age_man"), (dz.get("count") or {}).get("start_date"))},
+        {"k": "태어난 달 기둥 기준", "v": dz.get("month_pillar_base") or "—"},
     ]
     iso = ref_date.isoformat()
     rows = []
@@ -358,18 +363,18 @@ def _daeun_section(receipt, ta, ref_date=date(2026, 12, 26)):
         comp_yong = [el for el in (st_el, br_el) if el in yong]
         if comp_need:
             _els = "·".join(dict.fromkeys(comp_need))
-            com = "조후 용신 %s%s 보태는 운" % (_els, _eul(_els))
+            com = "온도·습도 균형에 필요한 기운(조후 용신) %s%s 보태는 흐름" % (_els, _eul(_els))
         elif comp_yong:
             _els = "·".join(dict.fromkeys(comp_yong))
-            com = "억부 보완 오행 %s%s 돕는 운" % (_els, _eul(_els))
+            com = "기운 세기 보완 오행 %s%s 돕는 흐름" % (_els, _eul(_els))
         else:
-            com = "조후·억부의 보완 오행과 거리가 있어 기존 기운을 밀고 가며 버티는 운"
+            com = "조후·억부의 보완 오행과 거리가 있어 기존 기운을 밀고 가며 버티는 흐름"
         if ct - nt > 0.25:
-            com += ", 원국보다 온도를 올린다"
+            com += ", 타고난 여덟 글자보다 온도를 올린다"
         elif ct - nt < -0.25:
-            com += ", 원국보다 온도를 내린다"
+            com += ", 타고난 여덟 글자보다 온도를 내린다"
         else:
-            com += ", 온도는 원국과 비슷하다"
+            com += ", 온도는 타고난 여덟 글자와 비슷하다"
         row = {
             "index": p["index"], "ganzhi": gz, "stem_tg": ten_god(day_stem, stem), "branch_tg": ten_god(day_stem, main_stem),
             "start_date": p["start_date"], "end_date": p["end_date"], "start_age_man": p["start_age_man"], "end_age_man": p["end_age_man"],
@@ -382,23 +387,23 @@ def _daeun_section(receipt, ta, ref_date=date(2026, 12, 26)):
             cur = row
     paras = []
     cnt = dz.get("count") or {}
-    paras.append("대운은 %s(%s)이며, 출생에서 다음 節(%s %s)까지 %.4f일을 3일=1년으로 환산해 대운수 %s(만 %s세·교운일 %s)가 된다. 월주 %s를 기준으로 %s한다." % (
+    paras.append("10년 흐름은 %s(%s)이며, 출생에서 다음 절기(%s %s)까지 %.4f일을 ‘3일=1년’으로 환산해 첫 흐름이 시작되는 나이(대운수) %s(만 %s세·흐름이 바뀌는 날 %s)가 된다. 태어난 달 기둥(월주) %s를 기준으로 %s한다." % (
         dz.get("direction"), dz.get("direction_basis"), (cnt.get("target_term") or {}).get("name"),
         _dt(ck.utc_str_to_kst((cnt.get("target_term") or {}).get("utc"))),
         _f(cnt.get("delta_days")), cnt.get("summary"), cnt.get("start_age_man"), cnt.get("start_date"), dz.get("month_pillar_base"), dz.get("direction")))
     if cur:
         nx = rows[cur["index"]] if cur["index"] < len(rows) else None
         _bms = HIDDEN_STEMS[cur["ganzhi"][1]][-1][0]
-        paras.append("지금은 제%d대운 %s(만 %d~%d세, %s~%s) 구간이다. 천간 %s%s %s, 지지 %s 본기 %s%s %s이며, %s 기후 기여는 온도 %s/습도 %s, 누적은 %s %s · %s %s이다." % (
+        paras.append("지금은 제%d번째 10년 흐름 %s(만 %d~%d세, %s~%s) 구간이다. 하늘 글자 %s%s %s, 땅 글자 %s의 주된 기운(본기) %s%s %s이며, %s 조후 기여는 온도 %s/습도 %s, 누적은 %s %s · %s %s이다." % (
             cur["index"], cur["ganzhi"], cur["start_age_man"], cur["end_age_man"], cur["start_date"], cur["end_date"],
             cur["ganzhi"][0], _eun(cur["ganzhi"][0]), cur["stem_tg"], cur["ganzhi"][1], _bms, _eun(_bms), cur["branch_tg"],
             cur["ganzhi"], _sg(cur["temp_delta"]), _sg(cur["hum_delta"]), cur["temp_label"], _sg(cur["cum_temp"]), cur["hum_label"], _sg(cur["cum_hum"])))
         if nx:
-            paras.append("다음 대운은 %s%s %s 시작(만 %d세)이며 %s" % (nx["ganzhi"], _ro(nx["ganzhi"]), nx["start_date"], nx["start_age_man"], nx["commentary"]))
-    paras.append("대운 기여는 확정 대운 간지에 대운 스케일(1.0)을 적용한 값이며, 누적은 원국 조후 점수에 더한 값이다. 교운기에는 별도의 배지·가중치를 두지 않는다.")
+            paras.append("다음 10년 흐름은 %s%s %s 시작(만 %d세)이며 %s" % (nx["ganzhi"], _ro(nx["ganzhi"]), nx["start_date"], nx["start_age_man"], nx["commentary"]))
+    paras.append("10년 흐름 기여는 확정된 10년 흐름 간지에 가중치(1.0)를 적용한 값이며, 누적은 타고난 여덟 글자의 조후 점수에 더한 값이다. 흐름이 바뀌는 시기에는 따로 표시를 두지 않는다.")
     if pil["day"]:
-        facts.append({"k": "현재 대운", "v": ("제%d대운 %s (%s~%s)" % (cur["index"], cur["ganzhi"], cur["start_date"], cur["end_date"])) if cur else "해당 없음"})
-    return {"id": "daeun", "no": "七", "title": "대운(大運)", "subtitle": "10대운 타임라인 — 십신·기후 기여·누적",
+        facts.append({"k": "지금 10년 흐름", "v": ("제%d대운 %s (%s~%s)" % (cur["index"], cur["ganzhi"], cur["start_date"], cur["end_date"])) if cur else "해당 없음"})
+    return {"id": "daeun", "no": "七", "title": "10년 흐름(대운)", "subtitle": "10번째 10년 흐름 타임라인 — 열 가지 관계 기운(십신)·온도·습도 기여·누적",
             "paragraphs": paras, "facts": facts, "rows": rows}
 
 
@@ -434,19 +439,19 @@ def _wolun_section(receipt, year=TARGET_YEAR):
     cool = min(rows, key=lambda r: r["cum_temp"])
     _start0, _end12 = ck.jie_window_kst(wins[0]), ck.jie_window_kst(wins[-1])
     paras = [
-        "%d %s년 월운은 입춘 %s(%s월 %s)부터 시작해 다음 해 입춘 %s 전까지 12절기로 나뉜다. 절기 경계로 달이 바뀌므로 양력 1일이 아니라 절입 시각이 기준이다." % (
+        "%d %s년 한 달 흐름(월운)은 입춘 %s(%s월 %s)부터 시작해 다음 해 입춘 %s 전까지 12절기로 나뉜다. 절기 경계로 달이 바뀌므로 양력 1일이 아니라 절기에 드는 시각(절입)이 기준이다." % (
             year, _HANJA_READ[gz_y[0]] + _HANJA_READ[gz_y[1]], _dt(_start0[0]), wins[0]["branch"], rows[0]["ganzhi"], _dt(_end12[1])),
-        "월운 간지는 세운 천간 %s에 따라 寅월 %s, 卯월 %s, 辰월 %s … 순으로 배열된다(%s)." % (
+        "한 달 흐름 간지는 한 해 흐름의 하늘 글자 %s에 따라 寅월 %s, 卯월 %s, 辰월 %s … 순으로 배열된다(%s)." % (
             gz_y[0], rows[0]["ganzhi"], rows[1]["ganzhi"], rows[2]["ganzhi"], _WOLUN_HEAD.get(gz_y[0], "五虎遁")),
-        "월운 기여는 대운·세운 누적 기후(%s %s · %s %s)에 절기 월운 간지(스케일 0.7)를 더한 값이다. 가장 따뜻한 달은 %s~%s %s월(%s, 온도 누적 %s), 가장 서늘한 달은 %s~%s %s월(%s, 온도 누적 %s)이다." % (
+        "한 달 흐름 기여는 10년 흐름·한 해 흐름 누적 온도·습도(%s %s · %s %s)에 절기 한 달 간지(가중치 0.7)를 더한 값이다. 가장 따뜻한 달은 %s~%s %s월(%s, 온도 누적 %s), 가장 서늘한 달은 %s~%s %s월(%s, 온도 누적 %s)이다." % (
             temp_ko(temp_label(base_t)), _sg(base_t), hum_ko(hum_label(base_h)), _sg(base_h),
             _md(warm["start"]), _md(warm["end"]), warm["month_branch"], warm["ganzhi"], _sg(warm["cum_temp"]),
             _md(cool["start"]), _md(cool["end"]), cool["month_branch"], cool["ganzhi"], _sg(cool["cum_temp"])),
     ]
     if dgz:
-        paras.append("%d년 세운 반영 시 그 해 대운(7월 1일 기준)은 %s이며, 세운 온도 변화는 %s이다." % (year, dgz, _sg(t_shift)))
+        paras.append("%d년 한 해 흐름을 반영할 때 그 해 10년 흐름(7월 1일 기준)은 %s이며, 한 해 흐름의 온도 변화는 %s이다." % (year, dgz, _sg(t_shift)))
     _ichun_lbl = ck.term_kst(year, 3).strftime("%Y-%m-%d %H:%M")
-    return {"id": "wolun", "no": "八", "title": "%d %s%s년 절기 월운(節氣 月運)" % (year, _HANJA_READ[gz_y[0]], _HANJA_READ[gz_y[1]]), "subtitle": "입춘 %s 기준 · 12절기 월운" % _ichun_lbl[:10],
+    return {"id": "wolun", "no": "八", "title": "%d %s%s년 절기 월운(節氣 月運)" % (year, _HANJA_READ[gz_y[0]], _HANJA_READ[gz_y[1]]), "subtitle": "입춘 %s 기준 · 12절기 한 달 흐름(월운)" % _ichun_lbl[:10],
             "paragraphs": paras, "facts": [{"k": "절기 기준", "v": "입춘 %s(KST) · 12절기" % _ichun_lbl}], "rows": rows}
 
 
@@ -471,11 +476,11 @@ def _seun_section(receipt):
         start = ck.term_kst(y, 3)
         end = ck.term_kst(y + 1, 3)
         if shift > 0.25:
-            direction = "원국의 기후 기울기를 더 따뜻한 쪽으로 미는 해"
+            direction = "타고난 여덟 글자의 온도·습도 기울기를 더 따뜻한 쪽으로 미는 해"
         elif shift < -0.25:
-            direction = "원국의 기후 기울기를 더 서늘한 쪽으로 미는 해"
+            direction = "타고난 여덟 글자의 온도·습도 기울기를 더 서늘한 쪽으로 미는 해"
         else:
-            direction = "원국의 기후를 크게 흔들지 않는 해"
+            direction = "타고난 여덟 글자의 온도·습도를 크게 흔들지 않는 해"
         row = {
             "year": y, "ganzhi": gz, "start": _dt(start), "end": _dt(end),
             "stem_tg": ten_god(day_stem, gz[0]), "branch_tg": ten_god(day_stem, main_stem),
@@ -484,14 +489,14 @@ def _seun_section(receipt):
             "direction": direction, "need_hit": "·".join(dict.fromkeys(comp)) if comp else "",
         }
         rows.append(row)
-        paras.append("%d년 %s%s 절기상 입춘 %s부터 입춘 %s 전까지이다. 일간 %s 기준 천간 %s%s %s·지지 %s 본기 %s%s %s이며, 온도 변화 %s(누적 %s)·습도 변화 %s(누적 %s)로 %s%s." % (
+        paras.append("%d년 %s%s 절기상 입춘 %s부터 입춘 %s 전까지이다. 일간(나를 뜻하는 글자) %s 기준 하늘 글자 %s%s %s·땅 글자 %s의 주된 기운(본기) %s%s %s이며, 온도 변화 %s(누적 %s)·습도 변화 %s(누적 %s)로 %s%s." % (
             y, gz, _eun(gz), _dt(start), _dt(end), day_stem, gz[0], _eun(gz[0]), row["stem_tg"], gz[1], main_stem, _eun(main_stem), row["branch_tg"],
             _sg(shift), _sg(ct), _sg(hshift), _sg(ch), direction,
-            ("" if not comp else ". 조후 용신 " + "·".join(dict.fromkeys(comp)) + _gwa("·".join(dict.fromkeys(comp))) + " 같은 오행이 들어온다")))
+            ("" if not comp else ". 온도·습도 균형에 필요한 기운(조후 용신) " + "·".join(dict.fromkeys(comp)) + _gwa("·".join(dict.fromkeys(comp))) + " 같은 오행이 들어온다")))
     _ic26, _ic27, _ic28 = ck.term_kst(2026, 3), ck.term_kst(2027, 3), ck.term_kst(2028, 3)
-    paras.insert(0, "세운은 입춘을 기준으로 바뀐다. 2026년 丙午는 입춘 %s부터 입춘 %s 전까지, 2027년 丁未는 입춘 %s부터 %s년 입춘(%s) 전까지이다." % (
+    paras.insert(0, "한 해 흐름은 입춘을 기준으로 바뀐다. 2026년 丙午는 입춘 %s부터 입춘 %s 전까지, 2027년 丁未는 입춘 %s부터 %s년 입춘(%s) 전까지이다." % (
         _dt(_ic26), _dt(_ic27), _dt(_ic27), 2028, _dt(_ic28)))
-    return {"id": "seun", "no": "九", "title": "세운(歲運) 2026 · 2027 · 2028", "subtitle": "입춘 기준 연운 — 십신·기후 변화·누적",
+    return {"id": "seun", "no": "九", "title": "한 해 흐름(세운) 2026 · 2027 · 2028", "subtitle": "입춘 기준 한 해 흐름 — 열 가지 관계 기운(십신)·온도·습도 변화·누적",
             "paragraphs": paras, "facts": [{"k": "입춘 2027", "v": _dt(_ic27)}], "rows": rows}
 
 
@@ -502,7 +507,7 @@ def _spouse_family_section(receipt):
     except Exception:  # noqa: BLE001 — 어떤 결손에도 기존 8섹션 화면이 깨지지 않게
         return {
             "id": "spouse_family", "no": "六", "title": "배우자·가정 축(配偶·家庭)",
-            "subtitle": "일지(배우자궁) · 배우자성 · 합충 · 월지 흐름 — 참고용 전통 해석",
+            "subtitle": "배우자 자리(일지) · 배우자 기운(배우자성) · 맞물림·부딪힘(합충) · 태어난 달의 땅 글자(월지) 흐름 — 참고용 전통 해석",
             "paragraphs": [
                 "배우자·가정 축 — 원국의 일지·배우자성·합충·월지 흐름을 읽을 계산값이 충분하지 않아 이 문단은 유보한다.",
                 "이 문단은 참고용 전통 명리 해석이며, 결혼 여부·배우자의 유무·시기를 단정하지 않는다. 입력값을 다시 확인해 주세요.",
@@ -530,20 +535,20 @@ def build_classic_essay(receipt: dict, target_year: int = TARGET_YEAR) -> dict:
     gk = ta.get("gyeokguk") or {}
     jh = ta.get("johu") or {}
     nc = receipt["johu"]["natal_climate"]
-    summary = "일간(나를 뜻하는 글자) %s · %s — 조후(온도·습도) 「%s」, 억부(기운 세기) %s(%.1f%%, 보완 %s), 격국(짜인 틀) %s. 원국 조후 %s %s · %s %s%s." % (
+    summary = "일간(나를 뜻하는 글자) %s · %s — 조후(온도·습도) 「%s」, 억부(기운 세기) %s(%.1f%%, 보완 %s), 격국(짜인 틀) %s. 타고난 여덟 글자의 조후 %s %s · %s %s%s." % (
         receipt["pillars"]["day_master"]["label"], nc.get("state_label_ko") or state_label_ko(nc.get("temp_label"), nc.get("hum_label")),
         ((receipt["johu"].get("lookup") or {}).get("need_raw") or ""),
         eb.get("strength"), _f(eb.get("support_ratio")) * 100, "·".join(eb.get("yong_elements") or []),
         gk.get("structure"), temp_ko(nc["temp_label"]), _sg(nc["temp_score"]), hum_ko(nc["hum_label"]), _sg(nc["hum_score"]),
         " (아주 치우침)" if nc.get("extreme") else "")
-    return {
+    return _josa.fix_obj({
         "module_version": MODULE_VERSION,
         "spouse_family_axis_version": SPOUSE_FAMILY_VERSION,
         "target_year": target_year,
         "summary": summary,
         "sections": sections,
         "section_ids": [s["id"] for s in sections],
-    }
+    })
 
 
 __all__ = ["MODULE_VERSION", "SPOUSE_FAMILY_VERSION", "TARGET_YEAR", "build_classic_essay"]

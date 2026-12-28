@@ -51,7 +51,7 @@ def main():
     cfg = (WEB / "config.js").read_text(encoding="utf-8")
 
     # 1) 버전·패키지 정합성
-    check("sw.js CACHE == saju-weather-v0.5.5.8", 'var CACHE = "saju-weather-v0.5.5.8";' in sw)
+    check("sw.js CACHE == saju-weather-v0.5.5.11", 'var CACHE = "saju-weather-v0.5.5.11";' in sw)
     check("index.html v0.5.5.2 훅(__sajuV0552 version 0.5.5.2)", 'window.__sajuV0552 = { version: "0.5.5.2"' in html)
     check("engine/web/index.html == web/index.html 바이트 동일", (ROOT / "web" / "index.html").read_bytes() == (WEB / "index.html").read_bytes())
     check("config.js 불변(BRAND_NAME·API_BASE_URL·FIREBASE_CONFIG null)", 'BRAND_NAME: "사주날씨"' in cfg and 'API_BASE_URL: "https://saju-api-vzb1.onrender.com"' in cfg and "FIREBASE_CONFIG: null" in cfg)

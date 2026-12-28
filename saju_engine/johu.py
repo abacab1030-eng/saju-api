@@ -334,11 +334,11 @@ def structure_conditions(pillars_block: dict, hidden_block: dict, inter_block: d
     add("S-06", "丁火 日主 午월 建祿", dm == "丁" and month == "午",
         "조후(甲)보다 격국(庚·壬) 우선 — 「時歸建祿, 不宜亂用甲木」", "원전 명시")
     if n_shitu:
-        add("E-01", f"濕土 辰·丑 {n_shitu}개", True,
-            "晦火·蓄水·生金 — 여름생이면 냉각, 겨울생이면 濕 가중(土 자체는 水를 制하지 못함)", "원문 명시(적천수 燥濕)")
+        add("E-01", f"젖은 흙(濕土) 辰·丑 {n_shitu}개", True,
+            "晦火·蓄水·生金 — 여름생이면 냉각, 겨울생이면 濕 가중(土 자체는 水를 制하지 못함)", "적천수 「조습(燥濕)」 편에 원문으로 적힌 조건")
     if n_zaotu:
-        add("E-02", f"燥土 未·戌 {n_zaotu}개", True,
-            "助火·制水·晦火 불가 — 겨울생이면 暖기, 여름생이면 燥 가중", "원문 명시(적천수 燥濕)")
+        add("E-02", f"마른 흙(燥土) 未·戌 {n_zaotu}개", True,
+            "助火·制水·晦火 불가 — 겨울생이면 暖기, 여름생이면 燥 가중", "적천수 「조습(燥濕)」 편에 원문으로 적힌 조건")
     add("E-06", "丑월 寒濕土", month == "丑",
         "濕土+寒土 — 丙火 解凍이 1순위(未월 燥火와 정반대 처방)", "원문 명시(궁통보감)")
     if month in ("辰", "戌", "丑", "未"):
@@ -395,7 +395,7 @@ def structure_conditions(pillars_block: dict, hidden_block: dict, inter_block: d
         "johu_target_override": None,
         "johu_flag": flag,
         "johu_flag_policy": "v0.5.5.8-core — 120표 원문과 충돌하던 목표 전환(override)은 폐지하고 표지(johu_flag)로만 남긴다. 목표 오행은 three_axes.johu.effective_target_elements 한 곳에서만 읽는다.",
-        "status_note": "§3 분기·우선순위·문턱은 연구 후보이며 v0.1은 '조건 해당 플래그'만 표시한다(최종 확정 아님).",
+        "status_note": "분기·우선순위·문턱은 연구 후보이며 v0.1은 '조건 해당 플래그'만 표시한다(최종 확정 아님).",
         "facts_used": {
             "winter": winter, "summer": summer, "fire_ju": fire_ju, "water_ju": water_ju,
             "fire_stems_visible": fire_stems_visible, "fire_roots": fire_roots,

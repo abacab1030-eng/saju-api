@@ -16,6 +16,7 @@ from .climate_alias import classify
 from .constants import BRANCH_CLIMATE, BRANCH_ELEMENT, CHONG, CONTROLS, GENERATES, HIDDEN_MAIN, SIX_HE, STEM_ELEMENT, ten_god
 from .constellation import for_date as constellation_for_date, SIGNS as CONSTELLATION_SIGNS
 from .weather_text import ALIASES
+from . import josa as _josa
 
 MODULE_VERSION = "v0.5.5.8"
 REFERENCE_DATE = date(2026, 12, 28)
@@ -76,6 +77,11 @@ TEMPER_KO = {
 HUM_KO = {
     "過燥": "바람이 아주 메마른", "燥": "가을 바람처럼 메마른", "偏燥": "살짝 건조한", "中和": "알맞게 고른",
     "偏濕": "이슬이 살짝 맺힌 듯한", "濕": "비 온 뒤처럼 촉촉한", "過濕": "장마 뒤처럼 물기가 많은",
+}
+
+_GROUP_KO = {
+    "식상": "표현하는 기운(식상)", "인성": "받아들이는 기운(인성)", "비겁": "동료·경쟁 기운(비겁)",
+    "관성": "책임·자리 기운(관성)", "재성": "재물·결과 기운(재성)",
 }
 
 GROUP_CHILD = {
@@ -418,17 +424,17 @@ def _build(receipt: dict) -> dict:
     # 재능·공부 결
     talent = {
         "title": "재능·공부 결",
-        "top_group": top_g, "top_count": top_n,
+        "top_group": _GROUP_KO.get(top_g, top_g), "top_count": top_n,
         "paragraphs": list(tg_info["paragraphs"]),
         "tip": tg_info["tip"],
-        "facts": [{"k": "가장 많은 결", "v": "%s (%d글자)" % (top_g, top_n)}],
+        "facts": [{"k": "가장 많은 결", "v": "%s %d글자" % (_GROUP_KO.get(top_g, top_g), top_n)}],
     }
     # 건강에서 조심할 계절
     seasons = _health_seasons(receipt, nc)
     health = {
         "title": "건강에서 조심할 계절",
         "seasons": seasons,
-        "paragraph": ("아이의 날씨는 %s·%s예요. 아프다는 뜻이 아니라, %s에 조금 더 살펴 주면 좋다는 생활 참고예요. "
+        "paragraph": ("아이의 날씨는 ‘%s·%s’ 결이에요. 아프다는 뜻이 아니라, %s에 조금 더 살펴 주면 좋다는 생활 참고예요. "
                       "몸이 불편하면 소아과 전문의와 상담해 주세요." % (
                           t_ko, h_ko, "·".join([s["season"] for s in seasons]) or "환절기")),
     }
@@ -439,11 +445,11 @@ def _build(receipt: dict) -> dict:
     peer = {
         "title": "또래 관계",
         "paragraphs": [
-            "또래 관계에서는 %s 결이 가장 두드러져요. %s" % (peer_g, peer_line),
+            "또래 관계에서는 %s의 결이 가장 두드러져요. %s" % (_GROUP_KO.get(peer_g, peer_g), peer_line),
             "친구와 어울리는 시간을 충분히 주고, 감정을 말로 표현하는 법을 함께 연습해 주세요.",
         ],
         "tip": "함께 놀 때 차례를 정하거나 역할을 나누는 놀이를 해 보세요.",
-        "top_group": peer_g, "top_count": peer_n,
+        "top_group": _GROUP_KO.get(peer_g, peer_g), "top_count": peer_n,
     }
     default_parent = {
         "title": "부모-자녀 케미",
@@ -454,7 +460,7 @@ def _build(receipt: dict) -> dict:
         "tip": "부모님의 생년월일을 넣으면 아이와의 다정한 케미를 함께 풀어 드려요.",
     }
     closing = "아이는 %s처럼 자기만의 속도로 반짝반짝 자라요. 오늘도 아이의 작은 빛을 한 번 더 알아봐 주세요." % cdm["image"]
-    return {
+    return _josa.fix_obj({
         "module_version": MODULE_VERSION, "status": "ok",
         "headline": "「%s」 %s" % (wname, wsub),
         "weather_name": wname, "weather_subtitle": wsub, "weather_icon": wicon, "weather_alias_id": aid,
@@ -471,7 +477,7 @@ def _build(receipt: dict) -> dict:
         "privacy": "입력한 정보는 내 기기에만 저장되며(삭제 가능), 주민등록번호·연락처는 받지 않아요.",
         "scene": {"season": {"봄": "spring", "여름": "summer", "가을": "autumn", "겨울": "winter"}.get(month_season, "spring"), "wx": wicon,
                   "label": "%s · %s" % (month_season, wname)},
-    }
+    })
 
 
 def build_parent_child_chemistry(child_receipt: dict, parent_receipt: dict) -> dict:

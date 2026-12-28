@@ -145,7 +145,7 @@ def natal_chain(pillars_block: dict, johu_lookup: dict, inter_block: dict = None
             for he in he_list:
                 if letter in he.get("pair", ""):
                     threats.append({"kind": "천간 合", "pair": he.get("pair"), "pillar": vp,
-                                    "note": "천간 合 참고(점수 미반영)"})
+                                    "note": "천간합(하늘 글자끼리 손잡음) 참고(점수 미반영)"})
         for t in threats:
             strength -= 0.2 if t["kind"] == "천간 合" else 0.25
         strength = max(0.0, min(1.0, round(strength, 2)))
@@ -203,19 +203,19 @@ def direction_score(natal_climate: dict, contrib: dict) -> dict:
     sign_note = ""
     if axis == "temp":
         if nt < 0:
-            benefit = dt; sign_note = "원국 寒 — 火·暖(+)이 해소, 水·寒(−)이 심화"
+            benefit = dt; sign_note = "타고난 여덟 글자가 추운 쪽 — 불·따뜻함(+)이 풀어 주고, 물·차가움(−)이 더 차갑게 만든다"
         elif nt > 0:
-            benefit = -dt; sign_note = "원국 暖·燥熱 — 水·冷(+)이 해소, 火·暖(−)이 심화"
+            benefit = -dt; sign_note = "타고난 여덟 글자가 뜨거운 쪽 — 물·차가움(+)이 풀어 주고, 불·따뜻함(−)이 더 뜨겁게 만든다"
         th = DIR_TEMP_THRESHOLD
     else:
         if nh < 0:
-            benefit = dh; sign_note = "원국 燥 — 水·濕(+)이 해소, 火·燥(−)이 심화"
+            benefit = dh; sign_note = "타고난 여덟 글자가 건조한 쪽 — 물·습함(+)이 풀어 주고, 불·건조함(−)이 더 마르게 만든다"
         elif nh > 0:
-            benefit = -dh; sign_note = "원국 濕 — 燥·火(+)가 해소, 水·濕(−)가 심화"
+            benefit = -dh; sign_note = "타고난 여덟 글자가 습한 쪽 — 건조함·불(+)이 풀어 주고, 물·습함(−)이 더 습하게 만든다"
         th = DIR_HUM_THRESHOLD
     benefit = round(benefit, 2)
     if nt == 0 and nh == 0:
-        direction, label = "중립", "원국 기준선 중립"
+        direction, label = "중립", "타고난 여덟 글자 기준선은 고름"
     elif benefit >= th:
         direction, label = "해소", "해소 방향(원국 불균형을 덜어 주는 쪽)"
     elif benefit <= -th:

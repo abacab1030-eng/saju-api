@@ -30,6 +30,7 @@ from .climate_alias import classify, hum_level, temp_level
 from .interpret import _ko_josa
 from .pair_timing import relation_of
 from .weather_text import ALIASES, PAIR_NOTE_2027, PAIR_YEAR_FOCUS
+from . import josa as _josa
 
 CHEM_VERSION = "0.5.2"
 STORY_VERSION = "v0.5.5.1"
@@ -251,6 +252,22 @@ WAVE_MIXED = {
                  "text": "{year}년, B의 기운이 가라앉고 A는 잔잔해요. A가 앞에 서서 B를 가려 주면 큰 충돌 없이 지나가요."},
 }
 
+# v0.5.5.10 — 연속된 해에 같은 파도 문구가 그대로 두 번 나오지 않게 이어지는 해 전용 문구
+WAVE_REPEAT = {
+    "bloom": {"title": "불꽃이 이어지는 해",
+              "text": "{year}년, 지난해 타오른 기운이 한 해 더 이어져요. 같은 불길이 두 해째 번지니 속도를 한 번 점검하고, 번지는 불이 곁을 태우지 않게 물 한 그릇을 곁에 두세요."},
+    "storm": {"title": "찬바람이 이어지는 해",
+              "text": "{year}년, 지난해의 찬바람이 한 해 더 머물러요. 같은 자리에서 또 부딪히지 않도록 지난해의 약속을 하나 더 단단히 묶어 두세요."},
+    "seed": {"title": "고요가 이어지는 해",
+              "text": "{year}년, 잔잔한 결이 한 해 더 이어져요. 지난해 묻은 씨앗에 물을 주듯, 해 오던 일상을 천천히 이어 가기 좋은 해예요."},
+    "cross": {"title": "엇갈림이 이어지는 해",
+              "text": "{year}년, 한쪽이 오르고 한쪽이 내려가는 결이 또 이어져요. 지난해 배운 보폭 맞추기를 그대로 한 번 더 써 보세요."},
+    "warm": {"title": "온기가 이어지는 해",
+              "text": "{year}년, 한쪽의 기운이 오르는 따뜻한 결이 한 해 더 이어져요. 지난해 문을 연 쪽이 이번 해에는 뒤를 받쳐 주는 쪽과 자리를 바꿔 보세요."},
+    "cool": {"title": "서늘함이 이어지는 해",
+              "text": "{year}년, 한쪽이 가라앉는 결이 한 해 더 이어져요. 지난해처럼 앞에 서서 가려 주는 한 사람이 있으면 무리 없이 지나가요."},
+}
+
 MAKEUP_TEMPLATE = "“{quote}” 한마디를 먼저 건네고 {calm_do}, {calm_hold}{josa} 잠시 미뤄요."
 
 YEAR_WORDS = {"up": "따뜻해지는 해", "down": "서늘해지는 해", "calm": "잔잔한 해"}
@@ -393,6 +410,12 @@ def build_timeline(rows, years=5):
             "focus": _year_focus(a_dir, b_dir),
         }
         item.update(_wave(a_dir, b_dir, year))
+        if out and out[-1].get("wave_tone") == item.get("wave_tone"):
+            rep = WAVE_REPEAT.get(item.get("wave_tone"))
+            if rep:
+                item["wave_title"] = rep["title"]
+                item["wave_text"] = rep["text"].format(year=year)
+                item["wave_repeat"] = True
         out.append(item)
     return out
 
@@ -478,7 +501,7 @@ def build_pair_chemistry(pair_receipt: dict) -> dict:
         }
 
     timeline = build_timeline(pair_receipt.get("yearly_timeline") or [], 5)
-    return {
+    return _josa.fix_obj({
         "version": CHEM_VERSION,
         "story_version": STORY_VERSION,
         "mode_order": list(MODE_ORDER),
@@ -507,7 +530,7 @@ def build_pair_chemistry(pair_receipt: dict) -> dict:
         "timeline_note": TIMELINE_NOTE,
         "caution_note": CAUTION_NOTE,
         "titles": dict(TITLES),
-    }
+    })
 
 
 def export_table() -> dict:

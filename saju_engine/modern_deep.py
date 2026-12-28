@@ -18,6 +18,7 @@ from .cumulative import climate_contribution
 from .daeun import daeun_at
 from .pair_timing import temp_shift_for_year
 from .weather_text import ALIASES, ALIAS_ORDER, LIFE_CARD_ORDER
+from . import josa as _josa_mod
 
 MODULE_VERSION = "v0.5.5.1"
 REFERENCE_DATE = date(2026, 12, 26)
@@ -162,8 +163,8 @@ _STRENGTH_SENTENCE = {
 _STRENGTH_WORK = {
     "신강": "혼자 결정하고 밀고 가는 자리가 잘 맞아요.",
     "태강": "앞장서서 판을 끌고 가는 자리가 잘 맞아요.",
-    "신약": "좋은 팀과 기댈 시스템 안에서 힘을 발휘해요.",
-    "태약": "좋은 팀과 기댈 시스템 안에서 힘을 발휘해요.",
+    "신약": "좋은 팀과 기댈 만한 환경 안에서 힘을 제대로 내요.",
+    "태약": "좋은 팀과 기댈 만한 환경 안에서 힘을 제대로 내요.",
     "중화": "역할이 분명한 팀에서 균형을 잡아요.",
 }
 
@@ -375,13 +376,7 @@ def _card_identity(receipt, modern, dm, aid):
 
 
 def _josa(word, cons_form, vowel_form):
-    w = str(word or "")
-    if not w:
-        return vowel_form
-    c = ord(w[-1])
-    if 0xAC00 <= c <= 0xD7A3 and (c - 0xAC00) % 28 != 0:
-        return cons_form
-    return vowel_form
+    return cons_form if _josa_mod.has_batchim(word) else vowel_form
 
 
 # ---------------------------------------------------------------- 카드 2: 성격·대인관계
@@ -687,11 +682,11 @@ def _card_year2027(receipt):
     _res27 = daeun_at(receipt["daeun"], date(TARGET_YEAR, 7, 1))
     _dn27 = _res27["pillar"]["index"] if _res27.get("pillar") else 1
     lines = [
-        "입춘 %d월 %d일 %02d:%02d부터 새 해 기운이 열려요." % (ichun_dt.month, ichun_dt.day, ichun_dt.hour, ichun_dt.minute),
+        "첫 절기 입춘(%d월 %d일 %02d:%02d)부터 새 해 기운이 열려요." % (ichun_dt.month, ichun_dt.day, ichun_dt.hour, ichun_dt.minute),
         "2027년 기운은 당신에게 '%s'%s '%s'%s 들어와요. 2027년은 %d번째 10년 구간 위에서 흐르는 해예요." % (
             _TG[tg_year_stem]["short"], _josa(_TG[tg_year_stem]["short"], "과", "와"),
             _TG[tg_year_branch]["short"], _josa(_TG[tg_year_branch]["short"], "으로", "로"), _dn27),
-        "상반기는 '%s', 하반기는 '%s' 날씨가 중심이에요. 계절별 흐름은 아래 카드에서 이어져요." % (halves[0]["alias"], halves[1]["alias"]),
+        "앞쪽 반년은 '%s', 뒤쪽 반년은 '%s' 날씨가 중심이에요. 계절별 흐름은 아래 카드에서 이어져요." % (halves[0]["alias"], halves[1]["alias"]),
     ]
     return {
         "id": "year2027", "no": 7, "title": CARD_TITLES["year2027"], "big_line": big_line, "lines": lines,
@@ -791,7 +786,7 @@ def build_modern_deep(receipt: dict, modern: dict = None, ref_date: date = REFER
         talisman["zodiac"]["poster"] = talisman["zodiac"].get("img")
     chat = build_chat(receipt, modern, cards, talisman, T)
     daily_cards = build_daily(receipt, modern, cards, talisman, T)
-    return {
+    return _josa_mod.fix_obj({
         "module_version": MODULE_VERSION,
         "reference_date": ref_date.isoformat(),
         "target_year": TARGET_YEAR,
@@ -805,7 +800,7 @@ def build_modern_deep(receipt: dict, modern: dict = None, ref_date: date = REFER
         "seasons": {k: dict(v) for k, v in SEASON_META.items()},
         "emperor": {"img": "assets/emperor.webp", "video": "assets/emperor-loop.mp4"},
         "ichun": "2027-02-04",
-    }
+    })
 
 
 def ichun_table(start_year: int = 1900, end_year: int = 2100) -> dict:

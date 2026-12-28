@@ -41,7 +41,7 @@ def main():
     cfg = cfg_b.decode("utf-8")
 
     # 1) 버전·패키지 정합성
-    check("sw.js CACHE == saju-weather-v0.5.5.8", 'var CACHE = "saju-weather-v0.5.5.8";' in sw)
+    check("sw.js CACHE == saju-weather-v0.5.5.11", 'var CACHE = "saju-weather-v0.5.5.11";' in sw)
     check("index.html v0.5.5.3 훅(__sajuV0553 version 0.5.5.3)", 'window.__sajuV0553 = { version: "0.5.5.3"' in html)
     check("engine/web/index.html == web/index.html 바이트 동일", (ROOT / "web" / "index.html").read_bytes() == (WEB / "index.html").read_bytes())
     check("config.js 불변(832 B · SITE_URL·API_BASE·FIREBASE 유지)",
@@ -52,8 +52,8 @@ def main():
     m = re.search(r"var PRECACHE = (\[.*?\]);", sw, re.S)
     pre = json.loads(m.group(1)) if m else []
     pre_missing = [x for x in pre if x not in ("./", "./index.html") and not (WEB / x[2:]).is_file()]
-    check("sw.js PRECACHE 75항목 전원 실파일 · 별자리 MP4 12종 포함",
-          not pre_missing and all(f"./assets/constellation/{k}.mp4" in pre for k in CONST_KEYS) and len(pre) == 75,
+    check("sw.js PRECACHE 76항목 전원 실파일 · 별자리 MP4 12종 포함",
+          not pre_missing and all(f"./assets/constellation/{k}.mp4" in pre for k in CONST_KEYS) and len(pre) == 76,
           (len(pre), pre_missing[:4]))
 
     # 2) A항 — 계절·10년 흐름 전체 배경 + 10가지 날씨 입체 연출

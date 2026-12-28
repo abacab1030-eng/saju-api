@@ -1,0 +1,567 @@
+{
+ "dataset": {
+  "source": "Astro-Databank z_sample.zip (astro.com/adbexport/, 2026-11-10 export) — 원본 데이터는 라이선스상 산출물에 미포함",
+  "seed": 20261228,
+  "permutations": 20000,
+  "bootstrap": 5000,
+  "engine_note": "v0.5.5.9 계산 엔진(→v0.5.5.10, 계산 로직 무변경) 기준 재실행"
+ },
+ "funnel": {
+  "zip_records_total": 483,
+  "non_aa_excluded": 179,
+  "rating_counts": {
+   "AA": 304,
+   "C": 39,
+   "X": 23,
+   "DD": 3,
+   "A": 89,
+   "B": 25
+  },
+  "aa_records": 304,
+  "aa_with_event_block": 196,
+  "aa_without_event_block": 108,
+  "aa_events_total": 480,
+  "aa_events_full_date": 316,
+  "aa_events_year_only_excluded": 149,
+  "aa_events_month_only_excluded": 15,
+  "aa_placeholder_events_excluded_all": 5,
+  "aa_placeholder_birth_before_1900": 5,
+  "aa_born_before_1900_excluded": 94,
+  "aa_born_1900_or_later": 210,
+  "aa_in_range_no_event_block_excluded": 94,
+  "aa_in_range_partial_dates_only_excluded": 28,
+  "aa_in_range_no_usable_time_or_location_excluded": 0,
+  "aa_in_range_placeholder_removed": 0,
+  "aa_in_range_event_before_birth_removed": 0,
+  "final_persons": 88,
+  "final_events": 134
+ },
+ "dropout_reasons": [
+  {
+   "reason": "AA 등급 아님 (A·B·C·X·DD)",
+   "count": 179
+  },
+  {
+   "reason": "AA 중 사건 블록 없음",
+   "count": 108
+  },
+  {
+   "reason": "AA 사건이 연도만 기록(월·일 없음)",
+   "count": 149
+  },
+  {
+   "reason": "AA 사건이 월만 기록(일 없음)",
+   "count": 15
+  },
+  {
+   "reason": "AA 중 1900년 이전 출생(엔진 절기표 범위 밖)",
+   "count": 94
+  },
+  {
+   "reason": "1900년 이후 AA 중 사건 블록 없음",
+   "count": 94
+  },
+  {
+   "reason": "1900년 이후 AA 중 부분 날짜 사건만 있음",
+   "count": 28
+  },
+  {
+   "reason": "1900년 이후 AA 중 사용 가능한 시각·경도 없음",
+   "count": 0
+  },
+  {
+   "reason": "생일 ±1.5일 placeholder 사건(1900년 이후 표본)",
+   "count": 0
+  },
+  {
+   "reason": "출생일 이전 사건(1900년 이후 표본)",
+   "count": 0
+  }
+ ],
+ "sample": {
+  "final_persons": 88,
+  "final_events": 134,
+  "total_person_years": 5859,
+  "person_years_median": 71,
+  "person_years_min_max": [
+   17,
+   106
+  ],
+  "terminal_counts": {
+   "own_death": 66,
+   "right_censored_last_event": 22
+  },
+  "gender_counts": {
+   "M": 73,
+   "F": 15
+  },
+  "event_group_counts": {
+   "사망(본인)": 66,
+   "결혼": 12,
+   "가족·관계": 11,
+   "질병·사고": 3,
+   "수상·성공": 13,
+   "직업·활동": 18,
+   "기타(법·사회)": 8,
+   "이혼": 3
+  },
+  "near_lichun_boundary_events": 0,
+  "skipped": 0
+ },
+ "confirmatory_metrics": {
+  "relief_benefit": {
+   "role": "redesign_confirmatory",
+   "name": "해소 방향 이득(부호 있는 전년 대비 조후 개선량)",
+   "n_events": 134,
+   "n_persons": 88,
+   "hit20": 0.2015,
+   "expected_hit": 0.2188,
+   "lift": 0.921,
+   "ci95_hit": [
+    0.1349,
+    0.2653
+   ],
+   "p_perm_one_sided": 0.71396,
+   "p_holm_redesign6": 1.0,
+   "passed_holm_0_05": false,
+   "mean_pct": 0.4738,
+   "mean_pct_z": null,
+   "pct_minus_0_5": -0.0262,
+   "note": "Holm 보정 6개 확증 지표"
+  },
+  "relief_flag": {
+   "role": "redesign_confirmatory",
+   "name": "해소 방향 연도(이진)",
+   "n_events": 134,
+   "n_persons": 88,
+   "hit20": 0.1493,
+   "expected_hit": 0.1605,
+   "lift": 0.93,
+   "ci95_hit": [
+    0.0857,
+    0.2109
+   ],
+   "p_perm_one_sided": 0.68137,
+   "p_holm_redesign6": 1.0,
+   "passed_holm_0_05": false,
+   "mean_pct": null,
+   "mean_pct_z": null,
+   "pct_minus_0_5": null,
+   "note": "Holm 보정 6개 확증 지표"
+  },
+  "worsen_flag": {
+   "role": "redesign_confirmatory",
+   "name": "심화 방향 연도(이진)",
+   "n_events": 134,
+   "n_persons": 88,
+   "hit20": 0.1642,
+   "expected_hit": 0.1612,
+   "lift": 1.019,
+   "ci95_hit": [
+    0.0992,
+    0.2313
+   ],
+   "p_perm_one_sided": 0.49648,
+   "p_holm_redesign6": 1.0,
+   "passed_holm_0_05": false,
+   "mean_pct": null,
+   "mean_pct_z": null,
+   "pct_minus_0_5": null,
+   "note": "Holm 보정 6개 확증 지표"
+  },
+  "dir_consistent": {
+   "role": "redesign_confirmatory",
+   "name": "방향 일치 극단(이진)",
+   "n_events": 134,
+   "n_persons": 88,
+   "hit20": 0.2985,
+   "expected_hit": 0.2957,
+   "lift": 1.009,
+   "ci95_hit": [
+    0.2035,
+    0.3856
+   ],
+   "p_perm_one_sided": 0.50072,
+   "p_holm_redesign6": 1.0,
+   "passed_holm_0_05": false,
+   "mean_pct": null,
+   "mean_pct_z": null,
+   "pct_minus_0_5": null,
+   "note": "Holm 보정 6개 확증 지표"
+  },
+  "chain_score": {
+   "role": "redesign_confirmatory",
+   "name": "조후 체인 점수(세운)",
+   "n_events": 134,
+   "n_persons": 88,
+   "hit20": 0.194,
+   "expected_hit": 0.2064,
+   "lift": 0.94,
+   "ci95_hit": [
+    0.1301,
+    0.2651
+   ],
+   "p_perm_one_sided": 0.67212,
+   "p_holm_redesign6": 1.0,
+   "passed_holm_0_05": false,
+   "mean_pct": 0.4737,
+   "mean_pct_z": null,
+   "pct_minus_0_5": -0.0263,
+   "note": "Holm 보정 6개 확증 지표"
+  },
+  "gap_fill": {
+   "role": "redesign_confirmatory",
+   "name": "필요 글자 공급·생조(gap_fill, 세운)",
+   "n_events": 134,
+   "n_persons": 88,
+   "hit20": 0.209,
+   "expected_hit": 0.2095,
+   "lift": 0.997,
+   "ci95_hit": [
+    0.1469,
+    0.2763
+   ],
+   "p_perm_one_sided": 0.54147,
+   "p_holm_redesign6": 1.0,
+   "passed_holm_0_05": false,
+   "mean_pct": 0.4819,
+   "mean_pct_z": null,
+   "pct_minus_0_5": -0.0181,
+   "note": "Holm 보정 6개 확증 지표"
+  }
+ },
+ "supplement_metrics": {
+  "within_z_benefit": {
+   "role": "redesign_confirmatory_supplement",
+   "name": null,
+   "n_events": 134,
+   "n_persons": 88,
+   "hit20": null,
+   "expected_hit": null,
+   "lift": null,
+   "ci95_hit": null,
+   "p_perm_one_sided": 0.85681,
+   "p_holm_redesign6": null,
+   "passed_holm_0_05": null,
+   "mean_pct": null,
+   "mean_pct_z": null,
+   "pct_minus_0_5": null,
+   "note": "보강 지표(Holm 미적용)"
+  },
+  "within_spearman_benefit": {
+   "role": "redesign_confirmatory_supplement",
+   "name": null,
+   "n_events": 127,
+   "n_persons": 88,
+   "hit20": null,
+   "expected_hit": null,
+   "lift": null,
+   "ci95_hit": null,
+   "p_perm_one_sided": 0.7918,
+   "p_holm_redesign6": null,
+   "passed_holm_0_05": null,
+   "mean_pct": null,
+   "mean_pct_z": null,
+   "pct_minus_0_5": null,
+   "note": "보강 지표(Holm 미적용)"
+  }
+ },
+ "reference_metrics": {
+  "jump_l1": {
+   "role": "reference_old_metric",
+   "name": "|Δtemp|+|Δhum| (전년 대비 누적 조후 급변량)",
+   "n_events": 134,
+   "n_persons": 88,
+   "hit20": 0.1343,
+   "expected_hit": 0.1979,
+   "lift": 0.679,
+   "ci95_hit": [
+    0.0756,
+    0.1943
+   ],
+   "p_perm_one_sided": 0.9775,
+   "p_holm_redesign6": null,
+   "passed_holm_0_05": null,
+   "mean_pct": 0.4868,
+   "mean_pct_z": null,
+   "pct_minus_0_5": -0.0132,
+   "note": "참고·탐색(구 지표 포함)"
+  },
+  "need_change": {
+   "role": "reference_old_metric",
+   "name": "조후 필요글자 진입/이탈 수(세운)",
+   "n_events": 134,
+   "n_persons": 88,
+   "hit20": 0.209,
+   "expected_hit": 0.1671,
+   "lift": 1.251,
+   "ci95_hit": [
+    0.128,
+    0.2936
+   ],
+   "p_perm_one_sided": 0.10939,
+   "p_holm_redesign6": null,
+   "passed_holm_0_05": null,
+   "mean_pct": 0.5322,
+   "mean_pct_z": null,
+   "pct_minus_0_5": 0.0322,
+   "note": "참고·탐색(구 지표 포함)"
+  },
+  "need_supply": {
+   "role": "reference_old_metric",
+   "name": "세운 조후 필요글자 공급 수",
+   "n_events": 134,
+   "n_persons": 88,
+   "hit20": 0.1567,
+   "expected_hit": 0.1666,
+   "lift": 0.941,
+   "ci95_hit": [
+    0.0849,
+    0.2222
+   ],
+   "p_perm_one_sided": 0.66402,
+   "p_holm_redesign6": null,
+   "passed_holm_0_05": null,
+   "mean_pct": 0.5084,
+   "mean_pct_z": null,
+   "pct_minus_0_5": 0.0084,
+   "note": "참고·탐색(구 지표 포함)"
+  },
+  "switch1": {
+   "role": "reference_old_metric",
+   "name": "대운 전환 연도 ±1년",
+   "n_events": 134,
+   "n_persons": 88,
+   "hit20": 0.2687,
+   "expected_hit": 0.2974,
+   "lift": 0.903,
+   "ci95_hit": [
+    0.2034,
+    0.3386
+   ],
+   "p_perm_one_sided": 0.79681,
+   "p_holm_redesign6": null,
+   "passed_holm_0_05": null,
+   "mean_pct": null,
+   "mean_pct_z": null,
+   "pct_minus_0_5": null,
+   "note": "참고·탐색(구 지표 포함)"
+  },
+  "seun_abs": {
+   "role": "reference_old_metric",
+   "name": "세운 자체 조후 기여 절대량",
+   "n_events": 134,
+   "n_persons": 88,
+   "hit20": 0.2463,
+   "expected_hit": 0.1937,
+   "lift": 1.271,
+   "ci95_hit": [
+    0.1706,
+    0.3308
+   ],
+   "p_perm_one_sided": 0.0798,
+   "p_holm_redesign6": null,
+   "passed_holm_0_05": null,
+   "mean_pct": 0.4518,
+   "mean_pct_z": null,
+   "pct_minus_0_5": -0.0482,
+   "note": "참고·탐색(구 지표 포함)"
+  },
+  "imb_level": {
+   "role": "reference_old_metric",
+   "name": "조후 불균형 절대수준 |t|+|h|",
+   "n_events": 134,
+   "n_persons": 88,
+   "hit20": 0.3358,
+   "expected_hit": 0.2001,
+   "lift": 1.678,
+   "ci95_hit": [
+    0.252,
+    0.4237
+   ],
+   "p_perm_one_sided": 0.00035,
+   "p_holm_redesign6": null,
+   "passed_holm_0_05": null,
+   "mean_pct": 0.5372,
+   "mean_pct_z": null,
+   "pct_minus_0_5": 0.0372,
+   "note": "참고·탐색(구 지표 포함)"
+  },
+  "extreme_after": {
+   "role": "reference_old_metric",
+   "name": "조후 극단 연도(이진)",
+   "n_events": 134,
+   "n_persons": 88,
+   "hit20": 0.2537,
+   "expected_hit": 0.2083,
+   "lift": 1.218,
+   "ci95_hit": [
+    0.1212,
+    0.4
+   ],
+   "p_perm_one_sided": 0.02185,
+   "p_holm_redesign6": null,
+   "passed_holm_0_05": null,
+   "mean_pct": null,
+   "mean_pct_z": null,
+   "pct_minus_0_5": null,
+   "note": "참고·탐색(구 지표 포함)"
+  },
+  "has_chong": {
+   "role": "reference_old_metric",
+   "name": "세운-원국 沖(이진)",
+   "n_events": 134,
+   "n_persons": 88,
+   "hit20": 0.3881,
+   "expected_hit": 0.2815,
+   "lift": 1.378,
+   "ci95_hit": [
+    0.2941,
+    0.4797
+   ],
+   "p_perm_one_sided": 0.0044,
+   "p_holm_redesign6": null,
+   "passed_holm_0_05": null,
+   "mean_pct": null,
+   "mean_pct_z": null,
+   "pct_minus_0_5": null,
+   "note": "참고·탐색(구 지표 포함)"
+  }
+ },
+ "legacy_reference": {
+  "metric": "jump_l1 (v0.5.3 F-05 원 지표)",
+  "hit20": 0.1343,
+  "expected_hit_nominal": 0.181,
+  "expected_hit_permutation": 0.1979,
+  "comparison_text": "13.4% vs 18.1% (기대 20% 명목 / 순열 기대 19.8%) — 우연 이하",
+  "design_defect_found": {
+   "top20_years_total": 1148,
+   "top20_years_in_daeun_switch": 509,
+   "top20_share_daeun_switch": 0.4434,
+   "top20_nonswitch_distinct_seun_ganzhi": 12,
+   "distinct_jump_l1_values_nonswitch": 32,
+   "note": "상위 20% 연도의 44.3%가 대운 교체 ±1년 BoC 효과였고, 비전환 해 상위 간지는 12종·고유값 32개로 쏠려 있었음"
+  }
+ },
+ "direction_strata": {
+  "event_year_counts": {
+   "해소": 20,
+   "심화": 22,
+   "중립": 92
+  },
+  "event_year_share": {
+   "해소": 0.1493,
+   "심화": 0.1642,
+   "중립": 0.6866
+  },
+  "baseline_year_share": {
+   "해소": 0.1473,
+   "중립": 0.7039,
+   "심화": 0.1488
+  },
+  "direction_consistent_hits": {
+   "해소": 19,
+   "심화": 21,
+   "중립": 0
+  },
+  "note": "해소=전년 대비 조후 불균형이 줄어드는 해(엔진 문턱 온도 0.6·습도 0.5), 심화=늘어나는 해. 적중은 해소에서 상위 20%, 심화에서 하위 20%에 든 경우."
+ },
+ "daeun_switch_strata": {
+  "non_switch": {
+   "n_events": 98,
+   "n_persons": 88,
+   "features": {
+    "jump_l1": {
+     "hit20": 0.0918,
+     "expected_hit": 0.1869,
+     "p_perm_one_sided": 0.9974
+    },
+    "relief_benefit": {
+     "hit20": 0.1939,
+     "expected_hit": 0.2134,
+     "p_perm_one_sided": 0.72201
+    },
+    "imb_level": {
+     "hit20": 0.2755,
+     "expected_hit": 0.1996,
+     "p_perm_one_sided": 0.0433
+    }
+   }
+  },
+  "switch": {
+   "n_events": 36,
+   "n_persons": 88,
+   "features": {
+    "jump_l1": {
+     "hit20": 0.0833,
+     "expected_hit": 0.1996,
+     "p_perm_one_sided": 0.98385
+    },
+    "relief_benefit": {
+     "hit20": 0.25,
+     "expected_hit": 0.2011,
+     "p_perm_one_sided": 0.29544
+    },
+    "imb_level": {
+     "hit20": 0.3611,
+     "expected_hit": 0.2053,
+     "p_perm_one_sided": 0.0235
+    }
+   }
+  }
+ },
+ "design_audit": {
+  "top20_years_total": 1148,
+  "top20_years_in_daeun_switch": 509,
+  "top20_share_daeun_switch": 0.4434,
+  "top20_nonswitch_distinct_seun_ganzhi": 12,
+  "top20_nonswitch_seun_ganzhi": [
+   "丁亥",
+   "丙寅",
+   "丙戌",
+   "壬申",
+   "壬辰",
+   "庚申",
+   "戊申",
+   "戊辰",
+   "甲午",
+   "甲寅",
+   "甲戌",
+   "癸巳"
+  ],
+  "top20_nonswitch_top_counts": {
+   "戊辰": 83,
+   "丙寅": 76,
+   "甲戌": 75,
+   "壬申": 67,
+   "甲寅": 63,
+   "庚申": 62,
+   "戊申": 59,
+   "丙戌": 58,
+   "壬辰": 46,
+   "甲午": 28,
+   "癸巳": 12,
+   "丁亥": 10
+  },
+  "distinct_jump_l1_values_nonswitch": 32,
+  "jump_l1_events_switch": {
+   "n": 33,
+   "hit": 10,
+   "hit_rate": 0.303
+  },
+  "jump_l1_events_nonswitch": {
+   "n": 94,
+   "hit": 6,
+   "hit_rate": 0.0638
+  },
+  "lag1_autocorr_jump_l1": -0.199,
+  "lag1_autocorr_relief_benefit": -0.163
+ },
+ "honest_verdict": {
+  "confirmatory_passed_holm_0_05": 0,
+  "confirmatory_total": 6,
+  "status": "미달",
+  "statement": "재설계 확증 지표 6개 모두 Holm 보정 후 통계적으로 유의하지 않았다(p_holm=1.0). AA 304명 블라인드 검증은 v0.5.3 F-05 결론(우연 이하)을 뒤집지 못했으며, 참고 지표 중 imb_level·has_chong의 원시 p값만 낮았으나 확증군 밖 탐색 결과라 결론 근거로 쓰지 않는다."
+ },
+ "elapsed_sec": 37.2
+}

@@ -11,6 +11,7 @@
 from collections import Counter
 
 from .weather_text import ALIASES
+from . import josa as _josa
 
 MODULE_VERSION = "v0.5.5.1"
 
@@ -399,7 +400,7 @@ def _year2027_ed(c, a, dm, T):
     h1, h2 = c["halves"][0], c["halves"][1]
     seasons = c["seasons"]
     warm, cool = _month_extremes(c)
-    p1 = "새해의 문은 입춘 %s에 열려요. 2027년은 '%s'%s '%s'%s 당신의 판에 함께 들어오는 해이자, %s번째 10년 위에서 흐르는 해예요." % (
+    p1 = "새해의 문은 첫 절기 입춘(%s)에 열려요. 2027년은 '%s'%s '%s'%s 당신의 판에 함께 들어오는 해이자, %s번째 10년 위에서 흐르는 해예요." % (
         c.get("ichun_label"), c.get("tg_stem"), _gwa(c.get("tg_stem")), c.get("tg_branch"),
         _josa(c.get("tg_branch"), "이", "가"), c.get("decade_no"))
     p2 = "상반기(%s)는 '%s' 흐름이 가장 자주 지나가요. %s — %s. 봄에는 '%s', 여름에는 '%s' 쪽이에요." % (

@@ -149,12 +149,12 @@ def main():
           and 'if (el.querySelector && el.querySelector("form, textarea, input, select")) return true;' in html)
 
     # ================================================================ 6) 불변 · 버전 · 패키지
-    check("index.html 헤더 v0.5.5.8 · 훅 __sajuV0558(version 0.5.5.8) · 기존 훅(__sajuV0557 등) 유지",
-          "<!-- 사주날씨 web v0.5.5.8" in html and 'window.__sajuV0558 = { version: "0.5.5.8"' in html
+    check("index.html 헤더 v0.5.5.9 · 훅 __sajuV0558(version 0.5.5.8) · 기존 훅(__sajuV0557 등) 유지",
+          "<!-- 사주날씨 web v0.5.5.11" in html and 'window.__sajuV0558 = { version: "0.5.5.8"' in html
           and 'window.__sajuV0557 = { version: "0.5.5.7"' in html and 'window.__sajuV0556 = { version: "0.5.5.6"' in html
           and 'window.__sajuV0558.pairToneOf = pairToneOf;' in html and 'window.__sajuV0558.initC3D = initC3D;' in html)
-    check("sw.js CACHE == saju-weather-v0.5.5.8 · 머리말 v0.5.5.8 · PRECACHE 75항목 유지(BGM 제외)",
-          'var CACHE = "saju-weather-v0.5.5.8";' in sw and "사주날씨 v0.5.5.8 서비스 워커" in sw
+    check("sw.js CACHE == saju-weather-v0.5.5.11 · 머리말 v0.5.5.9 · PRECACHE 76항목 유지(BGM 제외)",
+          'var CACHE = "saju-weather-v0.5.5.11";' in sw and "사주날씨 v0.5.5.11 서비스 워커" in sw
           and "assets/bgm" not in sw and "partialFromHit" in sw)
     check("config.js 불변(832 B · SHA256 유지)", len(cfg) == 832 and hashlib.sha256(cfg).hexdigest() == "b7873034abb22d02b9f7b16074b7bd9e80b9c5f4ef48e55fd43867f54efe5d99")
     check("sig 제거 유지 — SJC- 0 · 미혼/기혼/marital_status 0 · sig 키 0",
@@ -172,8 +172,8 @@ def main():
                 hits.append((str(p.relative_to(WEB)), w))
     check("웹 정적 HTML/JS/JSON/SVG 내부 분석 키워드 0건", not hits, hits[:5])
     web_files = [p for p in WEB.rglob("*") if p.is_file()]
-    check("web 파일 83개 유지 · __pycache__ 0 · engine/web == web 전 파일 바이트 동일",
-          len(web_files) == 83 and not any("__pycache__" in str(p) or p.suffix == ".pyc" for p in web_files)
+    check("web 파일 84개 유지 · __pycache__ 0 · engine/web == web 전 파일 바이트 동일",
+          len(web_files) == 84 and not any("__pycache__" in str(p) or p.suffix == ".pyc" for p in web_files)
           and all((ROOT / "web" / p.relative_to(WEB)).read_bytes() == p.read_bytes() for p in web_files))
     check("v0.5.5.7 기능 표식 유지 — 만세력·2027 신년운세·우리 아이·흐름 서사·기초 우화",
           all(x in html for x in ("renderManse", "renderNyPersonal", "renderChildWeather", "renderFlowNarrative",

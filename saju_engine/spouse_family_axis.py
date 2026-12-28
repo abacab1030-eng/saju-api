@@ -26,6 +26,7 @@ from .constants import (
     SANHE, SANHUI, SIX_HE, STEM_ELEMENT, ten_god,
 )
 from .daeun import daeun_at
+from . import josa as _josa
 
 MODULE_VERSION = "v0.5.5.6"
 REFERENCE_DATE = date(2026, 12, 28)
@@ -114,36 +115,7 @@ FORBIDDEN_TERMS = (
 
 
 # ---------------------------------------------------------------- 기본 헬퍼
-def _has_batchim(word):
-    w = str(word or "")
-    if not w:
-        return False
-    ch = w[-1]
-    if ch in _HANJA_READ:
-        ch = _HANJA_READ[ch]
-    if "가" <= ch <= "힣":
-        return (ord(ch) - 0xAC00) % 28 != 0
-    return False
-
-
-def _eun(word):
-    return "은" if _has_batchim(word) else "는"
-
-
-def _eul(word):
-    return "을" if _has_batchim(word) else "를"
-
-
-def _i_ga(word):
-    return "이" if _has_batchim(word) else "가"
-
-
-def _gwa(word):
-    return "과" if _has_batchim(word) else "와"
-
-
-def _ro(word):
-    return "으로" if _has_batchim(word) else "로"
+from .josa import has_batchim as _has_batchim, eun as _eun, eul as _eul, i as _i_ga, gwa as _gwa, ro as _ro  # v0.5.5.10
 
 
 def _s(v, default="—"):
@@ -179,9 +151,9 @@ def _stars_for(groups):
 
 def _group_label(gender):
     if gender == "M":
-        return "재성(정재·편재)"
+        return "재물 기운(정재·편재)"
     if gender == "F":
-        return "관성(정관·편관)"
+        return "책임·자리 기운(정관·편관)"
     return "재성·관성(성별 미상 — 두 갈래 병기)"
 
 
@@ -345,12 +317,12 @@ def _other_natal_relations(receipt, day_branch):
 
 # ---------------------------------------------------------------- 문장 조각
 def _fmt_surface(items):
-    return " · ".join("%s %s(%s)" % (_POS_GAN_KO.get(x.get("pillar"), x.get("pillar")), x.get("char"), x.get("ten_god")) for x in items)
+    return " · ".join("%s의 %s%s %s" % (_POS_GAN_KO.get(x.get("pillar"), x.get("pillar")), x.get("char"), _eun(x.get("char")), x.get("ten_god")) for x in items)
 
 
 def _fmt_hidden(items):
-    return " · ".join("%s %s 속 %s(%s·%s)" % (_POS_KO.get(x.get("pillar"), x.get("pillar")), x.get("branch"), x.get("char"),
-                                               _s(x.get("role"), "지장간"), x.get("ten_god")) for x in items)
+    return " · ".join("%s %s 속 %s%s %s 기운으로 %s" % (_POS_KO.get(x.get("pillar"), x.get("pillar")), x.get("branch"), x.get("char"),
+                                               _eun(x.get("char")), _s(x.get("role"), "지장간"), x.get("ten_god")) for x in items)
 
 
 def _pos_names(positions):
@@ -393,7 +365,7 @@ def _describe_group(gender, group, group_counts, dm):
     sc = int(block.get("surface_count") or len(surface))
     hc = int(block.get("hidden_count") or len(hidden))
     total = int(block.get("total") or (sc + hc))
-    star_line = " · ".join("%s %d" % (s, counts[s]) for s in stars)
+    star_line = " · ".join("%s %d개" % (s, counts[s]) for s in stars)
     head = "%s은 %s로, 겉 천간에 %d개·지지 속 지장간에 %d개 — 모두 %d개다." % (group, star_line, sc, hc, total)
     bits = [head]
     if total == 0:
@@ -404,14 +376,14 @@ def _describe_group(gender, group, group_counts, dm):
         bits.append("겉 천간에는 없고 지지 속에만 잠들어 있다 — 처음에는 속내를 잘 드러내지 않다가 가까워질수록 제 빛을 낸다.")
     locs = []
     if surface:
-        locs.append("겉으로는 %s" % _fmt_surface(surface))
+        locs.append("겉 하늘 글자(천간)에는 %s" % _fmt_surface(surface))
     if hidden:
-        locs.append("속으로는 %s" % _fmt_hidden(hidden))
+        locs.append("땅 글자(지지) 속에는 %s" % _fmt_hidden(hidden))
     if locs:
-        bits.append(" ".join(locs).rstrip(".") + ".")
+        bits.append(". ".join(x.rstrip(".") for x in locs) + ".")
     jeong, pyeon = counts.get(stars[0], 0), counts.get(stars[1], 0)
     if jeong > 0 and pyeon > 0:
-        bits.append("정과 편이 함께 보인다 — 한 우물의 안정과 새 판을 넓히는 기세가 같이 있어, 마음이 어느 쪽으로 기울 때인지가 인연의 관건이 된다.")
+        bits.append("정(바른 쪽)과 편(치우친 쪽)이 함께 보인다 — 한 우물의 안정과 새 판을 넓히는 기세가 같이 있어, 마음이 어느 쪽으로 기울 때인지가 인연의 관건이 된다.")
     elif jeong > 0:
         bits.append("%s 한 갈래만 서 있어 한 결로 곧게 가는 인연을 택하는 편이다." % stars[0])
     elif pyeon > 0:
@@ -432,12 +404,12 @@ def _relation_sentence(ev, day_branch):
     pos_txt = _pos_names(opos)
     if kind == "육합":
         gl = " ".join(_HE_GLOSS[p] for p in opos if p in _HE_GLOSS) or "서로 손을 잡고 한 방향으로 이어지는 쪽"
-        return "나의 자리(일지) %s%s %s(%s)%s가 육합(두 글자가 짝을 이룸, %s)으로 묶여 있다 — 배우자 자리가 그 자리와 손을 잡으니 %s." % (
+        return "나의 자리(일지) %s%s %s(%s)%s 육합(두 글자가 짝을 이룸, %s)으로 묶여 있다 — 배우자 자리가 그 자리와 손을 잡으니 %s." % (
             day_branch, _i_ga(day_branch), other, pos_txt, _gwa(other), _s(ev.get("element"), "合"), gl)
     if kind == "충":
         gl = " ".join(_CHONG_GLOSS[p] for p in opos if p in _CHONG_GLOSS) or "서로 다른 리듬이 맞부딪혀 판을 바꾸는 자극"
-        txt = "나의 자리(일지) %s%s %s(%s)%s가 충(맞부딪힘)한다 — 전통 해석은 맞부딪힘을 '변화·이동의 자극'으로 본다. %s로 읽는다." % (
-            day_branch, _i_ga(day_branch), other, pos_txt, _gwa(other), gl)
+        txt = "나의 자리(일지) %s%s %s(%s)%s 충(맞부딪힘)한다 — 전통 해석은 맞부딪힘을 '변화·이동의 자극'으로 본다. %s%s 읽는다." % (
+            day_branch, _i_ga(day_branch), other, pos_txt, _gwa(other), gl, _ro(gl))
         if ev.get("goji"):
             txt += " 네 창고 자리의 충(辰戌·丑未)은 몸이 강하고 조건이 갖춰질 때만 잠재된 결이 드러난다고 보는 신중한 해석이라 단정하지 않는다."
         return txt
@@ -457,11 +429,11 @@ def _mark_sentence(m, day_branch):
     other = m.get("other") or ""
     pos_txt = _pos_names(m.get("other_positions") or [])
     if kind == "형":
-        return "형(서로 갈림, 참고) 표지 — 나의 자리(일지) %s%s %s(%s)%s %s(%s). 전통 해석은 서로 맞대어 갈리는 결로 보지만, 기존 계산은 주 판정에서 빼고 참고로만 적는다." % (
-            day_branch, _gwa(day_branch), other, pos_txt, _gwa(other), _s(m.get("label"), "형 참고"), _s(m.get("pair")))
+        return "형(서로 갈리는 기운, 참고) 표지 — 나의 자리(일지) %s%s %s(%s)%s %s(%s). 전통 해석은 서로 맞대어 갈리는 결로 보지만, 기존 계산은 주 판정에서 빼고 참고로만 적는다." % (
+            day_branch, _gwa(day_branch), other, pos_txt, _i_ga(other), _s(m.get("label"), "형 참고"), _s(m.get("pair")))
     if kind == "해":
         return "해(은근히 걸림, 참고) 표지 — 나의 자리(일지) %s%s %s(%s)%s %s로 스친다. 서운함이 속에 쌓이지 않게 말을 곧게 하는 편이 좋다는 전통의 참고 자리다." % (
-            day_branch, _gwa(day_branch), other, pos_txt, _gwa(other), _s(m.get("pair")))
+            day_branch, _gwa(day_branch), other, pos_txt, _i_ga(other), _s(m.get("pair")))
     return ""
 
 
@@ -500,11 +472,11 @@ def _daeun_sentence(pillar, label, dm, day_branch, natal_set, stars):
         rel_txt = "지지 %s%s 일지 %s%s 육합·충·형·해로 직접 부딪히는 자리는 없다 — 배우자궁을 흔들기보다 은은하게 지나가는 구간이다" % (
             br, _eun(br), day_branch, _gwa(day_branch))
     if label == "지금":
-        head = "지금은 제%s대운 %s(만 %s~%s세, %s~%s) 구간이다." % (
+        head = "지금은 제%s번째 10년 흐름 %s(만 %s~%s세, %s~%s) 구간이다." % (
             _s(pillar.get("index")), gz, _s(pillar.get("start_age_man")), _s(pillar.get("end_age_man")),
             _s(pillar.get("start_date")), _s(pillar.get("end_date")))
     else:
-        head = "다음 대운은 제%s대운 %s(만 %s~%s세, %s~%s)이며," % (
+        head = "다음은 제%s번째 10년 흐름 %s(만 %s~%s세, %s~%s)이며," % (
             _s(pillar.get("index")), gz, _s(pillar.get("start_age_man")), _s(pillar.get("end_age_man")),
             _s(pillar.get("start_date")), _s(pillar.get("end_date")))
     body = "천간 %s%s %s, 지지 %s 본기 %s%s %s — %s. %s." % (
@@ -534,10 +506,10 @@ def _year_signal(year, gz, dgz, natal_set, day_branch, dm, stars):
     for m in main_rel:
         if m["kind"] == "육합":
             labels.append("일지 육합(짝을 이룸)")
-            notes.append("세운 지지 %s%s가 나의 자리(일지) %s%s와 육합(두 글자가 짝을 이룸, %s)으로 묶여 인연의 끈이 이어지는 자리다." % (br, _i_ga(br), day_branch, _gwa(day_branch), _s(m.get("element"), "合")))
+            notes.append("세운 지지 %s%s 나의 자리(일지) %s%s 육합(두 글자가 짝을 이룸, %s)으로 묶여 인연의 끈이 이어지는 자리다." % (br, _i_ga(br), day_branch, _gwa(day_branch), _s(m.get("element"), "合")))
         elif m["kind"] == "충":
             labels.append("일지 충(맞부딪힘)")
-            notes.append("세운 지지 %s%s가 나의 자리(일지) %s%s와 충(맞부딪힘)해 자리 옮김·판 바뀜의 자극이 생기는 해다." % (br, _i_ga(br), day_branch, _eul(day_branch)))
+            notes.append("세운 지지 %s%s 나의 자리(일지) %s%s 충(맞부딪힘)해 자리 옮김·판 바뀜의 자극이 생기는 해다." % (br, _i_ga(br), day_branch, _eul(day_branch)))
     for t in tri:
         labels.append(t["label"])
         notes.append("세운 지지 %s%s 원국과 함께 %s — 판이 커지는 해다." % (br, _i_ga(br), t["label"]))
@@ -631,16 +603,16 @@ def _build(receipt):
         if day_hidden_stars:
             palace_gloss += " 더불어 지장간 속에 %s가 숨어 있어, 배우자궁 안에 인연의 별이 함께 깃든 자리다." % " · ".join(
                 dict.fromkeys(x["ten_god"] for x in day_hidden_stars))
-    p1 = ("인연의 결 — 배우자궁(일지). 일지 %s%s 배우자궁으로 삼는다. 일간 %s 기준으로 일지의 본기 %s%s %s이고, 속 지장간은 %s이다. %s"
+    p1 = ("인연의 결 — 배우자 자리(일지). 일지 %s%s 배우자 자리로 삼는다. 일간(나를 뜻하는 글자) %s 기준으로 일지의 주된 기운(본기) %s%s %s이고, 속에 숨은 글자(지장간)는 %s이다. %s"
           % (db, _eul(db), _s(day.get("stem"), "—"), day_main_qi, _eun(day_main_qi), _s(day_main_tg, "—"), day_hidden_txt, palace_gloss))
 
     # ---- 2) 배우자성
     if gender == "M":
-        lead2 = "배우자성 — 남명은 재성(정재·편재)을 배우자성으로 본다. 내가 거두고 챙기는 자리의 별이 곧 인연의 자리다."
+        lead2 = "배우자 기운(배우자성) — 남자는 정재·편재라는 재물 기운을 배우자 기운으로 본다. 내가 거두고 챙기는 자리의 별이 곧 인연의 자리다."
     elif gender == "F":
-        lead2 = "배우자성 — 여명은 관성(정관·편관)을 배우자성으로 본다. 나를 다스리고 방향을 세우는 자리의 별이 곧 인연의 자리다."
+        lead2 = "배우자 기운(배우자성) — 여자는 정관·편관이라는 책임·자리 기운을 배우자 기운으로 본다. 나를 다스리고 방향을 세우는 자리의 별이 곧 인연의 자리다."
     else:
-        lead2 = "배우자성 — 성별 정보가 없어 재성(정재·편재)·관성(정관·편관) 두 갈래를 함께 놓고 읽는다. 남명은 재성, 여명은 관성만 본다."
+        lead2 = "배우자 기운(배우자성) — 성별 정보가 없어 재물 기운(정재·편재)·책임·자리 기운(정관·편관) 두 갈래를 함께 놓고 읽는다. 남자는 재물 기운, 여자는 책임·자리 기운만 본다."
     group_desc = [_describe_group(gender, g, gc, dm) for g in groups]
     p2 = lead2 + " " + " ".join(d["text"] for d in group_desc)
 
@@ -667,10 +639,10 @@ def _build(receipt):
             other = pair[1] if pair[0] == dm else pair[0]
             tg_other = ten_god(dm, other)
             if tg_other in stars:
-                stem_hes.append("하늘 글자로는 나를 뜻하는 글자(일간) %s%s이 %s%s와 천간합(하늘 글자끼리 손잡음, %s)을 이룬다 — 상대가 일간 기준 %s로 배우자 기운에 든다. 인연의 끈이 겉 천간에서 직접 맺어지는 결이다." % (
+                stem_hes.append("하늘 글자로는 나를 뜻하는 글자(일간) %s%s %s%s 천간합(하늘 글자끼리 손잡음, %s)을 이룬다 — 상대가 일간 기준 %s로 배우자 기운에 든다. 인연의 끈이 겉 천간에서 직접 맺어지는 결이다." % (
                     dm, _i_ga(dm), other, _gwa(other), _s(it.get("element"), "合"), tg_other))
             else:
-                stem_hes.append("하늘 글자로는 나를 뜻하는 글자(일간) %s%s이 %s%s와 천간합(하늘 글자끼리 손잡음, %s)을 이룬다 — 상대는 일간 기준 %s로, 인연의 별과는 다른 자리와 묶인 결이다." % (
+                stem_hes.append("하늘 글자로는 나를 뜻하는 글자(일간) %s%s %s%s 천간합(하늘 글자끼리 손잡음, %s)을 이룬다 — 상대는 일간 기준 %s로, 인연의 별과는 다른 자리와 묶인 결이다." % (
                     dm, _i_ga(dm), other, _gwa(other), _s(it.get("element"), "合"), tg_other))
     if not stem_hes:
         stem_hes.append("나를 뜻하는 글자(일간)가 다른 하늘 글자와 천간합으로 묶인 자리는 없다.")
@@ -699,7 +671,7 @@ def _build(receipt):
         stt = wang.get(el, "—")
         gloss = _WANG_GLOSS.get(stt, "")
         if month_el == el:
-            rel_txt = "월지와 같은 오행이라 계절의 기운이 인연의 결로 곧장 이어진다"
+            rel_txt = "태어난 달의 땅 글자(월지)와 같은 오행이라 계절의 기운이 인연의 결로 곧장 이어진다"
         elif GENERATES.get(month_el) == el:
             rel_txt = "월지가 배우자성을 낳아 주니 가정·환경이 인연을 밀어 주는 결이다"
         elif GENERATES.get(el) == month_el:
@@ -719,12 +691,12 @@ def _build(receipt):
     if need_elements:
         hit_need = [el for el in dict.fromkeys(spouse_elements_all) if el in need_elements]
         if hit_need:
-            need_txt = "원국의 조후가 필요로 하는 오행(%s) 안에 배우자성이 들어 있다 — 계절의 균형을 채우는 자리라 인연이 숨통이 되는 면이 있다." % "·".join(dict.fromkeys(need_elements))
+            need_txt = "타고난 여덟 글자의 온도·습도 균형(조후)이 필요로 하는 오행(%s) 안에 배우자 기운(배우자성)이 들어 있다 — 계절의 균형을 채우는 자리라 인연이 숨통이 되는 면이 있다." % "·".join(dict.fromkeys(need_elements))
         else:
-            need_txt = "원국의 조후가 부르는 오행(%s)에는 배우자성이 없어, 인연의 결은 조후와 다른 축에서 읽는다." % "·".join(dict.fromkeys(need_elements))
+            need_txt = "타고난 여덟 글자의 온도·습도 균형(조후)이 부르는 오행(%s)에는 배우자 기운(배우자성)이 없어, 인연의 결은 조후와 다른 축에서 읽는다." % "·".join(dict.fromkeys(need_elements))
     else:
         need_txt = ""
-    p4 = ("월지 흐름 — 월지 %s%s %s 계절의 %s 자리다. 생일 시점 월령의 사령은 %s(%s)이고 일간 %s 기준으로 %s이다. 이 달의 계절 기세는 %s에 놓인다. %s %s"
+    p4 = ("태어난 달의 땅 글자(월지) 흐름 — 월지 %s%s %s 계절의 %s 자리다. 태어난 달을 다스리는 기운(사령)은 %s(%s)이고 일간(나를 뜻하는 글자) %s 기준으로 %s이다. 이 달의 계절 기세는 %s에 놓인다. %s %s"
           % (mb, _eun(mb), sko, _s(bc.get("position"), "—"), _s(commander, "—"), _s(cmd_role, "—"),
              _s(dm, "—"), _s(cmd_tg, "—"), wang_txt, " ".join(spouse_el_lines), need_txt)).strip()
 
@@ -805,14 +777,14 @@ def _build(receipt):
             return "%s%s 일지 %s 사이에는 직접 합충이 없어 각자 결을 지키며 담백하게 나란히 서 있다" % (name, _gwa(name), db)
         return "%s%s 일지 %s 사이에 %s 자리가 놓여 있다" % (name, _gwa(name), db, " · ".join(dict.fromkeys(parts)))
 
-    fam_bits = [_family_clause("month", "부모·가업 자리인 월지")]
+    fam_bits = [_family_clause("month", "부모·가업 자리인 태어난 달의 땅 글자(월지)")]
     if time_known:
-        fam_bits.append(_family_clause("hour", "자녀·말년 자리인 시지"))
+        fam_bits.append(_family_clause("hour", "자녀·말년 자리인 시지(태어난 시각의 땅 글자)"))
     else:
-        fam_bits.append("태어난 시간이 없어 시지(자녀·말년 자리)는 유보한다 — 월지와 일지 두 자리로만 가정 축을 읽는다")
+        fam_bits.append("태어난 시간이 없어 자녀·말년 자리(시지)는 유보한다 — 태어난 달의 땅 글자(월지)와 일지 두 자리로만 가정 축을 읽는다")
     in_cnt = int((gc.get("인성") or {}).get("total") or 0)
     sh_cnt = int((gc.get("식상") or {}).get("total") or 0)
-    fam_bits.append("가정 안에서 일간이 받는 기운은 인성 %d개(나를 감싸고 채워 주는 기운), 식상 %d개(내가 쏟아내고 돌보는 기운)다" % (in_cnt, sh_cnt))
+    fam_bits.append("가정 안에서 일간이 받는 기운은 받아들임·배움(인성) %d개(나를 감싸고 채워 주는 기운), 표현(식상) %d개(내가 쏟아내고 돌보는 기운)다" % (in_cnt, sh_cnt))
     if in_cnt > 0 and sh_cnt > 0:
         fam_bits.append("받는 기운과 내어 주는 기운이 함께 있어 주고받는 살림이 어울린다")
     elif in_cnt == 0 and sh_cnt == 0:
@@ -825,8 +797,8 @@ def _build(receipt):
 
     # ---- 7) 안내·한계·폴백
     notes = []
-    notes.append("이 문단은 원국의 일지·배우자성·합충·월지 흐름과 대운·세운 간지가 맞닿는 자리만 읽어 조립한 참고용 전통 명리 해석이다. 결혼 여부·배우자의 유무·인연의 시기와 결과를 단정하지 않으며, 맞고 틀림을 미리 장담하지도 않는다.")
-    notes.append("합·충은 조후·억부·격국 점수에 반영하지 않는 구조 참고 표지이고, 형·해는 전통 표기 참고로만 적었다.")
+    notes.append("이 문단은 타고난 여덟 글자의 일지·배우자 기운(배우자성)·맞물림·부딪힘(합충)·태어난 달의 땅 글자(월지) 흐름과 10년 흐름·한 해 흐름 간지가 맞닿는 자리만 읽어 엮은 참고용 전통 해석이다. 결혼 여부·배우자의 유무·인연의 시기와 결과를 단정하지 않으며, 맞고 틀림을 미리 장담하지도 않는다.")
+    notes.append("맞물림·부딪힘은 온도·습도 균형(조후)·기운 세기(억부)·짜인 틀(격국) 점수에 넣지 않는 구조 참고 표지이고, 형·해는 전통 표기 참고로만 적었다.")
     if not time_known:
         notes.append("태어난 시간이 없어 시주를 뺀 3주(연·월·일) 기준으로 읽었다 — 시지가 더해지면 가정 축의 뒷자리가 달라질 수 있다.")
     bflags = []
@@ -843,10 +815,10 @@ def _build(receipt):
 
     # ---- facts
     facts = [
-        {"k": "배우자궁(일지)", "v": "%s · 본기 %s(%s) · 지장간 %s" % (db, day_main_qi, _s(day_main_tg, "—"), day_hidden_txt)},
+        {"k": "배우자 자리(일지)", "v": "%s · 주된 기운(본기) %s(%s) · 땅 속 숨은 글자(지장간) %s" % (db, day_main_qi, _s(day_main_tg, "—"), day_hidden_txt)},
         {"k": "배우자성", "v": "%s — %s" % (_group_label(gender), " / ".join(
             "%s %d개(겉 %d·속 %d)" % (d["group"], d["total"], d["surface_count"], d["hidden_count"]) for d in group_desc))},
-        {"k": "월지 · 사령", "v": "%s(%s·%s) · 사령 %s(%s·%s)" % (_s(mb), sko, _s(bc.get("position"), "—"), _s(commander, "—"), _s(cmd_role, "—"), _s(cmd_tg, "—"))},
+        {"k": "태어난 달의 땅 글자(월지) · 그 달을 다스리는 기운(사령)", "v": "%s(%s·%s) · 사령 %s(%s·%s)" % (_s(mb), sko, _s(bc.get("position"), "—"), _s(commander, "—"), _s(cmd_role, "—"), _s(cmd_tg, "—"))},
     ]
     if day_events or day_marks:
         ev_labels = []
@@ -854,13 +826,13 @@ def _build(receipt):
             ev_labels.append("%s %s" % (e.get("other"), e.get("label")))
         for m in day_marks:
             ev_labels.append("%s %s" % (m.get("other"), m.get("label")))
-        facts.append({"k": "일지 합충", "v": " · ".join(dict.fromkeys(ev_labels))})
+        facts.append({"k": "배우자 자리 맞물림·부딪힘(합충)", "v": " · ".join(dict.fromkeys(ev_labels))})
     else:
-        facts.append({"k": "일지 합충", "v": "직접 걸린 합충 없음"})
+        facts.append({"k": "배우자 자리 맞물림·부딪힘(합충)", "v": "직접 걸린 맞물림·부딪힘 없음"})
     if cur_meta:
-        facts.append({"k": "지금 대운", "v": "제%s대운 %s (%s~%s)" % (cur_meta["index"], cur_meta["ganzhi"], cur_meta["start_date"], cur_meta["end_date"])})
+        facts.append({"k": "지금 10년 흐름", "v": "제%s번째 10년 흐름 %s (%s~%s)" % (cur_meta["index"], cur_meta["ganzhi"], cur_meta["start_date"], cur_meta["end_date"])})
     if next_meta:
-        facts.append({"k": "다음 대운", "v": "제%s대운 %s (%s~%s)" % (next_meta["index"], next_meta["ganzhi"], next_meta["start_date"], next_meta["end_date"])})
+        facts.append({"k": "다음 10년 흐름", "v": "제%s번째 10년 흐름 %s (%s~%s)" % (next_meta["index"], next_meta["ganzhi"], next_meta["start_date"], next_meta["end_date"])})
     facts.append({"k": "안내", "v": "참고용 전통 해석 — 단정 없음"})
     facts.append({"k": "버전", "v": "spouse_family_axis " + MODULE_VERSION})
 
@@ -916,11 +888,11 @@ def _build(receipt):
         "fallbacks": {"gender_unknown": gender == "U", "time_unknown": not time_known, "boundary_flags": bflags},
     }
 
-    return {
+    return _josa.fix_obj({
         "id": SECTION_ID, "no": SECTION_NO, "title": SECTION_TITLE, "subtitle": SECTION_SUBTITLE,
         "paragraphs": paragraphs, "facts": facts, "rows": rows,
         "module_version": MODULE_VERSION, "axis": axis,
-    }
+    })
 
 
 __all__ = ["MODULE_VERSION", "REFERENCE_DATE", "SECTION_ID", "FORBIDDEN_TERMS",

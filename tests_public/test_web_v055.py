@@ -176,8 +176,8 @@ def main():
 
     # 8) SW · manifest
     sw = (WEB / "sw.js").read_text(encoding="utf-8")
-    check("sw.js 캐시 saju-weather-v0.5.5.8 · 루프 영상 12종 PRECACHE 포함",
-          'var CACHE = "saju-weather-v0.5.5.8";' in sw and all(f'./assets/zodiac/loop/{k}.mp4' in sw for k in ZODIAC_KEYS))
+    check("sw.js 캐시 saju-weather-v0.5.5.11 · 루프 영상 12종 PRECACHE 포함",
+          'var CACHE = "saju-weather-v0.5.5.11";' in sw and all(f'./assets/zodiac/loop/{k}.mp4' in sw for k in ZODIAC_KEYS))
     check("sw.js: 옛 캐시(v0.5.4.1) 미사용", "v0.5.4.1" not in sw)
 
     # 9) 버전 표기

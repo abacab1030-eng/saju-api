@@ -102,7 +102,7 @@ def main():
               and ss["groups"][want_group]["total"] == gc["total"]
               and ss["groups"][want_group]["surface_count"] == gc["surface_count"]
               and ss["groups"][want_group]["hidden_count"] == gc["hidden_count"]
-              and ("남명은 재성" in e["paragraphs"][1] if c["gender"] == "M" else "여명은 관성" in e["paragraphs"][1]))
+              and ("남자는 정재·편재라는 재물 기운" in e["paragraphs"][1] if c["gender"] == "M" else "여자는 정관·편관이라는 책임·자리 기운" in e["paragraphs"][1]))
         # 궁성득위 판정 = 일지 본기 십성이 배우자성 집단에 속하는지
         onp = day["branch_main_qi_ten_god"] in want_stars
         check(f"{tag}: 궁성득위 판정 일치(일지 본기 십성 {day['branch_main_qi_ten_god']} → {onp})",
@@ -143,7 +143,7 @@ def main():
         # 가정 축 — 시간 모름이면 시지 유보
         if c["birth_time"] == "unknown":
             check(f"{tag}: 시간 모름 — 시지 유보 문장 · fallbacks.time_unknown True · 시지(자녀·말년 자리) 단정 0",
-                  "시지(자녀·말년 자리)는 유보" in e["paragraphs"][5] and ax["fallbacks"]["time_unknown"] is True
+                  "자녀·말년 자리(시지)는 유보" in e["paragraphs"][5] and ax["fallbacks"]["time_unknown"] is True
                   and ax["family"]["hour_known"] is False and "가정 축" in e["paragraphs"][5])
         else:
             check(f"{tag}: 시간 있음 — 시지 가정 축 문장 · hour_known True",
@@ -157,7 +157,7 @@ def main():
         hits = [w for w in BANNED_CLAIMS if w in blob]
         check(f"{tag}: 공포 조장·비하·정확도 주장 문구 0건", not hits, hits)
         # 참고용·단정 없음 안내
-        check(f"{tag}: 참고용 전통 해석·단정 없음 안내 문장", "참고용 전통 명리 해석" in e["paragraphs"][-1]
+        check(f"{tag}: 참고용 전통 해석·단정 없음 안내 문장", "참고용 전통 해석" in e["paragraphs"][-1]
               and "단정하지 않" in e["paragraphs"][-1] and "참고용 전통 해석 — 단정 없음" in _short(e["facts"]))
 
     # 결정론
@@ -198,10 +198,10 @@ def main():
     html = (WEB / "index.html").read_text(encoding="utf-8")
     sw = (WEB / "sw.js").read_text(encoding="utf-8")
     cfg = (WEB / "config.js").read_bytes()
-    check("index.html 헤더 v0.5.5.7 · 훅 __sajuV0556(version 0.5.5.6) · __sajuV0557(version 0.5.5.7)",
-          "<!-- 사주날씨 web v0.5.5.8" in html and 'window.__sajuV0556 = { version: "0.5.5.6"' in html and 'window.__sajuV0557 = { version: "0.5.5.7"' in html)
-    check("sw.js CACHE == saju-weather-v0.5.5.8 · 머리말 v0.5.5.6",
-          'var CACHE = "saju-weather-v0.5.5.8";' in sw and "사주날씨 v0.5.5.8 서비스 워커" in sw)
+    check("index.html 헤더 v0.5.5.9 · 훅 __sajuV0556(version 0.5.5.6) · __sajuV0557(version 0.5.5.7)",
+          "<!-- 사주날씨 web v0.5.5.11" in html and 'window.__sajuV0556 = { version: "0.5.5.6"' in html and 'window.__sajuV0557 = { version: "0.5.5.7"' in html)
+    check("sw.js CACHE == saju-weather-v0.5.5.11 · 머리말 v0.5.5.9",
+          'var CACHE = "saju-weather-v0.5.5.11";' in sw and "사주날씨 v0.5.5.11 서비스 워커" in sw)
     check("config.js 불변(832 B) — BGM·신규 기능으로 config 수정 0",
           len(cfg) == 832 and "BGM" not in cfg.decode("utf-8", errors="ignore"))
     check("미혼/기혼 체크박스·결혼 여부 선택 칸 0건(웹+엔진)",

@@ -19,13 +19,14 @@ from .constants import BRANCH_CLIMATE, HIDDEN_MAIN, LAYER_SCALE, STEM_ELEMENT, t
 from .cumulative import climate_contribution
 from .daeun import daeun_at
 from .johu import temp_ko as _tko, hum_ko as _hko, state_label_ko as _state_ko
+from . import josa as _josa_mod
 
 MODULE_VERSION = "v0.5"
 REFERENCE_DATE = date(2026, 12, 25)   # v0.5 기준일 — "현재 대운" 판정에 쓴다(같은 입력 → 항상 같은 문장)
 SEUN_YEARS = (2026, 2027)
 
 PILLAR_KO = {"year": "연", "month": "월", "day": "일", "hour": "시"}
-PILLAR_LOC_KO = {"year": "연간", "month": "월간", "day": "일간", "hour": "시주 천간"}
+PILLAR_LOC_KO = {"year": "연간", "month": "월간", "day": "일간", "hour": "시주(태어난 시각 기둥)의 하늘 글자"}
 
 # 한자 글자의 한국식 읽기(조사 이/가 · 은/는 선택용)
 _HANJA_READING = {
@@ -35,13 +36,8 @@ _HANJA_READING = {
 
 
 def _josa(word, cons_form, vowel_form):
-    """받침 유무에 맞는 조사를 고른다(한자는 한국식 읽기 기준)."""
-    w = str(word or "")
-    if not w:
-        return vowel_form
-    r = _HANJA_READING.get(w[-1], w[-1])
-    has_batchim = "가" <= r <= "힣" and (ord(r) - 0xAC00) % 28 != 0
-    return cons_form if has_batchim else vowel_form
+    """받침 유무에 맞는 조사를 고른다(한자·괄호 음 기준, v0.5.5.10 공용 헬퍼)."""
+    return cons_form if _josa_mod.has_batchim(word) else vowel_form
 
 GROUP_ORDER = ("관성", "재성", "식상", "비겁", "인성")
 
@@ -171,17 +167,17 @@ def _shift_direction(temp_score, temp_label, shift):
         return "변화가 거의 없는 중립 구간(±0.25 이내)"
     t = _f(temp_score)
     if t >= 2.2:
-        return "원국의 %s 기울기를 더하는 방향" % temp_label
+        return "타고난 여덟 글자의 %s 기울기를 더하는 방향" % temp_label
     if t <= -2.2:
-        return "원국의 %s 기울기를 더하는 방향" % temp_label
+        return "타고난 여덟 글자의 %s 기울기를 더하는 방향" % temp_label
     if 0.8 <= t < 2.2:
         if shift > 0:
             return "원국의 따뜻한 기울기를 더하는 방향"
         return "원국의 따뜻한 기울기를 덜어내는 방향"
     if -2.2 < t <= -0.8:
         if shift > 0:
-            return "원국의 찬 기울기를 덜어내는 방향"
-        return "원국의 찬 기울기를 더하는 방향"
+            return "타고난 여덟 글자의 찬 기울기를 덜어내는 방향"
+        return "타고난 여덟 글자의 찬 기울기를 더하는 방향"
     return "중화권에서 %s 쪽으로 이동하는 방향" % ("따뜻한" if shift > 0 else "서늘한")
 
 
@@ -595,7 +591,7 @@ def build_interpretation(receipt, reference_date=None):
 
     # ================= summary_bullets =================
     need_bullet = need_txt or ("·".join(lookup.get("need_elements") or []) or "—")
-    b1 = "%s 일간 · 타고난 여덟 글자 %s·%s — 조후 보완 %s" % (dm_label, _tko(cl["tlabel"]), _hko(cl["hlabel"]), need_bullet)
+    b1 = "%s 일간 · 타고난 여덟 글자 %s·%s — 온도·습도 균형 보완 %s" % (dm_label, _tko(cl["tlabel"]), _hko(cl["hlabel"]), need_bullet)
     if provisional:
         b1 += " (시각 미상 3주 기준)"
     b2 = "기운 세기(억부) %s(지지도 %s%%) · 짜인 틀(격국) %s · 뿌리(통근) %s" % (strength or "—", "%.1f" % support_ratio, structure or "—", root_strength or "—")
@@ -633,7 +629,7 @@ def build_interpretation(receipt, reference_date=None):
             seun27["window"]["start"], seun27["window"]["end"], _sg(seun27["shift"])),
     }
 
-    return {
+    return _josa_mod.fix_obj({
         "module_version": MODULE_VERSION,
         "method": "고정 코드 규칙 조립 — 엔진 영수증 수치만 사용(LLM·외부 API 없음)",
         "reference_date": ref.isoformat(),
@@ -646,7 +642,7 @@ def build_interpretation(receipt, reference_date=None):
         "timing": timing,
         "summary_bullets": summary_bullets,
         "evidence": evidence,
-    }
+    })
 
 
 def _relation_explain(temp_rel, hum_rel):
@@ -733,19 +729,12 @@ def build_pair_summary(pair_receipt):
         s3 = "%s이고, 점수나 좋고 나쁨을 단정하지 않고 온도·습도의 방향과 흐름이 바뀌는 시기, 해마다 움직이는 방향만 나란히 비교한 결과예요." % ", ".join(year_bits)
     else:
         s3 = "점수나 좋고 나쁨을 단정하지 않고 온도·습도의 방향과 흐름이 바뀌는 시기, 해마다 움직이는 방향만 나란히 비교한 결과예요."
-    return " ".join(x for x in (s1, s2, s3) if x)
+    return _josa_mod.fix_text(" ".join(x for x in (s1, s2, s3) if x))
 
 
 def _ko_josa(text, cons_form, vowel_form):
-    """한글 받침 유무로 조사 선택(받침 있으면 cons_form, 없으면 vowel_form)."""
-    s = str(text or "")
-    if not s:
-        return vowel_form
-    ch = s[-1]
-    if "가" <= ch <= "힣":
-        return cons_form if (ord(ch) - 0xAC00) % 28 != 0 else vowel_form
-    # 숫자·영문 등은 받침 판단 불가 → 받침 있는 쪽(을/이/은) 기본
-    return cons_form
+    """받침 유무로 조사 선택(v0.5.5.10 공용 헬퍼 — 괄호·한자·숫자 음 포함)."""
+    return cons_form if _josa_mod.has_batchim(text) else vowel_form
 
 
 def _year_direction(shift):
@@ -818,12 +807,12 @@ def build_pair_cards(a_temp, a_hum, b_temp, b_hum, timeline, relations=None):
     else:
         c4 = " ".join(bits) if bits else "올해와 내년은 함께하는 일의 리듬을 맞춰 보기 좋아요."
 
-    return [
+    return _josa_mod.fix_obj([
         {"id": "attraction", "title": PAIR_CARD_TITLES["attraction"], "body": c1, "hint": h1},
         {"id": "clash", "title": PAIR_CARD_TITLES["clash"], "body": c2, "hint": ""},
         {"id": "makeup", "title": PAIR_CARD_TITLES["makeup"], "body": c3, "hint": ""},
         {"id": "years", "title": PAIR_CARD_TITLES["years"], "body": c4, "hint": PAIR_NOTE_2027},
-    ]
+    ])
 
 
 def classify_pair_side(temp_score, hum_score):

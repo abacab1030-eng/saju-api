@@ -40,16 +40,16 @@ def main():
     cfg_b = (WEB / "config.js").read_bytes()
 
     # 1) 버전·패키지 정합성
-    check("sw.js CACHE == saju-weather-v0.5.5.8", 'var CACHE = "saju-weather-v0.5.5.8";' in sw)
-    check("sw.js 머리말 v0.5.5.7 · PRECACHE 전원 실파일 · 206 Range 처리 유지",
-          "사주날씨 v0.5.5.8 서비스 워커" in sw and "partialFromHit" in sw and "206" in sw
+    check("sw.js CACHE == saju-weather-v0.5.5.11", 'var CACHE = "saju-weather-v0.5.5.11";' in sw)
+    check("sw.js 머리말 v0.5.5.9 · PRECACHE 전원 실파일 · 206 Range 처리 유지",
+          "사주날씨 v0.5.5.11 서비스 워커" in sw and "partialFromHit" in sw and "206" in sw
           and all(x not in sw.split("var PRECACHE")[0] for x in ("v0.5.5.3",)))
     m = re.search(r"var PRECACHE = (\[.*?\]);", sw, re.S)
     pre = json.loads(m.group(1)) if m else []
     pre_missing = [x for x in pre if x not in ("./", "./index.html") and not (WEB / x[2:]).is_file()]
-    check("sw.js PRECACHE 75항목 전원 실파일 존재(누락 0)", not pre_missing and len(pre) == 75, (len(pre), pre_missing[:4]))
-    check("index.html 헤더 주석 v0.5.5.7 · 훅(__sajuV0554 version 0.5.5.4 · __sajuV0555 · __sajuV0556 · __sajuV0557)",
-          "<!-- 사주날씨 web v0.5.5.8" in html and 'window.__sajuV0557 = { version: "0.5.5.7"' in html and 'window.__sajuV0555 = { version: "0.5.5.5"' in html and 'window.__sajuV0554 = { version: "0.5.5.4"' in html
+    check("sw.js PRECACHE 76항목 전원 실파일 존재(누락 0)", not pre_missing and len(pre) == 76, (len(pre), pre_missing[:4]))
+    check("index.html 헤더 주석 v0.5.5.9 · 훅(__sajuV0554 version 0.5.5.4 · __sajuV0555 · __sajuV0556 · __sajuV0557)",
+          "<!-- 사주날씨 web v0.5.5.11" in html and 'window.__sajuV0557 = { version: "0.5.5.7"' in html and 'window.__sajuV0555 = { version: "0.5.5.5"' in html and 'window.__sajuV0554 = { version: "0.5.5.4"' in html
           and 'window.__sajuV0553 = { version: "0.5.5.3"' in html and 'window.__sajuV0556 = { version: "0.5.5.6"' in html)
     check("config.js 불변(832 B · 원본 SHA256 유지)", len(cfg_b) == 832 and sha256(cfg_b) == "b7873034abb22d02b9f7b16074b7bd9e80b9c5f4ef48e55fd43867f54efe5d99", (len(cfg_b), sha256(cfg_b)))
     check("engine/web == web 바이트 100% 동일(전 파일)", all((ROOT / "web" / p.relative_to(WEB)).read_bytes() == p.read_bytes() for p in WEB.rglob("*") if p.is_file())
@@ -117,13 +117,13 @@ def main():
     check("모바일 궤도 컨테이너 유지 — max-width 520 · height 214 · 노드 64×78 · 얼굴 46 (v0.5.5.3 그대로)",
           "max-width:520px; height:214px;" in base and "--zo-node-w:64px; --zo-node-h:78px; --zo-face:46px; --zo-name:12px;" in base)
     check("옥황상제 코어 확대 — 모바일 96px(기존 52px의 1.85배) · PC 168px(3.23배) · 관모·얼굴·복장이 보이게 118% 확대·원형 메달리온(z 30)",
-          "--zo-core:96px;" in base and ".zo-core{position:absolute; left:50%; top:50%; width:var(--zo-core); height:var(--zo-core);" in html
+          "--zo-core:112px;" in base and ".zo-core{position:absolute; left:50%; top:50%; width:var(--zo-core); height:var(--zo-core);" in html
           and ".zo-core img{position:absolute; left:-9%; top:-9%; width:118%; height:118%;" in html)
     pc = html[html.index("@media (min-width:1024px){\n  .hero-wrap > .zod-orbit{grid-area:orbit; align-self:stretch;"):]
     pc = pc[:pc.index("/* v0.5.5.4 — PC 히어로 입력 폼을 2단으로")]
-    check("PC(≥1024px) 궤도 허브 확대 — 히어로 1064×420(기존 520×214의 가로 2.05배·세로 1.96배) · 코어 168 · 노드 128×156 · 얼굴 92",
+    check("PC(≥1024px) 궤도 허브 확대 — 히어로 1064×420 · 코어 188 · 노드 128×156 · 얼굴 92",
           "max-width:1064px; height:420px;" in pc
-          and "--zo-core:168px; --zo-node-w:128px; --zo-node-h:156px; --zo-face:92px; --zo-name:17px;" in pc)
+          and "--zo-core:188px; --zo-node-w:128px; --zo-node-h:156px; --zo-face:92px; --zo-name:17px;" in pc)
     check("PC 첫 화면 배치 — 히어로 그리드 '제목·입력 / 궤도 전체 너비 / 날씨 뱃지' · PC 입력 폼 2단 압축(궤도가 첫 화면 안에)",
           'grid-template-areas:"copy form" "orbit orbit" "badge badge"' in html and "#mChartForm{display:grid; grid-template-columns:1fr 1.12fr;" in html
           and 'id="mRowCal"' in html and 'id="mRowTime"' in html)

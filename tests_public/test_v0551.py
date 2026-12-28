@@ -55,7 +55,7 @@ def main():
     # 1) 버전 일관
     check("modern_deep.module_version == v0.5.5.1", deep.get("module_version") == "v0.5.5.1", deep.get("module_version"))
     check("constellations.module_version == v0.5.5.1", deep.get("constellations", {}).get("module_version") == "v0.5.5.1")
-    check("sw.js CACHE == saju-weather-v0.5.5.8", 'var CACHE = "saju-weather-v0.5.5.8";' in sw)
+    check("sw.js CACHE == saju-weather-v0.5.5.11", 'var CACHE = "saju-weather-v0.5.5.11";' in sw)
     check("index.html 내장 deep 표 == export_table() (드리프트 0)",
           json.loads(re.search(r'<script type="application/json" id="saju-deep-data">(.*?)</script>', html, re.S).group(1)) == deep)
     check("index.html 내장 pair 표 == export_table() (드리프트 0)",

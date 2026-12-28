@@ -23,6 +23,7 @@ from .johu_chain import direction_score, layer_connection
 from .pair_timing import temp_shift_for_year
 from .weather_text import ALIASES
 from .constants import MONTH_CLIMATE_BASE, TEMP_KO_ATTR, HUM_KO_ATTR
+from . import josa as _josa
 
 MODULE_VERSION = "v0.5.5.8"
 REFERENCE_DATE = date(2026, 12, 28)
@@ -105,7 +106,7 @@ _REL = {
               "다만 편안한 자리에만 머물면 발이 무거워질 수 있으니, 한 달에 한 번은 새로운 바람을 맞아 보라.",
           ],
           "advice": "꾸준히 해 온 일을 한 번 점검하고, 작은 새 시도 하나를 곁들여 보세요."},
-    "寅": {"kind": "neutral", "label": "寅木 — 등불을 밝히는 봄나무", "title": "등불을 밝히는 봄나무의 해",
+    "寅": {"kind": "neutral", "label": "寅木(인목) — 등불을 밝히는 봄나무", "title": "등불을 밝히는 봄나무의 해",
           "headline": "호랑이띠 — 2027년은 등불을 밝히는 봄나무의 해",
           "keywords": ["용기", "시작", "불을 지핌"],
           "paragraphs": [
@@ -114,7 +115,7 @@ _REL = {
               "작은 시작 하나를 오래 이어 가면, 봄나무가 숲을 이루듯 한 해의 판이 넓어진다.",
           ],
           "advice": "배우고 싶었던 것을 시작하고, 혼자보다 여럿이 하는 일에 힘을 실어 보세요."},
-    "辰": {"kind": "neutral", "label": "辰土 — 구름을 머금은 젖은 흙", "title": "구름을 머금은 젖은 흙의 해",
+    "辰": {"kind": "neutral", "label": "辰土(진토) — 구름을 머금은 젖은 흙", "title": "구름을 머금은 젖은 흙의 해",
           "headline": "용띠 — 2027년은 구름을 머금은 젖은 흙의 해",
           "keywords": ["큰 그림", "기회", "유연한 흐름"],
           "paragraphs": [
@@ -333,7 +334,7 @@ def _build(receipt: dict, flow: dict = None) -> dict:
             "ganzhi": mgz, "month_label": _month_label(w, i + 1),
             "period": "%s ~ %s" % (start_kst.strftime("%Y-%m-%d %H:%M"), end_kst.strftime("%Y-%m-%d %H:%M")),
             "score": score, "signals": _signals_fact(sigs),
-            "signal_text": _signals_text(sigs) or "원국과 직접 걸린 합충 없음",
+            "signal_text": _signals_text(sigs) or "타고난 여덟 글자와 직접 걸린 맞물림·부딪힘(합충) 없음",
             "direction": direction.get("direction"), "direction_label": direction.get("label"),
             "benefit": benefit, "gap_fill": gap_fill, "improve": improve,
             "need_hit": sorted({el for el in (STEM_ELEMENT.get(mgz[0]), BRANCH_ELEMENT.get(mgz[1])) if el in need}),
@@ -381,7 +382,7 @@ def _build(receipt: dict, flow: dict = None) -> dict:
     _t = TEMP_KO_ATTR.get(_clim.get("temp_label"), "고른")
     _h = HUM_KO_ATTR.get(_clim.get("hum_label"), "고른")
     one_line = "타고난 온도는 %s 쪽, 습도는 %s 쪽. 그 결 위에 2027년의 바람이 불어옵니다." % (_t, _h)
-    return {
+    return _josa.fix_obj({
         "module_version": MODULE_VERSION, "status": "ok", "year": YEAR, "ganzhi": GANZHI,
         "title": "2027년 내 날씨", "headline": headline, "one_line": one_line,
         "keywords": ["2027 신년운세", "토정비결", "띠별 운세"],
@@ -389,7 +390,7 @@ def _build(receipt: dict, flow: dict = None) -> dict:
         "good_months": good_months, "caution_months": caution_months, "monthly": rows,
         "scene": seun_2027.get("scene") or {"season": "summer", "wx": "sun", "label": "2027 丁未"},
         "caution": "참고용 전통 해석이에요. 한 해의 흐름을 단정하거나 미래를 예언하지 않아요.",
-    }
+    })
 
 
 __all__ = ["MODULE_VERSION", "YEAR", "GANZHI", "build_newyear_2027", "build_zodiac_2027_all"]

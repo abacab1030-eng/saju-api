@@ -79,9 +79,9 @@ def _direction_vs_natal(natal_climate: dict, cum_temp: float, cum_hum: float) ->
     if ti >= hi:
         if nt < 0:
             if dt >= 0.6:
-                return {"direction": "해소 방향(暖 쪽 완화)", "delta_temp": round(dt, 2), "delta_hum": round(dh, 2), "reason": f"원국 寒 기준선 대비 온도 {dt:+.2f} — 火·暖 기운 유입으로 한기 완화"}
+                return {"direction": "해소 방향(暖 쪽 완화)", "delta_temp": round(dt, 2), "delta_hum": round(dh, 2), "reason": f"타고난 여덟 글자가 추운 쪽 기준 대비 온도 {dt:+.2f} — 불·따뜻함 기운이 들어와 추위가 풀린다"}
             if dt <= -0.6:
-                return {"direction": "심화 방향(더 寒)", "delta_temp": round(dt, 2), "delta_hum": round(dh, 2), "reason": f"원국 寒 기준선 대비 온도 {dt:+.2f} — 水·寒 기운 유입으로 한기 심화"}
+                return {"direction": "심화 방향(더 寒)", "delta_temp": round(dt, 2), "delta_hum": round(dh, 2), "reason": f"타고난 여덟 글자가 추운 쪽 기준 대비 온도 {dt:+.2f} — 물·차가움 기운이 들어와 추위가 깊어진다"}
         elif nt > 0:
             if dt <= -0.6:
                 return {"direction": "해소 방향(水·冷 쪽 완화)", "delta_temp": round(dt, 2), "delta_hum": round(dh, 2), "reason": f"원국 暖 기준선 대비 온도 {dt:+.2f} — 水·冷 기운 유입으로 열기 완화"}
@@ -90,9 +90,9 @@ def _direction_vs_natal(natal_climate: dict, cum_temp: float, cum_hum: float) ->
     else:
         if nh < 0:
             if dh >= 0.5:
-                return {"direction": "해소 방향(濕 쪽 완화)", "delta_temp": round(dt, 2), "delta_hum": round(dh, 2), "reason": f"원국 燥 기준선 대비 습도 {dh:+.2f} — 水·濕土 유입으로 건조 완화"}
+                return {"direction": "해소 방향(濕 쪽 완화)", "delta_temp": round(dt, 2), "delta_hum": round(dh, 2), "reason": f"타고난 여덟 글자가 건조한 쪽 기준 대비 습도 {dh:+.2f} — 물·습한 흙 기운이 들어와 건조함이 풀린다"}
             if dh <= -0.5:
-                return {"direction": "심화 방향(더 燥)", "delta_temp": round(dt, 2), "delta_hum": round(dh, 2), "reason": f"원국 燥 기준선 대비 습도 {dh:+.2f} — 火·燥土 유입으로 건조 심화"}
+                return {"direction": "심화 방향(더 燥)", "delta_temp": round(dt, 2), "delta_hum": round(dh, 2), "reason": f"타고난 여덟 글자가 건조한 쪽 기준 대비 습도 {dh:+.2f} — 불·마른 흙 기운이 들어와 건조함이 깊어진다"}
         elif nh > 0:
             if dh <= -0.5:
                 return {"direction": "해소 방향(燥 쪽 완화)", "delta_temp": round(dt, 2), "delta_hum": round(dh, 2), "reason": f"원국 濕 기준선 대비 습도 {dh:+.2f} — 燥土·火 유입으로 과습 완화"}

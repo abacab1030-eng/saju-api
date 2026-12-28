@@ -177,7 +177,7 @@ def main():
     # ---------------- 6) 직접 확인 4건 ----------------
     check("① 배지: chartBoundaryBadgeHTML + '결과가 달라질 수 있음' 문구",
           "function chartBoundaryBadgeHTML(view){" in html and "결과가 달라질 수 있음" in html
-          and "태어난 시간 모름 · 시주 없이 3주로 풀이 — 결과가 달라질 수 있음" in html
+          and "태어난 시간 모름 · 시주(태어난 시각 기둥) 없이 세 기둥으로 풀이 — 결과가 달라질 수 있음" in html
           and "절기·자정 경계에 가까움 — 결과가 달라질 수 있음" in html)
     check("① 배지 자리: 현대 결과 #mChartBadges · 고전 #cChartBadges + render 반영",
           'id="mChartBadges"' in res and 'id="cChartBadges"' in html
@@ -217,8 +217,8 @@ def main():
     check("③ 대화 8답변 값 == 엔진 계산 결과(강점·조심·지금 10년 구간) · 결정론 템플릿", chat_ok, detail)
 
     # ---------------- 7) 버전 · 패키지 불변 ----------------
-    check("sw.js CACHE == saju-weather-v0.5.5.8 · PRECACHE 실파일 전원 존재",
-          'var CACHE = "saju-weather-v0.5.5.8";' in sw and "사주날씨 v0.5.5.8 서비스 워커" in sw
+    check("sw.js CACHE == saju-weather-v0.5.5.11 · PRECACHE 실파일 전원 존재",
+          'var CACHE = "saju-weather-v0.5.5.11";' in sw and "사주날씨 v0.5.5.11 서비스 워커" in sw
           and all((WEB / x[2:]).is_file() for x in re.findall(r'"([^"]+)"', re.search(r"var PRECACHE = (\[.*?\]);", sw, re.S).group(1)) if x.startswith("./") and x not in ("./", "./index.html")))
     cfg = (WEB / "config.js").read_bytes()
     check("config.js 불변(832 B · 원본 SHA256)",

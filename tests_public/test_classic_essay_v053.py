@@ -69,7 +69,7 @@ def main():
               eb["strength"] in json.dumps(sec["eokbu"], ensure_ascii=False) and ("%.1f" % (eb["support_ratio"] * 100)) in json.dumps(sec["eokbu"], ensure_ascii=False))
         gk = r["three_axes"]["gyeokguk"]
         check("격국: 격국명·희신·기신 반영", gk["structure"] in json.dumps(sec["gyeokguk"], ensure_ascii=False) and "희신" in json.dumps(sec["gyeokguk"], ensure_ascii=False))
-        check("십성: 글자 수 분포·순환 연결 반영", "십성 글자 수" in json.dumps(sec["sipsin"], ensure_ascii=False) and "순환" in json.dumps(sec["sipsin"], ensure_ascii=False))
+        check("십성: 글자 수 분포·순환 연결 반영", "관계 기운(십성) 글자 수" in json.dumps(sec["sipsin"], ensure_ascii=False) and "순환" in json.dumps(sec["sipsin"], ensure_ascii=False))
         dr = sec["daeun"]["rows"]
         check("대운: 10행 · 현재 구간 1개 · 십신·기후 누적",
               len(dr) == 10 and sum(1 for x in dr if x["is_current"]) == 1 and all(x["ganzhi"] and x["stem_tg"] and x["commentary"] for x in dr),

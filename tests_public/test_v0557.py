@@ -199,8 +199,8 @@ def main():
     html = (WEB / "index.html").read_text(encoding="utf-8")
     sw = (WEB / "sw.js").read_text(encoding="utf-8")
     cfg = (WEB / "config.js").read_bytes()
-    check("index.html 헤더 v0.5.5.7 · 훅 __sajuV0557(version 0.5.5.7) · __sajuV0556 유지",
-          "<!-- 사주날씨 web v0.5.5.8" in html and 'window.__sajuV0557 = { version: "0.5.5.7"' in html and 'window.__sajuV0556 = { version: "0.5.5.6"' in html)
+    check("index.html 헤더 v0.5.5.9 · 훅 __sajuV0557(version 0.5.5.7) · __sajuV0556 유지",
+          "<!-- 사주날씨 web v0.5.5.11" in html and 'window.__sajuV0557 = { version: "0.5.5.7"' in html and 'window.__sajuV0556 = { version: "0.5.5.6"' in html)
     check("첫 화면 2027 신년운세 버튼(#heroNewYearBtn) + 상단 탭 4개(우리 아이 날씨·만세력 방)",
           'id="heroNewYearBtn"' in html and 'id="tabBtnChild"' in html and 'id="tabBtnManseryeok"' in html
           and 'id="panelModernChild"' in html and 'id="roomManse"' in html and 'id="roomNewYear"' in html)
@@ -219,8 +219,8 @@ def main():
           all(x in html for x in ("ms-pillar", "ms-five-row", "ms-jijeol-box", "renderManse", "openBasicFablesSheet", "data-basic-open")))
     check("흐름 서사 웹 — 개인 흐름 탭/칸·파노라마 버튼·고전방 행 클릭·궁합 만남 해 서사",
           all(x in html for x in ("mFlowNarrative", "data-flow-tab", "pano-flow-btn", "flow-row", "mPairFlowNarrative", "renderPairFlowNarrative", "renderFlowNarrative")))
-    check("sw.js CACHE == saju-weather-v0.5.5.8 · 머리말 v0.5.5.7 · PRECACHE 75항목 유지(BGM 제외)",
-          'var CACHE = "saju-weather-v0.5.5.8";' in sw and "사주날씨 v0.5.5.8 서비스 워커" in sw
+    check("sw.js CACHE == saju-weather-v0.5.5.11 · 머리말 v0.5.5.9 · PRECACHE 76항목 유지(BGM 제외)",
+          'var CACHE = "saju-weather-v0.5.5.11";' in sw and "사주날씨 v0.5.5.11 서비스 워커" in sw
           and "assets/bgm" not in sw and "partialFromHit" in sw)
     check("config.js 불변(832 B · SHA256 유지)", len(cfg) == 832 and hashlib.sha256(cfg).hexdigest() == "b7873034abb22d02b9f7b16074b7bd9e80b9c5f4ef48e55fd43867f54efe5d99")
     check("sig 제거 유지 — SJC- 0 · view.sig 없음 · 미혼/기혼 0",

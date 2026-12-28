@@ -22,6 +22,7 @@ from .johu import hum_label, temp_label, temp_ko, hum_ko, state_label_ko
 from .johu_chain import direction_score, layer_connection
 from .pair_timing import temp_shift_for_year
 from .weather_text import ALIASES
+from . import josa as _josa
 
 MODULE_VERSION = "v0.5.5.8"
 REFERENCE_DATE = date(2026, 12, 28)
@@ -43,6 +44,7 @@ _BRANCH_IMG = {
     "辰": "구름을 머금은 용", "巳": "여름 풀숲의 불꽃", "午": "한낮을 질주하는 말", "未": "볕에 데운 언덕",
     "申": "가을 바람의 칼날", "酉": "서리 내린 보석", "戌": "저녁 산등성의 불빛", "亥": "첫겨울 큰 강물",
 }
+_BRANCH_KO = {"子": "자", "丑": "축", "寅": "인", "卯": "묘", "辰": "진", "巳": "사", "午": "오", "未": "미", "申": "신", "酉": "유", "戌": "술", "亥": "해"}
 _BRANCH_ANIMAL = {"子": "쥐", "丑": "소", "寅": "호랑이", "卯": "토끼", "辰": "용", "巳": "뱀", "午": "말", "未": "양", "申": "원숭이", "酉": "닭", "戌": "개", "亥": "돼지"}
 _BRANCH_ZODIAC = {"子": "rat", "丑": "ox", "寅": "tiger", "卯": "rabbit", "辰": "dragon", "巳": "snake", "午": "horse", "未": "goat", "申": "monkey", "酉": "rooster", "戌": "dog", "亥": "pig"}
 _ELEM_COLOR = {
@@ -83,30 +85,7 @@ def _sg(v):
     return "%+.2f" % _f(v)
 
 
-def _has_batchim(word):
-    w = str(word or "")
-    if not w:
-        return False
-    ch = w[-1]
-    if "가" <= ch <= "힣":
-        return (ord(ch) - 0xAC00) % 28 != 0
-    return False
-
-
-def _eun(w):
-    return "은" if _has_batchim(w) else "는"
-
-
-def _eul(w):
-    return "을" if _has_batchim(w) else "를"
-
-
-def _gwa(w):
-    return "과" if _has_batchim(w) else "와"
-
-
-def _i_ga(w):
-    return "이" if _has_batchim(w) else "가"
+from .josa import has_batchim as _has_batchim, eun as _eun, eul as _eul, i as _i_ga, gwa as _gwa  # v0.5.5.10
 
 
 def _season_of_branch(br):
@@ -251,6 +230,19 @@ def _scene_for(gz, cum_temp, cum_hum, extra=None):
     return scene
 
 
+_TG_KO = {
+    "비견": "나와 같은 동료 기운", "겁재": "함께 겨루는 경쟁 기운", "식신": "꾸준히 표현하는 기운",
+    "상관": "재치 있게 톡 튀는 표현 기운", "편재": "기회를 크게 굴리는 재물 기운", "정재": "차곡차곡 챙기는 재물 기운",
+    "편관": "나를 깨우치는 기운", "정관": "약속과 기준을 지키는 기운", "편인": "남다르게 파고드는 기운",
+    "정인": "배우고 품어 주는 기운",
+}
+
+
+def _tg_easy(tg):
+    k = _TG_KO.get(str(tg))
+    return "%s(%s)" % (tg, k) if k else str(tg)
+
+
 def _daeun_items(receipt):
     pil = receipt.get("pillars") or {}
     day = pil.get("day") or {}
@@ -280,45 +272,45 @@ def _daeun_items(receipt):
         warm = "불씨를 더하는" if _f(c.get("temp_delta")) > 0.25 else ("찬 물을 붓는" if _f(c.get("temp_delta")) < -0.25 else "온도를 고르게 다스리는")
         moist = "물기를 더하는" if _f(c.get("hum_delta")) > 0.25 else ("바람을 말리는" if _f(c.get("hum_delta")) < -0.25 else "습도를 고르게 다스리는")
         p1 = (
-            "제%d대운 %s%s 문이 열린다. %s의 기운이 %s 위에 내려앉아, %s년에서 %s년까지 만 %s세에서 %s세의 긴 여정을 이끈다. "
-            "겉으로 서는 별은 %s이고, 그 안쪽에서는 %s%s 기운이 함께 숨 쉰다. 강호의 수레바퀴가 한 칸 크게 돌아가는 구간이다."
+            "제%d번째 10년 흐름 %s%s 문이 열린다. %s의 기운이 %s 위에 내려앉아, %s년에서 %s년까지 만 %s세에서 %s세의 긴 여정을 이끈다. "
+            "겉으로 서는 별은 %s이고, 그 안쪽에서는 %s 기운이 함께 숨 쉰다. 강호의 수레바퀴가 한 칸 크게 돌아가는 구간이다."
             % (idx, gz, _eun(gz), _STEM_IMG.get(st, st), _BRANCH_IMG.get(br, br), start_y, end_y,
-               _s(p.get("start_age_man")), _s(p.get("end_age_man")), st_tg, br_tg, _eun(br_tg))
+               _s(p.get("start_age_man")), _s(p.get("end_age_man")), _tg_easy(st_tg), br_tg)
         )
         if sg_txt:
             p2 = (
-                "이 대운의 글씨 %s가 원국의 네 기둥에 닿는 자리를 펼쳐 보면 — %s. "
+                "이 10년 흐름의 글씨 %s가 타고난 여덟 글자의 네 기둥에 닿는 자리를 펼쳐 보면 — %s. "
                 "맞물리는 자리에서는 사방의 바람이 한쪽으로 모여 등불이 환해지고, 부딪히는 자리에서는 검이 칼집을 벗어나듯 새 판을 열려는 기운이 돈다. "
                 "어느 쪽이든 길고 짧음을 단정하지 않고, 그 자극이 어느 기둥에 닿았는지만 차분히 새겨 두자."
                 % (gz, sg_txt)
             )
         else:
             p2 = (
-                "이 대운의 글씨 %s는 원국의 네 기둥과 날카롭게 맞물리거나 부딪히는 자리가 드물다. "
+                "이 10년 흐름의 글씨 %s는 타고난 여덟 글자의 네 기둥과 날카롭게 맞물리거나 부딪히는 자리가 드물다. "
                 "바람이 조용히 지나가듯 판을 흔들지 않는 구간이니, 오히려 스스로의 내공을 쌓고 터를 다지기에 넉넉한 자리다. "
                 "큰 파도가 없는 바다는 배를 정박하기에 좋지만, 닻을 내리지 않으면 흐름을 놓치기 쉽다."
                 % gz
             )
         p3 = (
-            "기후의 눈으로 보면 이 대운은 온도 %s·습도 %s 변화를 더해 누적 %s %s · %s %s이 된다. "
-            "원국의 %s에서 %s %s 기운을 부르고, 기울어진 쪽을 %s%s 다스리는 흐름이다. "
-            "뜨거움과 습함의 셈을 곁들여 읽되, 이 값은 흐름의 방향을 보여 주는 조후의 참고 눈금이다."
+            "온도·습도의 눈으로 보면 이 10년 흐름은 온도 %s·습도 %s 변화를 더해 누적 %s %s · %s %s이 된다. "
+            "타고난 여덟 글자의 %s에서 %s %s 기운을 부르고, 기울어진 쪽은 %s 쪽으로 다스리는 흐름이다. "
+            "뜨거움과 습함의 셈을 곁들여 읽되, 이 값은 흐름의 방향을 보여 주는 온도·습도 균형(조후)의 참고 눈금이다."
             % (_sg(c.get("temp_delta")), _sg(c.get("hum_delta")), tlab, _sg(ct), hlab, _sg(ch),
-               (nc.get("state_label_ko") or state_label_ko(nc.get("temp_label"), nc.get("hum_label")) or "원국 기후"), warm, _gwa(warm), moist, _eul(moist))
+               (nc.get("state_label_ko") or state_label_ko(nc.get("temp_label"), nc.get("hum_label")) or "타고난 여덟 글자 기후"), warm, _gwa(warm), moist)
         )
         p4 = (
             "그래서 이 구간의 결은 — %s의 기운을 타고 %s의 자리를 가다듬는 긴 호흡이다. "
             "기세가 좋을 때는 한 걸음 더 나아가되, 물러설 틈을 남겨 두라. "
-            "운은 사람을 옭아매는 족쇄가 아니라, 어떤 계절의 바람을 등에 짊어지고 걸을지 알려 주는 참고의 나침반이다."
+            "운은 사람을 옭매는 족쇄가 아니라, 어떤 계절의 바람을 등에 짊어지고 걸을지 알려 주는 참고의 나침반이다."
             % (_STEM_IMG.get(st, st), _BRANCH_IMG.get(br, br))
         )
         items.append({
             "id": "daeun-%d" % idx, "kind": "daeun", "key": "daeun-%d" % idx, "index": idx,
-            "title": "제%d대운 %s" % (idx, gz), "subtitle": "%s~%s · 만 %s~%s세" % (start_y, end_y, _s(p.get("start_age_man")), _s(p.get("end_age_man"))),
+            "title": "제%d번째 10년 흐름 %s" % (idx, gz), "subtitle": "%s~%s · 만 %s~%s세" % (start_y, end_y, _s(p.get("start_age_man")), _s(p.get("end_age_man"))),
             "ganzhi": gz, "period": "%s ~ %s" % (_s(p.get("start_date")), _s(p.get("end_date"))),
             "direction": _dirn["direction"], "direction_label": _dirn["label"], "benefit": _dirn["benefit"],
             "paragraphs": [p1, p2, p3, p4], "story": "\n\n".join([p1, p2, p3, p4]),
-            "signals": _signals_fact(sg), "signal_text": sg_txt or "원국과 직접 걸린 합충 없음",
+            "signals": _signals_fact(sg), "signal_text": sg_txt or "타고난 여덟 글자와 직접 걸린 맞물림·부딪힘(합충) 없음",
             "scene": _scene_for(gz, ct, ch), "quote": "파도는 멀리서 오고, 배는 지금 물결을 읽는다.",
         })
     return items
@@ -355,35 +347,35 @@ def _seun_items(receipt):
         br_tg = ten_god(dm, HIDDEN_MAIN.get(br, st))
         direction = "불길을 더해 뜨거운 쪽으로 미는" if shift > 0.25 else ("서늘한 물바람을 불어넣는" if shift < -0.25 else "온도를 크게 흔들지 않는")
         p1 = (
-            "%d년 %s%s 해가 뜬다. %s의 기운이 %s 위에서 뱃머리를 돌리고, 겉으로는 %s·안쪽으로는 %s%s 별이 올라선다. "
-            "입춘의 바람과 함께 새 해의 판이 열리고, 이 한 해는 %s 대운의 긴 물길 위에 놓인 작은 돛단배 같다."
-            % (y, gz, _eun(gz), _STEM_IMG.get(st, st), _BRANCH_IMG.get(br, br), st_tg, br_tg, _eun(br_tg), dgz or "지나가는")
+            "%d년 %s%s 해가 뜬다. %s의 기운이 %s 위에서 뱃머리를 돌리고, 겉으로는 %s·안쪽으로는 %s 별이 올라선다. "
+            "입춘의 바람과 함께 새 해의 판이 열리고, 이 한 해는 %s 10년 흐름의 긴 물길 위에 놓인 작은 돛단배 같다."
+            % (y, gz, _eun(gz), _STEM_IMG.get(st, st), _BRANCH_IMG.get(br, br), _tg_easy(st_tg), _tg_easy(br_tg), dgz or "지나가는")
         )
         if sg_txt:
             p2 = (
-                "해의 지지 %s가 원국의 기둥에 닿는 자리를 보면 — %s. "
+                "해의 땅 글자(지지) %s가 타고난 여덟 글자의 기둥에 닿는 자리를 보면 — %s. "
                 "합으로 맞물린 자리는 사람과 일이 손을 잡듯 흐름이 부드러워지고, 부딪힌 자리는 익숙한 판을 한 번 뒤집어 보라는 신호로 읽는다. "
-                "형·해처럼 미세한 참고 표지는 바람의 잔결이니 지나치게 무겁게 여기지 말고, 큰 합충의 자리부터 보라."
+                "형·해처럼 미세한 참고 표지는 바람의 잔결이니 지나치게 무겁게 여기지 말고, 큰 맞물림·부딪힘(합충)의 자리부터 보라."
                 % (br, sg_txt)
             )
         else:
             p2 = (
-                "해의 지지 %s는 원국의 네 기둥과 직접 맞물리거나 부딪히는 자리가 드물다. "
+                "해의 땅 글자(지지) %s는 타고난 여덟 글자의 네 기둥과 직접 맞물리거나 부딪히는 자리가 드물다. "
                 "바람이 잔잔히 스쳐 지나가는 해이니, 새 일을 크게 벌이기보다 해 오던 일의 매듭을 다듬기에 좋다. "
                 "잔잔한 물결일수록 배의 균형을 잡기 쉬운 법이다."
                 % br
             )
         if dgz and dsg_txt:
             p3 = (
-                "그 해의 대운 %s%s 원국과 맺은 자리(%s) 위로 새 해의 기운이 겹친다. "
-                "기후로는 온도 %s 변화로 누적 %s %s · 습도 %s 변화로 누적 %s %s — %s 흐름이다. "
-                "대운이라는 큰 강에 이 한 해의 물줄기가 합류하며, 어느 방향으로 물결이 부풀어 오르는지 살피는 해다."
+                "그 해의 10년 흐름 %s%s 타고난 여덟 글자와 맺은 자리(%s) 위로 새 해의 기운이 겹친다. "
+                "온도·습도로는 온도 %s 변화로 누적 %s %s · 습도 %s 변화로 누적 %s %s — %s 흐름이다. "
+                "10년 흐름이라는 큰 강에 이 한 해의 물줄기가 합류하며, 어느 방향으로 물결이 부풀어 오르는지 살피는 해다."
                 % (dgz, _eun(dgz), dsg_txt, _sg(shift), tlab, _sg(ct), _sg(hshift), hlab, _sg(ch), direction)
             )
         else:
             p3 = (
-                "이 해의 기후는 온도 %s 변화(누적 %s %s) · 습도 %s 변화(누적 %s %s)로, %s 흐름이다. "
-                "대운의 큰 물길이 어디쯤인지와 함께 보면 한 해의 바람이 어느 쪽으로 부는지 더 또렷해진다."
+                "이 해의 온도·습도는 온도 %s 변화(누적 %s %s) · 습도 %s 변화(누적 %s %s)로, %s 흐름이다. "
+                "10년 흐름의 큰 물길이 어디쯤인지와 함께 보면 한 해의 바람이 어느 쪽으로 부는지 더 또렷해진다."
                 % (_sg(shift), tlab, _sg(ct), _sg(hshift), hlab, _sg(ch), direction)
             )
         p4 = (
@@ -393,11 +385,11 @@ def _seun_items(receipt):
         )
         items.append({
             "id": "seun-%d" % y, "kind": "seun", "key": "seun-%d" % y, "year": y,
-            "title": "%d년 %s" % (y, gz), "subtitle": "%s 기준 · 그 해 대운 %s" % (gz, dgz or "—"),
+            "title": "%d년 %s" % (y, gz), "subtitle": "%s 기준 · 그 해 10년 흐름 %s" % (gz, dgz or "—"),
             "ganzhi": gz, "daeun_ganzhi": dgz, "period": "%d 입춘 ~ %d 입춘 전" % (y, y + 1),
             "direction": _dirn["direction"], "direction_label": _dirn["label"], "benefit": _dirn["benefit"],
             "paragraphs": [p1, p2, p3, p4], "story": "\n\n".join([p1, p2, p3, p4]),
-            "signals": _signals_fact(sg), "signal_text": sg_txt or "원국과 직접 걸린 합충 없음",
+            "signals": _signals_fact(sg), "signal_text": sg_txt or "타고난 여덟 글자와 직접 걸린 맞물림·부딪힘(합충) 없음",
             "scene": _scene_for(gz, ct, ch), "quote": "한 해의 바람은 지나가도, 그 바람에 배운 돛의 각도는 남는다.",
         })
     return items
@@ -440,10 +432,10 @@ def _wolun_items(receipt):
         start = start_kst.strftime("%Y-%m-%d %H:%M")
         end = end_kst.strftime("%Y-%m-%d %H:%M")
         p1 = (
-            "%d년 %s절기 — %s부터 %s까지, %s월 %s%s 바람이 분다. %s의 기운이 %s 위에 내려와 한 달의 수레를 굴린다. "
-            "겉 별은 %s%s, 마음속에는 %s의 결이 흐른다."
-            % (WOLUN_YEAR, _s(w.get("jieqi_name")), start, end, _s(w.get("branch")), mgz, _eun(mgz), _STEM_IMG.get(st, st),
-               _BRANCH_IMG.get(br, br), st_tg, _eun(st_tg), _BRANCH_ANIMAL.get(br, ""))
+            "%d년 %s절기 — %s부터 %s까지, %s월(%s월) %s%s 바람이 분다. %s의 기운이 %s 위에 내려와 한 달의 수레를 굴린다. "
+            "겉 별은 %s, 마음속에는 %s의 결이 흐른다."
+            % (WOLUN_YEAR, _s(w.get("jieqi_name")), start, end, _BRANCH_KO.get(str(w.get("branch")), _s(w.get("branch"))), _s(w.get("branch")), mgz, _eun(mgz), _STEM_IMG.get(st, st),
+               _BRANCH_IMG.get(br, br), _tg_easy(st_tg), _BRANCH_ANIMAL.get(br, ""))
         )
         _end_word = ("해소" if dirn.get("direction") == "해소" else ("심화" if dirn.get("direction") == "심화" else "중립"))
         _supply_txt = ("필요한 글자가 들어와 흐름이 잘 이어진다(공급 %.2f)" % gap_fill) if gap_fill >= 0.5 else (
@@ -459,14 +451,14 @@ def _wolun_items(receipt):
                 "참고로 이 달의 글씨 %s가 원국에 닿는 자리는 — %s. "
                 "맞물린 자리에서는 미뤄 둔 이야기가 풀리고, 부딪힌 자리에서는 말과 일정을 한 번 다잡으라는 참고 표지일 뿐, 좋고 나쁨을 정하는 점수가 아니다. "
                 "맞물림과 부딪힘(합충)은 좋고 나쁨의 재판이 아니라 그 달의 바람결로 읽는다. "
-                "월운의 눈금으로는 온도 %s·습도 %s를 더해 누적 %s %s · %s %s이 된다."
+                "한 달 흐름(월운)의 눈금으로는 온도 %s·습도 %s를 더해 누적 %s %s · %s %s이 된다."
                 % (mgz, sg_txt, _sg(c.get("temp_delta")), _sg(c.get("hum_delta")), tlab, _sg(ct), hlab, _sg(ch))
             )
         else:
             p3 = (
                 "참고로 이 달의 글씨 %s는 원국과 크게 부딪히거나 맞물리지 않는 참고 표지다. "
                 "맞물림과 부딪힘(합충)은 좋고 나쁨의 재판이 아니라 그 달의 바람결로 읽는다. "
-                "월운의 눈금으로는 온도 %s·습도 %s를 더해 누적 %s %s · %s %s이 된다. "
+                "한 달 흐름(월운)의 눈금으로는 온도 %s·습도 %s를 더해 누적 %s %s · %s %s이 된다. "
                 "잔잔한 바람이 불어오는 달이니, 해 오던 리듬을 그대로 이어 가며 작은 숙제를 하나씩 마무리하기 좋다."
                 % (mgz, _sg(c.get("temp_delta")), _sg(c.get("hum_delta")), tlab, _sg(ct), hlab, _sg(ch))
             )
@@ -477,7 +469,7 @@ def _wolun_items(receipt):
             "period": "%s ~ %s" % (start, end), "paragraphs": [p1, p2, p3], "story": "\n\n".join([p1, p2, p3]),
             "direction": dirn.get("direction"), "direction_label": dirn.get("label"), "benefit": dirn.get("benefit"),
             "gap_fill": gap_fill,
-            "signals": _signals_fact(sg), "signal_text": sg_txt or "원국과 직접 걸린 합충 없음",
+            "signals": _signals_fact(sg), "signal_text": sg_txt or "타고난 여덟 글자와 직접 걸린 맞물림·부딪힘(합충) 없음",
             "scene": _scene_for(mgz, ct, ch), "quote": "한 달의 바람도 계절을 만들고, 계절은 다시 한 해를 만든다.",
         })
     return items
@@ -496,7 +488,7 @@ def build_flow_narratives(receipt: dict) -> dict:
             "module_version": MODULE_VERSION, "status": "ok",
             "reference_date": REFERENCE_DATE.isoformat(), "wolun_year": WOLUN_YEAR,
             "daeun": _daeun_items(receipt), "seun": _seun_items(receipt), "wolun": _wolun_items(receipt),
-            "note": "합충은 조후·억부·격국 점수에 반영하지 않은 구조 참고 표지이며, 무협지 톤의 참고용 서사다. 시기를 단정하지 않는다.",
+            "note": "맞물림·부딪힘(합충)은 온도·습도 균형(조후)·기운 세기(억부)·짜인 틀(격국) 점수에 넣지 않은 구조 참고 표지이며, 무협지 톤의 참고용 이야기다. 시기를 단정하지 않는다.",
         }
     except Exception:  # noqa: BLE001
         return _fallback_flow()
@@ -540,7 +532,7 @@ def _cross_marks(a_gz, b_gz):
         out.append({"who": "A↔B", "label": m.get("label"), "kind": m.get("kind"), "pair": a_gz[1] + b_gz[1], "element": m.get("element")})
     pair = a_gz[0] + b_gz[0]
     if pair in STEM_HE:
-        out.append({"who": "A↔B", "label": "天干合(%s)" % STEM_HE[pair], "kind": "천간합", "pair": pair})
+        out.append({"who": "A↔B", "label": "천간합(하늘 글자끼리 손잡음, %s)" % STEM_HE[pair], "kind": "천간합", "pair": pair})
     return out
 
 
@@ -618,21 +610,21 @@ def _build_pair(receipt: dict) -> dict:
             % (year, gz, _eun(gz), _STEM_IMG.get(st, st), _BRANCH_IMG.get(br, br), ala, alb)
         )
         p2 = (
-            "A의 원국에 닿는 해의 자리는 — %s. B의 원국에 닿는 자리는 — %s. "
+            "A의 타고난 여덟 글자에 닿는 해의 자리는 — %s. B의 타고난 여덟 글자에 닿는 자리는 — %s. "
             "같은 해의 글씨라도 두 사람의 기둥에 닿는 자리는 서로 다르다. 한쪽은 손을 잡는 합으로, 다른 쪽은 판을 뒤집는 부딪힘으로 읽히니, "
             "두 사람이 같은 말을 들어도 다르게 반응하는 이유가 여기에 있다."
-            % (sga_txt or "원국과 직접 걸린 합충 없음", sgb_txt or "원국과 직접 걸린 합충 없음")
+            % (sga_txt or "타고난 여덟 글자와 직접 걸린 맞물림·부딪힘(합충) 없음", sgb_txt or "타고난 여덟 글자와 직접 걸린 맞물림·부딪힘(합충) 없음")
         )
         p3 = (
-            "대운과 세운이 만나는 자리를 펼치면 — A의 대운 %s%s 원국과 %s, 그 흐름이 B의 기둥에 닿아 %s. B의 대운 %s%s 원국과 %s, 그 흐름이 A의 기둥에 닿아 %s. "
-            "두 사람의 대운 사이에는 %s. "
+            "10년 흐름과 한 해 흐름이 만나는 자리를 펼치면 — A의 10년 흐름 %s%s 타고난 여덟 글자와 %s, 그 흐름이 B의 기둥에 닿아 %s. B의 10년 흐름 %s%s 타고난 여덟 글자와 %s, 그 흐름이 A의 기둥에 닿아 %s. "
+            "두 사람의 10년 흐름 사이에는 %s. "
             "이 모든 자리는 좋고 나쁨의 점수가 아니라, 두 사람이 어느 자리에서 손을 맞잡고 어느 자리에서 서로 다른 박자를 배우는지 알려 주는 참고 표지다."
-            % (_s(a_dgz), _gwa(_s(a_dgz)), sgd_txt or "직접 걸린 합충 없음", "부딪힘·맞물림의 자극",
-               _s(b_dgz), _gwa(_s(b_dgz)), sgdb_txt or "직접 걸린 합충 없음", "서로 다른 리듬",
+            % (_s(a_dgz), _gwa(_s(a_dgz)), sgd_txt or "직접 걸린 맞물림·부딪힘 없음", "부딪힘·맞물림의 자극",
+               _s(b_dgz), _gwa(_s(b_dgz)), sgdb_txt or "직접 걸린 맞물림·부딪힘 없음", "서로 다른 리듬",
                cross_txt or "크게 부딪히거나 얽히는 자리가 드물어 잔잔한 물결처럼 이어진다")
         )
         p4 = (
-            "기후의 눈으로는 A의 온도 변화 %s·B의 온도 변화 %s로, %s. %s "
+            "온도·습도의 눈으로는 A의 온도 변화 %s·B의 온도 변화 %s로, %s. %s "
             "그 해의 장면은 %s 계절, %s 날씨, %s빛, %s띠 — 두 사람이 어깨를 맞대고 걸을 계절의 풍경이다. "
             "이 해 하나로 인연의 길고 짧음을 재단하지 말고, 두 사람이 함께 어떤 바람을 맞으며 걸어갈지 곁눈으로 살피는 참고의 지도로 삼으라."
             % (_sg(d.get("a_temp_shift")), _sg(d.get("b_temp_shift")), flow_word, flow_line,
@@ -642,15 +634,15 @@ def _build_pair(receipt: dict) -> dict:
         headline = "%d %s — %s" % (year, gz, flow_word)
         items.append({
             "id": "pair-%d" % year, "key": "pair-%d" % year, "year": year, "title": "%d년 %s" % (year, gz),
-            "subtitle": "A 대운 %s · B 대운 %s" % (_s(a_dgz), _s(b_dgz)), "ganzhi": gz,
+            "subtitle": "A 10년 흐름 %s · B 10년 흐름 %s" % (_s(a_dgz), _s(b_dgz)), "ganzhi": gz,
             "a_daeun": a_dgz, "b_daeun": b_dgz, "headline": headline, "flow_word": flow_word,
             "paragraphs": [p1, p2, p3, p4], "story": "\n\n".join([p1, p2, p3, p4]),
             "signals": [x for x in (_signals_fact(sg_a) + _signals_fact(sg_b) + [c.get("label") or c.get("kind") for c in sg_cross]) if x][:10],
-            "signal_text": " / ".join(x for x in (sga_txt or "A 합충 없음", sgb_txt or "B 합충 없음", cross_txt or "대운 사이 잔잔") if x),
+            "signal_text": " / ".join(x for x in (sga_txt or "A 맞물림·부딪힘 없음", sgb_txt or "B 맞물림·부딪힘 없음", cross_txt or "10년 흐름 사이는 잔잔") if x),
             "scene": scene, "quote": "두 갑의 배가 같은 바람을 만나면, 물결은 두 배의 노를 위해 갈라진다.",
         })
-    return {"module_version": MODULE_VERSION, "status": "ok", "items": items,
-            "note": "두 사람의 대운·세운이 만나는 해의 합·충과 기후 흐름을 참고로 풀어 쓴 서사다. 관계의 결과나 시기를 단정하지 않는다."}
+    return _josa.fix_obj({"module_version": MODULE_VERSION, "status": "ok", "items": items,
+            "note": "두 사람의 10년 흐름·한 해 흐름이 만나는 해의 맞물림·부딪힘과 온도·습도 흐름을 참고로 풀어 쓴 이야기다. 관계의 결과나 시기를 단정하지 않는다."})
 
 
 __all__ = ["MODULE_VERSION", "FORBIDDEN_TERMS", "build_flow_narratives", "build_pair_flow_narratives", "SEUN_START_YEAR", "SEUN_YEARS", "WOLUN_YEAR"]

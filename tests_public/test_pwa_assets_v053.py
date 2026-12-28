@@ -91,8 +91,8 @@ def main():
 
     # 4) sw.js
     sw = (WEB / "sw.js").read_text(encoding="utf-8")
-    check("sw.js: 캐시 이름 v0.5.5.7 · install/activate/fetch 핸들러",
-          'CACHE = "saju-weather-v0.5.5.8"' in sw and 'addEventListener("install"' in sw and 'addEventListener("activate"' in sw and 'addEventListener("fetch"' in sw)
+    check("sw.js: 캐시 이름 v0.5.5.9 · install/activate/fetch 핸들러",
+          'CACHE = "saju-weather-v0.5.5.11"' in sw and 'addEventListener("install"' in sw and 'addEventListener("activate"' in sw and 'addEventListener("fetch"' in sw)
     m = re.search(r"var PRECACHE = (\[.*?\]);", sw, re.S)
     pre = json.loads(m.group(1)) if m else []
     pre_missing = [e for e in pre if not (WEB / (e.lstrip("./") or "index.html")).is_file()]

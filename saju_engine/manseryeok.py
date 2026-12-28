@@ -60,7 +60,7 @@ ELEMENT_INFO = {
 PILLAR_INFO = {
     "year": {"label": "연주", "meaning": "뿌리 · 어린 시절", "easy": "집안과 어린 시절, 세상에 처음 내딛는 자리"},
     "month": {"label": "월주", "meaning": "부모 · 사회의 자리", "easy": "자라 온 환경과 사회에서 펼치는 자리"},
-    "day": {"label": "일주", "meaning": "나 자신", "easy": "일간은 나, 일지는 내 마음의 방 — 나를 가장 잘 보여 주는 자리"},
+    "day": {"label": "일주", "meaning": "나 자신", "easy": "일간(나를 뜻하는 글자)은 나, 일지(태어난 날의 땅 글자)는 내 마음의 방 — 나를 가장 잘 보여 주는 자리"},
     "hour": {"label": "시주", "meaning": "꿈 · 앞날", "easy": "품고 있는 꿈과 앞으로 이어 갈 자리"},
 }
 
@@ -93,26 +93,8 @@ def _selected(receipt):
     return None
 
 
-def _has_batchim(word):
-    w = str(word or "")
-    if not w:
-        return False
-    ch = w[-1]
-    if "가" <= ch <= "힣":
-        return (ord(ch) - 0xAC00) % 28 != 0
-    return False
-
-
-def _eun(w):
-    return "은" if _has_batchim(w) else "는"
-
-
-def _eul(w):
-    return "을" if _has_batchim(w) else "를"
-
-
-def _gwa(w):
-    return "과" if _has_batchim(w) else "와"
+from . import josa as _josa
+from .josa import has_batchim as _has_batchim, eun as _eun, eul as _eul, i as _i_ga, gwa as _gwa, ro as _ro, ieyo as _ieyo  # v0.5.5.10
 
 
 def _sentence_for_pillar(pos, p):
@@ -140,10 +122,11 @@ def _sentence_for_pillar(pos, p):
     tg = p.get("stem_ten_god") or ten_god((p.get("stem") or "甲"), stem)
     tg_easy = TEN_GOD_EASY.get(tg, tg)
     gz = p.get("ganzhi") or (stem + branch)
-    sentence = "%s %s(%s) — %s(%s)와 %s(%s)가 만난 자리예요. %s. 겉 기운은 %s%s %s." % (
-        info["label"], se["ko"] + be["ko"], gz, se["name"], se["ko"], be["animal"], be["ko"], info["easy"], tg, _eun(tg), tg_easy)
+    sentence = "%s %s(%s) — %s(%s)%s %s(%s)%s 만난 자리예요. %s. 겉 기운은 ‘%s(%s)’%s." % (
+        info["label"], se["ko"] + be["ko"], gz, se["name"], se["ko"], _gwa(se["name"] + "(" + se["ko"] + ")"),
+        be["animal"], be["ko"], _i_ga(be["animal"] + "(" + be["ko"] + ")"), info["easy"], tg_easy, tg, _ieyo(tg_easy + "(" + tg + ")"))
     if pos == "day":
-        sentence += " 이 일간이 바로 '나'예요 — %s." % se["picture"]
+        sentence += " 이 일간(나를 뜻하는 글자)이 바로 '나'예요 — %s." % se["picture"]
     return {
         "pos": pos, "pos_label": info["label"], "pos_meaning": info["meaning"], "pos_easy": info["easy"], "known": True,
         "ganzhi": gz, "stem": stem, "stem_ko": se["ko"], "stem_name": se["name"], "stem_element": s_el,
@@ -228,9 +211,10 @@ def _daeun_easy(receipt):
         c = climate_contribution(gz, LAYER_SCALE["대운"])
         warm_cool = "따뜻한 쪽" if c["temp_delta"] > 0.25 else ("서늘한 쪽" if c["temp_delta"] < -0.25 else "고른 온도")
         moist = "촉촉한 쪽" if c["hum_delta"] > 0.25 else ("건조한 쪽" if c["hum_delta"] < -0.25 else "고른 습도")
-        sent = "%d번째 큰 흐름 — %s(%s) · 만 %s~%s세(%s~%s). %s%s %s, %s%s %s. 이 구간의 기운은 %s 쪽으로 기울고 습도는 %s 쪽이에요." % (
+        sent = "%d번째 큰 흐름 — %s(%s) · 만 %s~%s세(%s~%s). %s%s %s, %s%s %s. 이 구간의 기운은 %s%s 기울고 습도는 %s%s." % (
             p.get("index", len(out) + 1), se["ko"] + be["ko"], gz, _s(p.get("start_age_man")), _s(p.get("end_age_man")),
-            start_year, end_year, se["name"], _eun(se["name"]), se["key"], be["animal"], _eun(be["animal"]), be["key"], warm_cool, moist)
+            start_year, end_year, se["name"], _eun(se["name"]), se["key"], be["animal"], _eun(be["animal"]), be["key"],
+            warm_cool, _ro(warm_cool), moist, _ieyo(moist))
         out.append({
             "index": p.get("index", len(out) + 1), "ganzhi": gz, "gan_ko": se["ko"] + be["ko"],
             "period": "%s ~ %s" % (_s(p.get("start_date")), _s(p.get("end_date"))),
@@ -251,8 +235,10 @@ def _seun_easy(receipt):
         se = STEM_EASY.get(st, {"ko": st, "name": st, "key": ""})
         be = BRANCH_EASY.get(br, {"ko": br, "animal": br, "season": "", "key": ""})
         tg = ten_god(dm, st)
-        sent = "%d년은 %s(%s) — %s(%s)와 %s(%s)가 만나는 해예요. %s. 띠로는 %s띠. 겉 기운은 %s%s %s." % (
-            y, se["ko"] + be["ko"], gz, se["name"], se["ko"], be["animal"], be["ko"], be["key"], be["animal"], tg, _eun(tg), TEN_GOD_EASY.get(tg, tg))
+        sent = "%d년은 %s(%s) — %s(%s)%s %s(%s)%s 만나는 해예요. %s. 띠로는 %s띠. 겉 기운은 ‘%s(%s)’%s." % (
+            y, se["ko"] + be["ko"], gz, se["name"], se["ko"], _gwa(se["name"] + "(" + se["ko"] + ")"),
+            be["animal"], be["ko"], _i_ga(be["animal"] + "(" + be["ko"] + ")"), be["key"], be["animal"],
+            TEN_GOD_EASY.get(tg, tg), tg, _ieyo(TEN_GOD_EASY.get(tg, tg) + "(" + tg + ")"))
         out.append({"year": y, "ganzhi": gz, "gan_ko": se["ko"] + be["ko"], "stem_name": se["name"],
                     "branch_animal": be["animal"], "zodiac_key": be.get("zodiac_key") or "",
                     "season": be.get("season") or "", "ten_god": tg, "sentence": sent})
@@ -281,10 +267,10 @@ def _wolun_row(w, gz_y, dm, num):
     start_kst, end_kst = ck.jie_window_kst(w)
     start = start_kst.strftime("%Y-%m-%d %H:%M")
     end = end_kst.strftime("%Y-%m-%d %H:%M")
-    sent = "%d번째 달 — %s 무렵부터 %s 무렵까지(%s월, %s %s). 기운이 %s 쪽으로 흐르고, 겉 별은 %s%s %s." % (
-        num, start or "절입", end or "다음 절입", _s(w.get("branch")), se["ko"] + be["ko"], gz,
+    sent = "%d번째 달 — %s 무렵부터 %s 무렵까지(%s월, %s %s). 기운이 %s 쪽으로 흐르고, 겉 별은 ‘%s(%s)’%s." % (
+        num, start or "절입", end or "다음 절입", be["ko"], se["ko"] + be["ko"], gz,
         ("따뜻한" if be.get("season") in ("봄", "초봄", "여름", "한여름", "늦여름", "초여름") else "서늘한"),
-        tg, _eun(tg), TEN_GOD_EASY.get(tg, tg))
+        TEN_GOD_EASY.get(tg, tg), tg, _ieyo(TEN_GOD_EASY.get(tg, tg) + "(" + tg + ")"))
     return {"num": num, "jieqi": _s(w.get("jieqi_name")), "month_branch": _s(w.get("branch")),
             "ganzhi": gz, "gan_ko": se["ko"] + be["ko"], "period": "%s ~ %s" % (start, end),
             "stem_name": se["name"], "branch_animal": be["animal"], "season": be.get("season") or "",
@@ -328,7 +314,7 @@ def _build(receipt: dict) -> dict:
         "stem": dm, "ko": se["ko"], "name": se["name"], "element": dm_el, "element_ko": dm_ei["ko"],
         "element_color": dm_ei["color"], "element_hex": dm_ei["hex"], "yinyang": STEM_YINYANG.get(dm, ""),
         "easy": se["key"], "picture": se["picture"],
-        "ten_god_note": "일주(日柱)의 천간은 나 자신을 뜻해요. 이 글자의 색과 결이 이 사람의 바탕이에요.",
+        "ten_god_note": "태어난 날 기둥(일주)의 하늘 글자(천간)는 나 자신을 뜻해요. 이 글자의 색과 결이 이 사람의 바탕이에요.",
     }
     ef = (receipt.get("element_flags") or {}).get("five_elements", {}).get("counts") or {}
     counts = []
@@ -346,11 +332,11 @@ def _build(receipt: dict) -> dict:
         five_sent = "여덟 글자(속 기운까지) %d글자 가운데 %s 기운이 %d개로 가장 많고, %s 기운이 가장 적어요." % (
             total_n, dominant["ko"], dominant["total"], min(counts, key=lambda c: c["total"])["ko"])
         if lacking:
-            five_sent += " %s 기운은 원국에 보이지 않아 운에서 만나면 새롭게 채워져요." % "·".join(lacking)
+            five_sent += " %s 기운은 타고난 여덟 글자에 보이지 않아 흐름에서 만나면 새롭게 채워져요." % "·".join(lacking)
         else:
             five_sent += " 다섯 기운이 모두 조금씩은 자리하고 있어요."
     else:
-        five_sent = "오행 글자 수를 읽지 못했어요."
+        five_sent = "다섯 기운(오행) 글자 수를 읽지 못했어요."
     five = {"counts": counts, "dominant": dominant["element"] if dominant else "", "dominant_ko": dominant["ko"] if dominant else "",
             "lacking": lacking, "sentence": five_sent}
     jijeol = _jieol_info(receipt, selected)
@@ -371,15 +357,16 @@ def _build(receipt: dict) -> dict:
     except Exception:  # noqa: BLE001
         aid, alias_name, wx = "", "", "breeze"
     scene = {"season": season, "wx": wx, "alias_id": aid, "alias_name": alias_name, "label": BRANCH_EASY.get(mb, {}).get("season", "") or "계절"}
-    summary = "일간은 %s(%s) — %s. %s 계절에 태어난 여덟 글자를 한 글자씩 쉽게 풀어 볼게요." % (
+    summary = "일간(나를 뜻하는 글자)은 %s(%s) — %s. %s 계절에 태어난 여덟 글자를 한 글자씩 쉽게 풀어 볼게요." % (
         se["ko"], dm, se["name"] + ", " + se["key"], BRANCH_EASY.get(mb, {}).get("season", "봄"))
-    return {
+    return _josa.fix_obj({
         "module_version": MODULE_VERSION, "status": "ok",
         "title": "만세력 — 쉽게 읽는 여덟 글자",
         "summary": summary, "day_master": dm_info, "pillars": pillars, "five_elements": five,
         "jijeol": jijeol, "daeun": daeun, "seun": seun, "wolun": wolun, "scene": scene,
         "basic_link": {"label": "사주 기초 — 무협 우화", "note": "여덟 글자를 처음 읽는 분께 — 조용한 서재 일곱 장"},
-    }
+    })
+
 
 
 __all__ = ["MODULE_VERSION", "build_manseryeok", "STEM_EASY", "BRANCH_EASY", "ELEMENT_INFO", "PILLAR_INFO"]
