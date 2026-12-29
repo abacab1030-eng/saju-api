@@ -172,8 +172,8 @@ def _parse_location(data: dict):
         if city is None:
             raise InputValidationError(
                 "UNSUPPORTED_LOCATION",
-                "location은 지원 도시(서울·부산·대구·강릉·대전·광주·제주)만 허용합니다. 해외 출생지는 location 대신 "
-                "utc_offset_minutes(또는 timezone)·longitude_deg·latitude_deg로 직접 입력하세요.",
+                "location은 지원 도시 목록(17개 시·도 + 주요 시·군)에 있는 이름만 허용합니다. 목록에 없는 출생지는 location 대신 "
+                "경도 직접 입력(longitude_deg·utc_offset_minutes=540·dst_minutes=0) 또는 해외 출생지 입력(timezone·latitude_deg)을 쓰세요.",
                 "location", {"supported": list(ck.CITIES.keys()), "overseas_fields": list(CUSTOM_LOCATION_FIELDS)},
             )
         return city, None

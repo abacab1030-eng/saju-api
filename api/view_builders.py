@@ -28,7 +28,7 @@ from saju_engine.modern_deep import build_modern_deep  # noqa: E402
 from saju_engine.classic_essay import build_classic_essay  # noqa: E402
 from saju_engine.manseryeok import build_manseryeok  # noqa: E402
 from saju_engine.flow_narrative import build_flow_narratives, build_pair_flow_narratives  # noqa: E402
-from saju_engine.child_weather import build_child_weather, build_parent_child_chemistry  # noqa: E402
+from saju_engine.child_weather import build_child_weather, build_parent_child_chemistry, build_family_weather  # noqa: E402
 from saju_engine.newyear2027 import build_newyear_2027  # noqa: E402
 from saju_engine.validation import InputValidationError  # noqa: E402
 from saju_engine.constants import LAYER_SCALE  # noqa: E402
@@ -362,15 +362,20 @@ def build_pair_payload(input_dict: dict) -> dict:
 
 
 def build_child_payload(input_dict: dict) -> dict:
-    """'우리 아이 날씨' — 아이 원국(+선택 부모 원국)을 계산해 동화 톤 풀이를 돌려준다."""
+    """'우리 아이 날씨' — 아이 원국(+선택 부모 원국)을 계산해 동화 톤 풀이를 돌려준다.
+
+    v0.5.5.13 — 부모 두 명 입력(어머니 mother · 아버지 father)을 받아 각각의 부모-자녀 케미와
+    「우리 가족 날씨」(부모 두 명 + 아이 3인)를 함께 돌려준다. 기존 단일 parent 는 그대로 지원(하위 호환).
+    """
     if not isinstance(input_dict, dict):
         raise InputValidationError("INVALID_INPUT", "입력은 JSON 객체(dict)여야 합니다.", None)
-    unknown = sorted(set(input_dict) - {"child", "parent"})
+    allowed = ("child", "parent", "mother", "father")
+    unknown = sorted(set(input_dict) - set(allowed))
     if unknown:
         raise InputValidationError(
             "UNKNOWN_FIELD_REJECTED",
-            "허용되지 않은 입력 필드가 있습니다: " + ", ".join(unknown) + ". child(필수)와 parent(선택)만 받습니다.",
-            None, {"unknown_fields": unknown, "allowed_fields": ["child", "parent"]},
+            "허용되지 않은 입력 필드가 있습니다: " + ", ".join(unknown) + ". child(필수)와 parent·mother·father(선택)만 받습니다.",
+            None, {"unknown_fields": unknown, "allowed_fields": list(allowed)},
         )
     child_in = input_dict.get("child")
     if not isinstance(child_in, dict):
@@ -388,12 +393,43 @@ def build_child_payload(input_dict: dict) -> dict:
         if not parent_payload.get("ok"):
             return parent_payload
         parent_chem = build_parent_child_chemistry(child_payload["receipt"], parent_payload["receipt"])
+
+    parents_out = {}
+    chem_by_role = {}
+    parent_weather = {}
+    for role, _default_gender in (("mother", "F"), ("father", "M")):
+        pin = input_dict.get(role)
+        if pin is None:
+            parents_out[role] = None
+            chem_by_role[role] = None
+            continue
+        if not isinstance(pin, dict):
+            raise InputValidationError("INVALID_INPUT", "%s는 생년월일시·성별·출생지 객체여야 합니다." % role, role)
+        pdata = dict(pin)
+        if not pdata.get("gender"):
+            pdata["gender"] = _default_gender
+        ppayload = build_chart_payload(pdata)
+        if not ppayload.get("ok"):
+            return ppayload
+        cw = ppayload.get("child_weather") or build_child_weather(ppayload["receipt"])
+        parents_out[role] = {"role": role, "label": "어머니" if role == "mother" else "아버지", "child_weather": cw}
+        parent_weather[role] = (ppayload["receipt"], cw)
+        chem_by_role[role] = build_parent_child_chemistry(child_payload["receipt"], ppayload["receipt"])
+
+    family_weather = None
+    if parent_weather.get("mother") and parent_weather.get("father"):
+        family_weather = build_family_weather(child_payload["receipt"], parent_weather["mother"][0], parent_weather["father"][0])
+
     return _saju_josa.fix_obj({
         "ok": True, "engine_version": child_payload.get("engine_version", ENGINE_VERSION),
         "engine_base_version": ENGINE_BASE_VERSION,
         "child": child_payload,
         "child_weather": child_payload.get("child_weather") or build_child_weather(child_payload["receipt"]),
         "parent_child": parent_chem,
+        "parent_child_mother": chem_by_role.get("mother"),
+        "parent_child_father": chem_by_role.get("father"),
+        "parents": parents_out,
+        "family_weather": family_weather,
         "parent": None if parent_payload is None else {
             "view": parent_payload.get("view") or {},
             "modern": parent_payload.get("modern") or {},
